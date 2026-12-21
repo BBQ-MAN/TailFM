@@ -3,7 +3,7 @@ name = "tailfm-tools"
 version = "0.1.0"
 description = "꼬리FM 개발 도구(콘텐츠 변환기, 시연 스크립트)"
 requires-python = ">=3.11"
-dependencies = ["pillow==13.0.0", "fonttools==4.62.1"]
+dependencies = ["pillow==13.0.0", "fonttools==4.62.1", "budoux==0.11.0"]
 
 [tool.uv]
 package = false

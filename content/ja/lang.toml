@@ -2,3 +2,4 @@ name = "日本語"
 font = "jp"
 order = 2
 name_ascii = "Japanese"       # 화면 읽기 프로그램용(7비트 글자만 보낼 수 있다)
+breaks = "budoux-ja"            # 문절 경계에 줄바꿈 표시를 넣는다(tools/gen_content.py)

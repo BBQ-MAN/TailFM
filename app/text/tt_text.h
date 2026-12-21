@@ -5,6 +5,9 @@
 #include <stdint.h>
 #include "tt_font.h"
 
+/* 줄바꿈 가능 표시(폭 0, 그리지 않음). 변환기가 일본어 문절 경계에 넣는다. 한글·영어는 공백에서만 나눈다. */
+#define TT_BRK 0x1Fu
+
 typedef struct {
     const char *s;     /* 줄의 시작 */
     uint16_t len;      /* 바이트 수(끝의 공백은 뺀다) */
@@ -17,5 +20,5 @@ int tt_adv(int font, uint32_t cp);                                  /* 보내는
 int tt_width(int font, const char *s, uint32_t len);                /* 바이트 len 만큼의 폭 */
 int tt_missing(int font, const char *s);                            /* 글리프가 없는 글자 수 */
 /* s 를 폭 maxw 안에서 줄로 나눈다. 필요한 줄 수를 돌려주고, out 에는 앞의 maxlines 줄만 채운다.
- * 줄바꿈 위치: 공백 뒤, '\n', 그리고 가나·한자 사이(줄 머리에 못 오는 글자 제외). */
+ * 줄바꿈 위치: 공백 뒤, '\n', TT_BRK 표시. 그 밖의 곳은 한 낱말이 한 줄보다 길 때만(줄 머리에 못 오는 글자 앞은 피한다). */
 int tt_wrap(int font, const char *s, int maxw, int maxlines, tt_line_t *out);

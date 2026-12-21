@@ -41,7 +41,10 @@ const tt_glyph_t *tt_find(int font, uint32_t cp)
 
 int tt_adv(int font, uint32_t cp)
 {
-    const tt_glyph_t *g = tt_find(font, cp);
+    const tt_glyph_t *g;
+    if (cp == TT_BRK)
+        return 0;
+    g = tt_find(font, cp);
     if (!g)
         g = tt_find(font, '?');
     return g ? g->adv : 0;
@@ -61,14 +64,13 @@ int tt_missing(int font, const char *s)
     int n = 0;
     uint32_t c;
     while ((c = tt_next(&s)) != 0)
-        if (c != '\n' && !tt_find(font, c))
+        if (c != '\n' && c != TT_BRK && !tt_find(font, c))
             n++;
     return n;
 }
 
-/* 한글은 띄어쓰기로만 나눈다. 가나·한자·전각 기호는 글자 사이에서 나눌 수 있다. */
-static int is_cjk(uint32_t c) { return (c >= 0x3000u && c <= 0x9FFFu) || (c >= 0xFF00u && c <= 0xFFEFu); }
-static int no_start(uint32_t c)        /* 줄 머리에 오면 안 되는 글자 */
+/* 줄 머리에 오면 안 되는 글자(닫는 따옴표·쉼표·마침표·장음·작은 가나 등). 강제로 나눌 때만 쓴다 */
+static int no_start(uint32_t c)
 {
     static const uint16_t T[] = {0x3001, 0x3002, 0xFF0C, 0xFF0E, 0xFF09, 0x300D, 0x300F, 0x3011, 0x30FC, 0x30FB,
                                  0xFF01, 0xFF1F, 0xFF1A, 0xFF1B, 0x3041, 0x3043, 0x3045, 0x3047, 0x3049, 0x3063,
@@ -80,7 +82,6 @@ static int no_start(uint32_t c)        /* 줄 머리에 오면 안 되는 글자
             return 1;
     return 0;
 }
-static int no_end(uint32_t c) { return c == 0x300Cu || c == 0x300Eu || c == 0x3010u || c == 0xFF08u; }
 
 int tt_wrap(int font, const char *s, int maxw, int maxlines, tt_line_t *out)
 {
@@ -88,6 +89,7 @@ int tt_wrap(int font, const char *s, int maxw, int maxlines, tt_line_t *out)
     const char *brk = 0;                       /* 줄을 나눌 수 있는 곳(그 글자 앞) */
     int w = 0, n = 0;                          /* w: 줄의 지금까지 폭(끝 공백 포함) */
     uint32_t prev = 0;
+    const char *pat = s;
     int guard = 4000;
 
 #define EMIT(end)                                                              \
@@ -105,7 +107,7 @@ int tt_wrap(int font, const char *s, int maxw, int maxlines, tt_line_t *out)
 
     while (guard-- > 0) {
         const char *at = p;
-        uint32_t c = tt_next(&p);
+        uint32_t c = tt_next(&p);          /* pat: 앞 글자의 시작 */
         int a;
         if (c == 0)
             break;
@@ -122,18 +124,23 @@ int tt_wrap(int font, const char *s, int maxw, int maxlines, tt_line_t *out)
             continue;
         }
         a = tt_adv(font, c);
-        if (prev && (prev == ' ' || ((is_cjk(prev) || is_cjk(c)) && !no_start(c) && !no_end(prev)))) {
-            brk = at;                          /* prev 와 c 사이는 나눌 수 있다 */
+        if (c == TT_BRK) {                     /* 변환기가 표시한 줄바꿈 가능 위치(글자 없음) */
+            if (at > line)
+                brk = at;
+            continue;
         }
+        if (prev == ' ')
+            brk = at;                          /* 공백 뒤는 나눌 수 있다 */
         if (c != ' ' && w + a > maxw && at > line) {
             if (brk && brk > line) {           /* 마지막으로 나눌 수 있던 곳에서 */
                 EMIT(brk);
                 line = brk;
                 w = tt_width(font, line, (uint32_t)(at - line));
-            } else {                           /* 한 낱말이 한 줄보다 길면 글자 사이에서 */
-                EMIT(at);
-                line = at;
-                w = 0;
+            } else {                           /* 한 낱말이 한 줄보다 길면 글자 사이에서(줄 머리에 못 오는 글자는 앞 글자와 함께 내린다) */
+                const char *cut = no_start(c) && pat > line ? pat : at;
+                EMIT(cut);
+                line = cut;
+                w = tt_width(font, line, (uint32_t)(at - line));
             }
             while (*line == ' ' && line < at)  /* 새 줄 머리의 공백은 버린다 */
                 w -= tt_adv(font, ' '), line++;
@@ -141,6 +148,7 @@ int tt_wrap(int font, const char *s, int maxw, int maxlines, tt_line_t *out)
         }
         w += a;
         prev = c;
+        pat = at;
     }
     if (p > line || n == 0)
         EMIT(p);

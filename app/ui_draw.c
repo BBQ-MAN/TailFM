@@ -28,7 +28,8 @@ static void scr_add(const char *s, uint32_t len)
     if (scr_n + len + 2u >= sizeof scr_log)
         return;
     for (i = 0; i < len; i++)
-        scr_log[scr_n++] = s[i];
+        if ((uint8_t)s[i] != TT_BRK)           /* 줄바꿈 표시는 시험 기록에서 뺀다 */
+            scr_log[scr_n++] = s[i];
     scr_log[scr_n++] = '\n';
     scr_log[scr_n] = 0;
 }
@@ -59,9 +60,12 @@ static void px_over(int32_t x, int32_t y, uint16_t c, uint32_t a)   /* 투명도
 
 static int glyph_draw(int font, uint32_t cp, int32_t x, int32_t y, uint16_t col)   /* 그리고 보내는 폭을 돌려준다 */
 {
-    const tt_glyph_t *g = tt_find(font, cp);
+    const tt_glyph_t *g;
     uint32_t r, c, i;
     const uint8_t *bits;
+    if (cp == TT_BRK)
+        return 0;                              /* 줄바꿈 표시는 그리지 않는다 */
+    g = tt_find(font, cp);
     if (!g)
         g = tt_find(font, '?');
     if (!g)

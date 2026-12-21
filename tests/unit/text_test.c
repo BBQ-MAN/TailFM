@@ -76,6 +76,42 @@ static void test_wrap_ja(void)
     CHECK(tt_missing(ja, s) == 0);
 }
 
+/* 줄 머리에 오면 안 되는 글자(tt_text.c 의 no_start 와 같은 목록을 시험에서 따로 적어 서로 확인한다) */
+static int is_no_start(uint32_t c)
+{
+    static const uint32_t T[] = {0x3001, 0x3002, 0xFF0C, 0xFF0E, 0xFF09, 0x300D, 0x300F, 0x3011, 0x30FC, 0x30FB, 0xFF01, 0xFF1F,
+                                 0xFF1A, 0xFF1B, 0x3041, 0x3043, 0x3045, 0x3047, 0x3049, 0x3063, 0x3083, 0x3085, 0x3087, 0x30A1,
+                                 0x30A3, 0x30A5, 0x30A7, 0x30A9, 0x30C3, 0x30E3, 0x30E5, 0x30E7, ',', '.', ')', '!', '?', ':', ';'};
+    unsigned i;
+    for (i = 0; i < sizeof T / sizeof T[0]; i++)
+        if (T[i] == c)
+            return 1;
+    return 0;
+}
+
+static int is_hira(uint32_t c) { return c >= 0x3041u && c <= 0x309Fu; }
+
+/* 표시(TT_BRK)가 있으면 거기서만 나뉜다: 「真ん中の」「中央の」 가 단어 중간에서 갈라지지 않는다 */
+static void test_wrap_marks(void)
+{
+    tt_line_t ln[8];
+    int ja = TT_LANG_FONT[find_lang("ja")], n;
+    const char *s = "この部分は\x1f""もうすぐ\x1f""できます";
+    int w1 = tt_width(ja, s, 15), w2 = tt_width(ja, "もうすぐ", 12), w3 = tt_width(ja, "できます", 12);
+    CHECK_EQ(tt_width(ja, s, (uint32_t)strlen(s)), w1 + w2 + w3);      /* 표시는 폭 0 */
+    CHECK(tt_missing(ja, s) == 0);
+    n = tt_wrap(ja, s, w1 + w2, 8, ln);                  /* 끝 문절이 안 들어간다 -> 문절 경계에서만 나뉜다 */
+    CHECK_EQ(n, 2);
+    CHECK_EQ(ln[0].w, w1 + w2);
+    CHECK_EQ(ln[1].w, w3);
+    n = tt_wrap(ja, s, w2 + w3 - 1, 8, ln);
+    CHECK_EQ(n, 3);
+    CHECK_EQ(ln[0].w, w1);
+    CHECK_EQ(ln[1].w, w2);
+    n = tt_wrap(ja, s, w1 + w2 + w3, 8, ln);
+    CHECK_EQ(n, 1);
+}
+
 /* 모든 언어의 모든 문자열: 글리프 100 %, 폭 넘침 0, 줄 수 한도 안 */
 static void test_all_strings(void)
 {
@@ -97,6 +133,29 @@ static void test_all_strings(void)
                 CHECK(0);
             }
             for (i = 0; i < n && i < 16; i++) {
+                const char *q = ln[i].s;
+                uint32_t c0 = tt_next(&q), c1;
+                if (i > 0) {
+                    if (is_no_start(c0)) {                 /* 줄 머리 금칙 */
+                        printf("줄 머리 금칙 글자: %s.%s 줄 %d\n", TT_LANG_CODE[l], TT_KEY[k], i);
+                        CHECK(0);
+                    }
+                    if (c0 == TT_BRK) {                    /* 일본어: 표시(문절 경계)에서 나뉘었다. 표시 뒤의 첫 글자로 다시 본다 */
+                        c0 = tt_next(&q);
+                        CHECK(!is_no_start(c0));
+                        c1 = tt_next(&q);                  /* 첫 문절이 조사 한 글자(예: の)로 끝나면 안 된다 */
+                        if (is_hira(c0) && (c1 == TT_BRK || c1 == 0)) {
+                            printf("줄 머리 한 글자 문절: %s.%s 줄 %d\n", TT_LANG_CODE[l], TT_KEY[k], i);
+                            CHECK(0);
+                        }
+                    } else {                               /* 그 밖의 줄바꿈은 공백이나 '\n' 뒤에서만(한 낱말이 한 줄보다 긴 경우의 강제 나눔 금지) */
+                        char prevc = ln[i].s[-1];
+                        if (prevc != ' ' && prevc != '\n') {
+                            printf("낱말 중간에서 줄바꿈: %s.%s 줄 %d\n", TT_LANG_CODE[l], TT_KEY[k], i);
+                            CHECK(0);
+                        }
+                    }
+                }
                 if (ln[i].w > TT_LIMIT[k].w) {
                     printf("폭 넘침: %s.%s 줄 %d (%d px > %d px)\n", TT_LANG_CODE[l], TT_KEY[k], i, ln[i].w, TT_LIMIT[k].w);
                     CHECK(0);
@@ -111,11 +170,48 @@ static void test_all_strings(void)
     CHECK(checked == TT_NLANG * TT_NSTR);
 }
 
+/* 아래 안내 줄(x=8 에서 그린다)의 실제 그려지는 오른쪽 끝(글자 상자의 삐져나옴 포함)이 화면 폭 안(오른쪽 여백 8)에 드는지.
+ * 안내 줄은 ui_footer 로 그리는 h_* 와, 같은 자리에 번갈아 나오는 m_ 안내(잠김·좋아요·다시·듣기)다. */
+static int right_edge(int font, const char *s, int x0)
+{
+    int x = x0, right = x0;
+    uint32_t c;
+    while ((c = tt_next(&s)) != 0) {
+        const tt_glyph_t *g = tt_find(font, c);
+        if (g && g->w && x + g->xoff + g->w > right)
+            right = x + g->xoff + g->w;
+        x += tt_adv(font, c);
+    }
+    return right > x ? right : x;
+}
+
+static void test_footers(void)
+{
+    int l, k, n = 0;
+    for (l = 0; l < TT_NLANG; l++)
+        for (k = 0; k < TT_NSTR; k++) {
+            const char *key = TT_KEY[k];
+            if (key[0] == 'h' || !strcmp(key, "m_locked") || !strcmp(key, "m_good") || !strcmp(key, "m_retry") || !strcmp(key, "m_listen") ||
+                !strcmp(key, "m_skip") || !strcmp(key, "m_skipped")) {
+                int e = right_edge(TT_LANG_FONT[l], TT_STR[l][k], 8);
+                if (e > 232) {
+                    printf("안내 줄이 화면 오른쪽 여백에 걸림: %s.%s (오른쪽 끝 %d px > 232 px)\n", TT_LANG_CODE[l], key, e);
+                    CHECK(0);
+                }
+                CHECK(tt_wrap(TT_LANG_FONT[l], TT_STR[l][k], 224, 4, (tt_line_t[4]){{0}}) == 1);   /* 한 줄 */
+                n++;
+            }
+        }
+    printf("아래 안내 줄 %d개(언어 %d) 오른쪽 끝 검사\n", n, TT_NLANG);
+}
+
 int main(void)
 {
     test_utf8();
     test_wrap_basic();
     test_wrap_ja();
+    test_wrap_marks();
     test_all_strings();
+    test_footers();
     return t_done("text_test");
 }

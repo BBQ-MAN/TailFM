@@ -12,6 +12,7 @@
 """
 import json
 import os
+import re
 import sys
 import tomllib
 from pathlib import Path
@@ -32,7 +33,7 @@ ALPHA_STEPS = (32, 96, 176)   # 0..255 투명도를 4단계(0,1,2,3)로 나누�
 CLASSES = {
     "t": (176, 1),   # 제목
     "m": (200, 1),   # 메뉴 항목
-    "h": (232, 1),   # 아래쪽 조작 안내
+    "h": (224, 1),   # 아래쪽 조작 안내(x 8 에서 시작해 오른쪽에도 8 의 여백을 남긴다)
     "n": (112, 1),   # 짧은 이름표(노브 이름, 단위 등)
     "p": (224, 3),   # 설명 쪽(한 화면 3줄)
     "i": (224, 2),   # 해 보기 지시문
@@ -93,10 +94,40 @@ def check_keys(langs, per):
     return keys, per
 
 
+BRK = "\x1f"          # 줄바꿈 가능 표시(app/text/tt_text.h 의 TT_BRK)
+
+
+def add_breaks(langs, per, keys):
+    """lang.toml 에 breaks = "budoux-ja" 인 언어의 여러 줄 문장에 문절 경계 표시를 넣는다(빌드할 때만 쓰는 BudouX)"""
+    for m in langs:
+        if m.get("breaks") != "budoux-ja":
+            continue
+        try:
+            import budoux
+        except ImportError:
+            raise Fail("budoux 가 없다: uv sync --frozen")
+        parser = budoux.load_default_japanese_parser()
+        nb = CONTENT / m["code"] / "nobreak.txt"          # 쪼개면 안 되는 낱말(없어도 된다)
+        words = [w.strip() for w in nb.read_text(encoding="utf-8").splitlines() if w.strip() and not w.startswith("#")] if nb.exists() else []
+        glue = [(re.compile((re.escape(BRK) + "?").join(re.escape(ch) for ch in w)), w) for w in words]
+        for k in keys:
+            if CLASSES[k[0]][1] < 2:
+                continue
+            v = per[m["code"]][k]
+            if BRK in v:
+                raise Fail(f"{m['code']}.{k}: 원문에 줄바꿈 표시(0x1F)가 있다")
+            out = "\n".join(BRK.join(parser.parse(line)) for line in v.split("\n"))
+            for rx, w in glue:
+                out = rx.sub(w, out)
+            per[m["code"]][k] = out
+
+
 def c_str(s):
     out = []
     for ch in s:
-        if ch == "\n":
+        if ch == BRK:
+            out.append("\\037")
+        elif ch == "\n":
             out.append("\\n")
         elif ch in '"\\':
             out.append("\\" + ch)
@@ -156,6 +187,8 @@ def main():
         for m in langs:
             per[m["code"]][k] = v[m["code"]]
     keys, per = check_keys(langs, per)
+    plain = {c: dict(d) for c, d in per.items()}     # 줄바꿈 표시를 넣기 전의 원문(시험 스크립트용 lessons.json)
+    add_breaks(langs, per, keys)
     for n in presets:
         if f"n_p_{n}" not in keys:
             raise Fail(f"음색 {n}: ui.toml 에 n_p_{n} 이 없다")
@@ -165,7 +198,7 @@ def main():
         cps[m["font"]] |= {ord(c) for c in m["name"]}
     for m in langs:
         for k in keys:
-            cps[m["font"]] |= {ord(c) for c in per[m["code"]][k] if c != "\n"}
+            cps[m["font"]] |= {ord(c) for c in per[m["code"]][k] if c not in "\n" + BRK}
     if any(c > 0xFFFF for s in cps.values() for c in s):
         raise Fail("BMP 밖의 글자는 지원하지 않는다")
     report = {"langs": [m["code"] for m in langs], "strings": len(keys), "fonts": {}}
@@ -221,7 +254,7 @@ def main():
         GEN.mkdir(parents=True, exist_ok=True)
         ids = {k: f"S_{k.upper()}" for k in keys}
         lh = gen_lessons.c_tables(units, presets, ids).split("\n")
-        (GEN / "lessons.json").write_text(json.dumps(gen_lessons.describe(units, presets, langs, per), ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+        (GEN / "lessons.json").write_text(json.dumps(gen_lessons.describe(units, presets, langs, plain), ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
         for name, lines in (("tt_font.h", fh), ("tt_strings.h", sh), ("lessons.h", lh)):
             p = GEN / name
             new = "\n".join(lines) + "\n"
