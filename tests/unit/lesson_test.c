@@ -127,6 +127,69 @@ static void test_walk(void)
     printf("수업: 단원 %d개, 단계 %d개(해 보기 %d, 퀴즈 %d)를 끝까지 풀었다\n", lesson_nunit(), total, tries, quizzes);
 }
 
+/* 넘기기(D15): 해 보기만, 풀기 전에만 넘길 수 있고, 넘겨도 푼 것으로 치지 않는다 */
+static void test_skip(void)
+{
+    int u, s, skipped = 0;
+    for (u = 0; u < lesson_nunit(); u++) {
+        const unit_t *un = lesson_unit(u);
+        uint8_t done[64], skip[64];
+        int tries = 0;
+        memset(done, 0, sizeof done);
+        memset(skip, 0, sizeof skip);
+        for (s = 0; s < un->n; s++) {
+            lesson_t l;
+            const step_t *st;
+            int ev, k = lesson_step_index(u, s);
+            lesson_enter(&l, u, s);
+            st = lesson_cur(&l);
+            ev = lesson_skip(&l);
+            if (st->type != ST_TRY) {
+                CHECK_EQ(ev, LE_REFUSED);                      /* 설명·퀴즈는 못 넘긴다(퀴즈는 맞혀야 한다) */
+                CHECK_EQ(l.step, s);
+                done[k >> 3] |= (uint8_t)(1u << (k & 7));
+                continue;
+            }
+            tries++;
+            skipped++;
+            CHECK(ev & LE_SKIPPED);
+            if (s + 1 < un->n) {
+                CHECK(ev & LE_STEP);
+                CHECK_EQ(l.step, s + 1);
+                CHECK_EQ(lesson_cur(&l)->type == ST_PAGE, l.solved);   /* 다음 단계가 제대로 시작한다 */
+            } else {
+                CHECK(ev & LE_DONE_UNIT);
+                CHECK_EQ(l.step, s);
+            }
+            skip[k >> 3] |= (uint8_t)(1u << (k & 7));
+            lesson_enter(&l, u, s);                            /* 풀고 나면 넘길 수 없다 */
+            {
+                int i;
+                for (i = 0; i < (int)st->goal_n; i++)
+                    satisfy(&l, &L_GOALS[st->goal_first + i]);
+            }
+            CHECK(l.solved);
+            CHECK_EQ(lesson_skip(&l), LE_REFUSED);
+        }
+        CHECK(lesson_unit_handled(done, skip, u));            /* 설명·퀴즈는 풀고 해 보기는 넘김: 다 다뤘지만 완료는 아니다 */
+        CHECK(tries == 0 || !lesson_unit_complete(done, u));
+        CHECK_EQ(lesson_unit_skips(done, skip, u), tries);
+        if (tries) {
+            int k = 0;
+            for (s = 0; s < un->n; s++)                        /* 넘긴 해 보기 하나를 풀면 그만큼 줄고, skip 비트가 남아도 푼 것이 우선 */
+                if (lesson_step_index(u, s) >= 0 && ((skip[lesson_step_index(u, s) >> 3] >> (lesson_step_index(u, s) & 7)) & 1)) {
+                    k = lesson_step_index(u, s);
+                    break;
+                }
+            done[k >> 3] |= (uint8_t)(1u << (k & 7));
+            CHECK_EQ(lesson_unit_skips(done, skip, u), tries - 1);
+        }
+        memset(skip, 0, sizeof skip);
+        CHECK(tries == 0 || !lesson_unit_handled(done, skip, u) || tries == 1);   /* 넘긴 표시가 없으면 해 보기는 안 다룬 것 */
+    }
+    printf("넘기기: 해 보기 %d개를 모두 넘겨 봄(설명·퀴즈·푼 뒤는 거절)\n", skipped);
+}
+
 static void test_tables(void)
 {
     int i, p;
@@ -186,6 +249,7 @@ int main(void)
     touch_tables();
     test_params();
     test_walk();
+    test_skip();
     test_tables();
     test_preset_sound();
     return t_done("lesson_test");

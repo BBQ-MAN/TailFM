@@ -162,6 +162,16 @@ int lesson_move(lesson_t *l, int dir)
     return lesson_enter(l, l->unit, l->step - 1);
 }
 
+int lesson_skip(lesson_t *l)
+{
+    const unit_t *u = &L_UNITS[l->unit];
+    if (lesson_cur(l)->type != ST_TRY || l->solved)
+        return LE_REFUSED;
+    if (l->step + 1 >= u->n)
+        return LE_DONE_UNIT | LE_SKIPPED;
+    return lesson_enter(l, l->unit, l->step + 1) | LE_SKIPPED;
+}
+
 int lesson_quiz_pick(lesson_t *l, int side)
 {
     if (lesson_cur(l)->type != ST_QUIZ || l->solved)
@@ -220,4 +230,27 @@ int lesson_unit_complete(const uint8_t *done_bits, int unit)
             return 0;
     }
     return 1;
+}
+
+static int bit(const uint8_t *b, int k) { return (b[k >> 3] >> (k & 7)) & 1; }
+
+int lesson_unit_handled(const uint8_t *done_bits, const uint8_t *skip_bits, int unit)
+{
+    int i, n = L_UNITS[unit].n;
+    for (i = 0; i < n; i++) {
+        int k = L_UNITS[unit].first + i;
+        if (!bit(done_bits, k) && !bit(skip_bits, k))
+            return 0;
+    }
+    return 1;
+}
+
+int lesson_unit_skips(const uint8_t *done_bits, const uint8_t *skip_bits, int unit)
+{
+    int i, n = L_UNITS[unit].n, c = 0;
+    for (i = 0; i < n; i++) {
+        int k = L_UNITS[unit].first + i;
+        c += !bit(done_bits, k) && bit(skip_bits, k);
+    }
+    return c;
 }

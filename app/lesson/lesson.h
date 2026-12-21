@@ -39,7 +39,7 @@ typedef struct {
 } lesson_t;
 
 /* 이벤트(반환 비트) */
-enum { LE_PATCH = 1, LE_DEMO = 2, LE_STEP = 4, LE_DONE_UNIT = 8, LE_SOLVED = 16, LE_WRONG = 32, LE_REFUSED = 64 };
+enum { LE_PATCH = 1, LE_DEMO = 2, LE_STEP = 4, LE_DONE_UNIT = 8, LE_SOLVED = 16, LE_WRONG = 32, LE_REFUSED = 64, LE_SKIPPED = 128 };
 #define LESSON_KEY_LO 53         /* 맨 왼쪽 건반 F3 */
 
 int lesson_nunit(void);
@@ -58,7 +58,11 @@ int lesson_knob(lesson_t *l, int knob, int detents);      /* 노브가 이 단�
 int lesson_key(lesson_t *l, int note);                    /* 건반을 눌렀다 */
 int lesson_next(lesson_t *l);                             /* SEL: 설명=다음, 해 보기=마쳤으면 다음, 퀴즈=확인/다음 */
 int lesson_move(lesson_t *l, int dir);                    /* SELECT: -1 이전, +1 다음(마치기 전의 해 보기·퀴즈는 못 넘어간다) */
+int lesson_skip(lesson_t *l);                             /* 풀지 못한 해 보기를 넘긴다(D15): 다음 단계 또는 LE_DONE_UNIT, 그리고 LE_SKIPPED. 해 보기가 아니거나 이미 풀었으면 LE_REFUSED */
 int lesson_quiz_pick(lesson_t *l, int side);              /* 고른 쪽 바꾸기 */
 void lesson_quiz_sound(const lesson_t *l, int side, fm_patch_t *out, int *note);
 uint32_t lesson_leds(const lesson_t *l);                  /* 건반 LED 안내(비트 k = F3+k) */
-int lesson_unit_complete(const uint8_t *done_bits, int unit);
+int lesson_unit_complete(const uint8_t *done_bits, int unit);              /* 모든 단계를 풀었다 */
+/* 진도는 단계마다 '푼 비트(done)'와 '넘긴 비트(skip)'. 푼 것이 우선이다(푼 단계의 skip 비트는 무시) */
+int lesson_unit_handled(const uint8_t *done_bits, const uint8_t *skip_bits, int unit);   /* 모든 단계를 풀었거나 넘겼다 */
+int lesson_unit_skips(const uint8_t *done_bits, const uint8_t *skip_bits, int unit);     /* 넘긴 채로 남은 단계 수 */

@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: MPL-2.0 */
-/* 꼬리FM(TailFM, 가칭): 앱이 플랫폼(fm1-base)과 맺는 약속. device/unity.c 와 host/plat_host.c 가 읽는다. */
+/* 꼬리FM(TailFM): 앱이 플랫폼(fm1-base)과 맺는 약속. device/unity.c 와 host/plat_host.c 가 읽는다. */
 #pragma once
 #include <stdint.h>
 #include "plat.h"

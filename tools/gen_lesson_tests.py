@@ -15,22 +15,44 @@ def head(s, n=22):
     return line[:n].rstrip()
 
 
+def solve(st):
+    """해 보기 단계의 목표를 모두 이루는 시뮬레이터 명령"""
+    L = []
+    for g in st["goal"]:
+        k = g["kind"]
+        if k == "key":
+            L += [f"key {g['v'] - 53} down 100", "wait 40", f"key {g['v'] - 53} up", "wait 20"]
+        elif k == "any":
+            L += ["key 0 down 100", "wait 40", "key 0 up", "wait 20"]
+        elif k == "keys":
+            for i in range(g["v"]):
+                L += [f"key {i} down 100", "wait 30", f"key {i} up", "wait 20"]
+        else:
+            d = (g["v"] - g["start"]) / g["step"]
+            n = round(d) if k == "eq" else (math.ceil(d) if k == "ge" else -math.ceil(-d))
+            if k == "le":
+                n = -math.ceil((g["start"] - g["v"]) / g["step"])
+            L += [f"turn {g['knob']} {n}", "wait 40"]
+    return L
+
+
 def main():
     out = Path(sys.argv[1])
     demo = "--demo" in sys.argv
     out.mkdir(parents=True, exist_ok=True)
     units = json.loads((ROOT / "app/gen/lessons.json").read_text(encoding="utf-8"))
     langs = [json.loads((ROOT / "app/gen/content_report.json").read_text(encoding="utf-8"))["langs"]][0]
-    for lang in langs + ([] if demo else ["persist"]):
-        persist = lang == "persist"
-        if persist:
+    for lang in langs + ([] if demo else ["persist", "skip"]):
+        persist, skipping = lang == "persist", lang == "skip"
+        if persist or skipping:
             lang = "en"
         L = ["# 자동 생성(tools/gen_lesson_tests.py): 모든 수업을 끝까지 푼다 — 언어 " + lang, "listen", "wait 600",
              f"turn SELECT {langs.index(lang)}", "tap SEL", "wait 80", "tap SEL", "wait 80", "expect screen 2"]
-        for ui, u in enumerate(units[:1] if persist else units[:2] if demo else units):
+        for ui, u in enumerate(units[:1] if persist or skipping else units[:2] if demo else units):
             if ui:
                 L.append("turn SELECT 1")
             L += ["tap SEL", "wait 80", "expect screen 7", f"expect unit {ui}"]
+            t0 = next(i for i, st in enumerate(u["steps"]) if st["type"] == "try")      # 넘길 해 보기(skip 스크립트만 쓴다)
             for si, st in enumerate(u["steps"]):
                 L.append(f"expect step {si}")
                 L.append(f"screen_has {head(st['text'][lang])}")
@@ -41,23 +63,15 @@ def main():
                         L += [f"wav {tag}.wav", "wait 1500", "wavstop"]
                     elif st["type"] == "quiz":
                         L += [f"wav {tag}.wav", "tap PLAY", "wait 2800", "wavstop"]
+                if skipping and st["type"] == "try" and si == t0:      # 넘기기(D15): SEL 한 번은 안내만, 안내가 떠 있는 동안 한 번 더 누르면 넘어간다
+                    L += ["tap SEL", "wait 40", f"expect step {si}", "expect solved 0", "expect skip_arm 1", "screen_has Press SEL once more",
+                          "tap SEL", "wait 40", "expect skipped 1"]
+                    if si + 1 < len(u["steps"]):
+                        L += [f"expect step {si + 1}", "screen_has Skipped"]
+                    continue
                 if st["type"] == "try":
                     L += ["tap SEL", "wait 40", f"expect step {si}", "expect solved 0"]      # 마치기 전엔 못 넘어간다
-                    for g in st["goal"]:
-                        k = g["kind"]
-                        if k == "key":
-                            L += [f"key {g['v'] - 53} down 100", "wait 40", f"key {g['v'] - 53} up", "wait 20"]
-                        elif k == "any":
-                            L += ["key 0 down 100", "wait 40", "key 0 up", "wait 20"]
-                        elif k == "keys":
-                            for i in range(g["v"]):
-                                L += [f"key {i} down 100", "wait 30", f"key {i} up", "wait 20"]
-                        else:
-                            d = (g["v"] - g["start"]) / g["step"]
-                            n = round(d) if k == "eq" else (math.ceil(d) if k == "ge" else -math.ceil(-d))
-                            if k == "le":
-                                n = -math.ceil((g["start"] - g["v"]) / g["step"])
-                            L += [f"turn {g['knob']} {n}", "wait 40"]
+                    L += solve(st)
                     L.append("expect solved 1")
                 elif st["type"] == "quiz":
                     L += ["tap SEL" if st["answer"] == 1 else "turn SELECT 1", "wait 30"]
@@ -69,10 +83,18 @@ def main():
                 else:
                     L.append("expect solved 1")
                 L += ["tap SEL", "wait 40"]
+            if skipping:
+                L += ["expect screen 8", "screen_has Some steps were skipped", "tap SEL", "wait 40", "expect screen 2",
+                      "expect done 0", "expect unit_skips 1", "screen_has Orange mark", "reboot", "wait 600", "tap SEL", "wait 80",
+                      "expect screen 2", "expect skipped 1", "turn SELECT -1", "wait 30", "expect cursor 0", "expect unit_skips 1",
+                      "tap SEL", "wait 80", f"expect step {t0}", "expect solved 0"]       # 다시 들어가면 넘긴 단계에서 이어진다
+                L += solve(u["steps"][t0]) + ["expect solved 1", "tap SEL", "wait 40", "tap HOME", "wait 40", "expect screen 2",
+                                              "expect skipped 0", "expect done 1"]
+                continue
             L += ["expect screen 8", "tap SEL", "wait 40", "expect screen 2", "expect done 1"]
         if persist:     # 첫 단원만 끝내고 다시 켜도 완료 표시가 남는다
             L += ["reboot", "wait 600", "tap SEL", "wait 80", "expect screen 2", "turn SELECT -1", "wait 30", "expect cursor 0", "expect done 1"]
-        (out / ("lessons_persist.txt" if persist else f"{'demo' if demo else 'lessons'}_{lang}.txt")).write_text("\n".join(L) + "\n", encoding="utf-8")
+        (out / ("lessons_persist.txt" if persist else "lessons_skip.txt" if skipping else f"{'demo' if demo else 'lessons'}_{lang}.txt")).write_text("\n".join(L) + "\n", encoding="utf-8")
     print(f"gen_lesson_tests: 단원 {len(units)}개 x 언어 {len(langs)}개 스크립트 -> {out}")
 
 

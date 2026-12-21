@@ -12,7 +12,9 @@ static struct {
     uint8_t played;                      /* 퀴즈: PLAY 를 한 번 눌렀다 */
     uint8_t wrong_flash;                 /* 틀린 답을 골랐다(다음 입력까지 빨간 표시) */
     uint8_t dirty;                       /* 저장할 진행이 있다 */
-    uint32_t lock_until;                 /* '먼저 해 보세요' 안내를 보일 때까지(ms), 0 없음 */
+    uint32_t lock_until;                 /* 아래 안내(잠김·넘기기·넘겼음)를 보일 때까지(ms), 0 없음 */
+    uint8_t skip_arm;                    /* 해 보기에서 SEL 을 한 번 눌렀다: 안내가 떠 있는 동안 한 번 더 누르면 넘어간다 */
+    uint8_t skip_note;                   /* 방금 넘겼다(다음 단계 아래에 "넘겼어요" 안내) */
 } L;
 
 /* ---- 소리 들려주기: 짧은 일정표(켜기·끄기·되돌리기) ---- */
@@ -336,6 +338,7 @@ static void learn_apply(int ev)
         audio_all_off();
         L.played = L.wrong_flash = 0;
         L.lock_until = 0;
+        L.skip_arm = L.skip_note = 0;
         vis.dirty = 1;
         ui.redraw = 1;
         learn_speak();
@@ -350,7 +353,7 @@ static void learn_apply(int ev)
     if (ev & (LE_SOLVED | LE_WRONG)) {
         L.wrong_flash = (ev & LE_WRONG) ? 1 : 0;
         if (ev & LE_SOLVED)
-            L.lock_until = 0;            /* 목표를 이루면 "먼저 해 보세요" 붉은 안내를 지운다 */
+            L.lock_until = L.skip_arm = 0;   /* 목표를 이루면 "먼저 해 보세요"·넘기기 안내를 지운다 */
         ui.redraw = 1;
     }
 }
@@ -361,17 +364,37 @@ static void mark_done(int k)
         set.done[k >> 3] |= (uint8_t)(1u << (k & 7));
         L.dirty = 1;
     }
+    if ((set.skip[k >> 3] >> (k & 7)) & 1) {          /* 넘겼던 단계를 풀었다: 넘김 표시를 지운다 */
+        set.skip[k >> 3] &= (uint8_t)~(1u << (k & 7));
+        L.dirty = 1;
+    }
 }
+
+static void mark_skip(int k)                          /* 푼 단계는 그대로 둔다(푼 것이 우선) */
+{
+    if (!((set.done[k >> 3] >> (k & 7)) & 1) && !((set.skip[k >> 3] >> (k & 7)) & 1)) {
+        set.skip[k >> 3] |= (uint8_t)(1u << (k & 7));
+        L.dirty = 1;
+    }
+}
+
+static int step_bit(const uint8_t *b, int k) { return (b[k >> 3] >> (k & 7)) & 1; }
 
 static void learn_start(int unit)
 {
     const unit_t *u = lesson_unit(unit);
     int s = 0, k;
-    for (; s < u->n; s++) {              /* 이어서: 아직 안 끝낸 첫 단계 */
+    for (; s < u->n; s++) {              /* 이어서: 풀지도 넘기지도 않은 첫 단계 */
         k = u->first + s;
-        if (!((set.done[k >> 3] >> (k & 7)) & 1))
+        if (!step_bit(set.done, k) && !step_bit(set.skip, k))
             break;
     }
+    if (s >= u->n)                       /* 다 다뤘으면 넘긴 첫 단계(다시 해 보기), 그것도 없으면 처음 */
+        for (s = 0; s < u->n; s++) {
+            k = u->first + s;
+            if (!step_bit(set.done, k) && step_bit(set.skip, k))
+                break;
+        }
     if (s >= u->n)
         s = 0;
     play.oct = 0;
@@ -397,7 +420,7 @@ static int learn_first_open(void)
 {
     int u;
     for (u = 0; u < lesson_nunit(); u++)
-        if (!lesson_unit_complete(set.done, u))
+        if (!lesson_unit_handled(set.done, set.skip, u))
             return u;
     return 0;
 }
@@ -455,8 +478,9 @@ static void learn_input(uint32_t pressed, int32_t sel_turn, const int32_t *enc)
             learn_save();
             goto_screen(SC_UDONE, 0);
         } else if (ev & LE_REFUSED) {
-            if (sel_turn > 0) {
-                L.lock_until = plat_ms() + 1800u;
+            if (sel_turn > 0) {              /* 돌려서는 넘어가지 않는다: 안내만(넘기기는 SEL 두 번) */
+                L.lock_until = plat_ms() + 2500u;
+                L.skip_arm = 0;
                 ui.redraw = 1;
             }
         } else {
@@ -465,9 +489,26 @@ static void learn_input(uint32_t pressed, int32_t sel_turn, const int32_t *enc)
     }
     if (pressed & (1u << B_SEL)) {
         int k = lesson_step_index(L.l.unit, L.l.step);
+        s = lesson_cur(&L.l);
         ev = lesson_next(&L.l);
-        if (ev & LE_REFUSED) {
-            L.lock_until = plat_ms() + 1800u;
+        if ((ev & LE_REFUSED) && s->type == ST_TRY) {      /* 못 푼 해 보기: 한 번 누르면 안내, 안내가 떠 있는 동안 한 번 더 누르면 넘긴다(D15) */
+            if (L.skip_arm && L.lock_until) {
+                ev = lesson_skip(&L.l);
+                mark_skip(k);
+                if (ev & LE_DONE_UNIT) {
+                    learn_save();
+                    goto_screen(SC_UDONE, 0);
+                } else {
+                    learn_apply(ev);
+                    L.skip_note = 1;
+                    L.lock_until = plat_ms() + 3000u;
+                }
+            } else {
+                L.skip_arm = 1;
+                L.lock_until = plat_ms() + 2500u;
+                ui.redraw = 1;
+            }
+        } else if (ev & LE_REFUSED) {
             ui.redraw = 1;
         } else if (ev & (LE_SOLVED | LE_WRONG)) {
             learn_apply(ev);
@@ -492,12 +533,21 @@ static void learn_frame(void)
         }
         if (L.lock_until && (int32_t)(plat_ms() - L.lock_until) >= 0) {
             L.lock_until = 0;
+            L.skip_arm = L.skip_note = 0;
             ui.redraw = 1;
         }
     }
 }
 
 /* ================================================================ 화면 === */
+static int strlen_(const char *s)
+{
+    int n = 0;
+    while (s[n])
+        n++;
+    return n;
+}
+
 static void draw_learn_list(void)
 {
     int f = cur_font(), n = lesson_nunit(), top, i;
@@ -506,7 +556,7 @@ static void draw_learn_list(void)
     if (top > n - 6)
         top = n > 6 ? n - 6 : 0;
     for (i = 0; i < 6 && top + i < n; i++) {
-        int u = top + i, y = 34 + i * 29, d = 0, k;
+        int u = top + i, y = 34 + i * 29, d = 0, k, sk = lesson_unit_skips(set.done, set.skip, u);
         char b[12];
         for (k = 0; k < lesson_unit(u)->n; k++) {
             int g = lesson_unit(u)->first + k;
@@ -522,8 +572,18 @@ static void draw_learn_list(void)
             int_text(lesson_unit(u)->n, e);
         }
         ui_text_right(228, y + 3, f, b, d == lesson_unit(u)->n ? COL_OK : (u == ui.cur ? COL_BG : COL_DIM));
+        if (sk) {                        /* 넘긴 단계가 있는 단원: 개수 옆에 작은 주황 마름모(고른 줄은 바탕이 주황이라 어둡게) */
+            int mx = 228 - tt_width(f, b, (uint32_t)strlen_(b)) - 12, my = y + 9;
+            uint16_t mc = u == ui.cur ? COL_BG : COL_ACC;
+            cv_rect(mx + 2, my, 2, 6, mc);
+            cv_rect(mx, my + 2, 6, 2, mc);
+            cv_rect(mx + 1, my + 1, 4, 4, mc);
+        }
     }
-    ui_footer(f, str(S_H_LEARN));
+    if (ui.cur < n && lesson_unit_skips(set.done, set.skip, ui.cur))
+        ui_footer_c(f, str(S_M_LIST_SKIP), COL_ACC);
+    else
+        ui_footer(f, str(S_H_LEARN));
 }
 
 static void draw_quiz_cards(int f, const step_t *s)
@@ -596,9 +656,12 @@ static void draw_step(void)
     {                                    /* 아래 안내 */
         const char *msg;
         uint16_t col = COL_DIM;
-        if (L.lock_until && s->type != ST_PAGE) {
-            msg = str(S_M_LOCKED);
-            col = COL_BAD;
+        if (L.lock_until && L.skip_note) {          /* 방금 넘겼다 */
+            msg = str(S_M_SKIPPED);
+            col = COL_ACC;
+        } else if (L.lock_until && s->type != ST_PAGE) {   /* 못 푼 해 보기: 처음 누르면 "한 번 더", 돌려서 넘기려 했으면 방법 안내(붉은 경고가 아니다) */
+            msg = str(L.skip_arm ? S_M_SKIP : S_M_LOCKED);
+            col = COL_ACC;
         } else if (s->type == ST_QUIZ && L.l.solved) {
             msg = str(S_M_GOOD);
             col = COL_OK;
@@ -623,6 +686,8 @@ static void draw_unit_done(void)
 {
     int f = cur_font();
     ui_header(f, str(lesson_unit(L.l.unit)->title));
-    ui_text_center(120, 90, f, str(S_M_UNIT_DONE), COL_OK);
+    ui_text_center(120, 70, f, str(S_M_UNIT_DONE), COL_OK);
+    if (lesson_unit_skips(set.done, set.skip, L.l.unit))
+        ui_para_p(8, 110, f, str(S_P_UNIT_SKIPS), 224, 3, COL_ACC, LPITCH);
     ui_footer(f, str(S_H_UNIT_DONE));
 }

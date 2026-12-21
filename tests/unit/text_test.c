@@ -192,7 +192,7 @@ static void test_footers(void)
         for (k = 0; k < TT_NSTR; k++) {
             const char *key = TT_KEY[k];
             if (key[0] == 'h' || !strcmp(key, "m_locked") || !strcmp(key, "m_good") || !strcmp(key, "m_retry") || !strcmp(key, "m_listen") ||
-                !strcmp(key, "m_skip") || !strcmp(key, "m_skipped")) {
+                !strcmp(key, "m_skip") || !strcmp(key, "m_skipped") || !strcmp(key, "m_list_skip")) {
                 int e = right_edge(TT_LANG_FONT[l], TT_STR[l][k], 8);
                 if (e > 232) {
                     printf("안내 줄이 화면 오른쪽 여백에 걸림: %s.%s (오른쪽 끝 %d px > 232 px)\n", TT_LANG_CODE[l], key, e);

@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: MPL-2.0 */
-/* 꼬리FM(TailFM, 가칭) 앱. 플랫폼(device/unity.c 또는 host/plat_host.c) 뒤에 포함되는 유니티 빌드의 한 조각이다. */
+/* 꼬리FM(TailFM) 앱. 플랫폼(device/unity.c 또는 host/plat_host.c) 뒤에 포함되는 유니티 빌드의 한 조각이다. */
 #include "fastmath.h"
 #include "tt_text.c"
 #include "tt_strings.h"
@@ -16,7 +16,8 @@ typedef struct {
     uint8_t ver;
     uint8_t best;                        /* 소리 맞히기 최고 점수 */
     uint8_t rsv;
-    uint8_t done[32];                    /* 끝낸 수업 단계(비트) */
+    uint8_t done[32];                    /* 푼 수업 단계(비트) */
+    uint8_t skip[32];                    /* 풀지 않고 넘긴 해 보기(비트). 나중에 풀면 푼 것이 우선(D15) */
 } settings_t;
 static settings_t set;
 
@@ -25,10 +26,10 @@ static void settings_defaults(void)
     uint32_t i;
     set.magic = SET_MAGIC;
     set.lang = LANG_NONE;
-    set.ver = 1;
+    set.ver = 2;
     set.best = set.rsv = 0;
     for (i = 0; i < sizeof set.done; i++)
-        set.done[i] = 0;
+        set.done[i] = set.skip[i] = 0;
 }
 
 static void settings_load(void)
@@ -225,7 +226,7 @@ static void input(void)
             if (ui.cur == 0) {
                 uint32_t i;
                 for (i = 0; i < sizeof set.done; i++)
-                    set.done[i] = 0;
+                    set.done[i] = set.skip[i] = 0;
                 set.best = 0;
                 settings_save();
             }
@@ -403,6 +404,15 @@ int app_expect(const char *what, int *got)
         *got = L.l.wrong;
     else if (!strcmp(what, "done"))
         *got = lesson_unit_complete(set.done, ui.cur < lesson_nunit() ? ui.cur : 0);
+    else if (!strcmp(what, "skipped")) {        /* 넘긴 채로 남은 단계 수(전체) */
+        int u;
+        *got = 0;
+        for (u = 0; u < lesson_nunit(); u++)
+            *got += lesson_unit_skips(set.done, set.skip, u);
+    } else if (!strcmp(what, "unit_skips"))      /* 목록에서 고른 단원의 넘긴 단계 수 */
+        *got = lesson_unit_skips(set.done, set.skip, ui.cur < lesson_nunit() ? ui.cur : 0);
+    else if (!strcmp(what, "skip_arm"))
+        *got = L.skip_arm;
     else
         return 0;
     return 1;
