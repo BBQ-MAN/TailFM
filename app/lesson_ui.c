@@ -238,15 +238,17 @@ static void vis_draw_env(int f)
     }
     for (i = 0; i < 4; i++) {            /* 구간 이름표 R1..R3, R4 */
         char t[4] = {'R', (char)('1' + i), 0, 0};
+        int wseg = i < 3 ? px[i + 1] - px[i] : (int)(w[3] * sc);
         int xx = i < 3 ? (px[i] + px[i + 1]) / 2 - 6 : px[4] + 2;
-        ui_text(xx, bot + 4, f, t, COL_DIM);
+        if (wseg >= 14)                 /* 좁은 구간은 이름표끼리 겹치므로 생략 */
+            ui_text(xx, bot + 4, f, t, COL_DIM);
     }
 }
 
 static void vis_draw_algo(int f, const fm_patch_t *pt, int hl)
 {
     int algo = pt->algo, h[6], row[6], cnt[6] = {0}, idx[6] = {0}, rows = 1, i, t, pass;
-    int pitch, bx[6], by[6];
+    int pitch, bh, bx[6], by[6];
     uint8_t car = fm_alg_carriers(algo);
     int fb = fm_alg_feedback_op(algo);
     for (i = 0; i < 6; i++)
@@ -262,28 +264,47 @@ static void vis_draw_algo(int f, const fm_patch_t *pt, int hl)
             rows = row[i] + 1;
         cnt[row[i]]++;
     }
-    pitch = rows > 1 ? 44 / (rows - 1) : 0;
-    if (pitch > 22)
-        pitch = 22;
-    for (i = 0; i < 6; i++) {            /* 높은 줄(변조하는 쪽)이 위, 소리로 나가는 줄이 아래 */
-        int r = rows - 1 - row[i];
-        bx[i] = 8 + (idx[row[i]] * 2 + 1) * 224 / (cnt[row[i]] * 2);
-        by[i] = VIS_Y + 6 + (rows > 1 ? r * pitch : 14);
-        idx[row[i]]++;
+    bh = rows <= 3 ? 16 : rows == 4 ? 13 : rows == 5 ? 11 : 10;
+    pitch = rows > 1 ? (66 - bh) / (rows - 1) : 0;
+    if (pitch > 28)
+        pitch = 28;
+    for (i = 0; i < 6; i++)                /* 높이: 높은 줄(변조하는 쪽)이 위, 소리로 나가는 줄이 아래 */
+        by[i] = VIS_Y + 2 + (rows > 1 ? (rows - 1 - row[i]) * pitch : 24);
+    for (t = 0; t < rows; t++) {           /* 가로: 맨 아래 줄은 고르게, 위 줄은 자기가 흔드는 오퍼레이터 위에(형제끼리는 나란히) */
+        for (i = 0; i < 6; i++) {
+            int tgt = -1, k, sib = 0, n = 0;
+            if (row[i] != t)
+                continue;
+            if (t == 0) {
+                bx[i] = 8 + (idx[0] * 2 + 1) * 224 / (cnt[0] * 2);
+                idx[0]++;
+                continue;
+            }
+            for (k = 0; k < 6 && tgt < 0; k++)
+                if (fm_alg_sources(algo, k) >> i & 1)
+                    tgt = k;
+            for (k = 0; k < 6; k++)
+                if (row[k] == t && (fm_alg_sources(algo, tgt) >> k & 1)) {
+                    if (k < i)
+                        sib++;
+                    n++;
+                }
+            bx[i] = bx[tgt] + (sib * 2 - (n - 1)) * 14;
+        }
     }
     for (i = 0; i < 6; i++)
         for (t = 0; t < 6; t++)
             if (fm_alg_sources(algo, t) >> i & 1)
-                cv_line(bx[i], by[i] + 16, bx[t], by[t], COL_DIM);
+                cv_line(bx[i], by[i] + bh, bx[t], by[t], COL_DIM);
     for (i = 0; i < 6; i++) {
         uint16_t c = pt->op[i].level ? (car >> i & 1 ? COL_ACC : COL_BLUE) : COL_LINE;
         char n[2] = {(char)('1' + i), 0};
         if (i == hl)
-            cv_rect(bx[i] - 13, by[i] - 2, 26, 20, COL_TXT);
-        cv_rect(bx[i] - 11, by[i], 22, 16, c);
-        ui_text_center(bx[i], by[i], f, n, COL_BG);
+            cv_rect(bx[i] - 13, by[i] - 2, 26, bh + 4, COL_TXT);
+        cv_rect(bx[i] - 11, by[i], 22, bh, c);
+        ui_text_center(bx[i], by[i] + (bh - 16) / 2, f, n, COL_BG);
         if (car >> i & 1)
-            cv_line(bx[i], by[i] + 16, bx[i], VIS_Y + 72, COL_DIM);
+            cv_line(bx[i], by[i] + bh, bx[i], VIS_Y + 72, COL_DIM);
         if (i == fb) {                   /* 피드백 표시: 상자 옆의 작은 고리 */
             cv_rect(bx[i] + 12, by[i] + 2, 8, 1, COL_OK);
             cv_rect(bx[i] + 19, by[i] + 2, 1, 7, COL_OK);

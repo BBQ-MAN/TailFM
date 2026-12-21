@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: MPL-2.0
 """모든 수업을 처음부터 끝까지 푸는 시뮬레이터 스크립트를 언어마다 하나씩 만든다.
-사용: gen_lesson_tests.py 출력폴더  (app/gen/lessons.json 을 읽는다). 만든 스크립트는 tests/sim 과 같은 방식으로 돌린다."""
+사용: gen_lesson_tests.py 출력폴더 [--demo]   (--demo: 처음 두 단원만, 단계마다 화면 사진과 소리 파일을 남긴다)  (app/gen/lessons.json 을 읽는다). 만든 스크립트는 tests/sim 과 같은 방식으로 돌린다."""
 import json
 import math
 import sys
@@ -17,22 +17,30 @@ def head(s, n=22):
 
 def main():
     out = Path(sys.argv[1])
+    demo = "--demo" in sys.argv
     out.mkdir(parents=True, exist_ok=True)
     units = json.loads((ROOT / "app/gen/lessons.json").read_text(encoding="utf-8"))
     langs = [json.loads((ROOT / "app/gen/content_report.json").read_text(encoding="utf-8"))["langs"]][0]
-    for lang in langs + ["persist"]:
+    for lang in langs + ([] if demo else ["persist"]):
         persist = lang == "persist"
         if persist:
             lang = "en"
         L = ["# 자동 생성(tools/gen_lesson_tests.py): 모든 수업을 끝까지 푼다 — 언어 " + lang, "listen", "wait 600",
              f"turn SELECT {langs.index(lang)}", "tap SEL", "wait 80", "tap SEL", "wait 80", "expect screen 2"]
-        for ui, u in enumerate(units[:1] if persist else units):
+        for ui, u in enumerate(units[:1] if persist else units[:2] if demo else units):
             if ui:
                 L.append("turn SELECT 1")
             L += ["tap SEL", "wait 80", "expect screen 7", f"expect unit {ui}"]
             for si, st in enumerate(u["steps"]):
                 L.append(f"expect step {si}")
                 L.append(f"screen_has {head(st['text'][lang])}")
+                if demo:
+                    tag = f"{lang}_u{ui + 1:02d}_s{si + 1:02d}_{st['type']}"
+                    L += ["wait 200", f"shot {tag}.png"]
+                    if st["type"] == "page" and st["demo"]:
+                        L += [f"wav {tag}.wav", "wait 1500", "wavstop"]
+                    elif st["type"] == "quiz":
+                        L += [f"wav {tag}.wav", "tap PLAY", "wait 2800", "wavstop"]
                 if st["type"] == "try":
                     L += ["tap SEL", "wait 40", f"expect step {si}", "expect solved 0"]      # 마치기 전엔 못 넘어간다
                     for g in st["goal"]:
@@ -64,7 +72,7 @@ def main():
             L += ["expect screen 8", "tap SEL", "wait 40", "expect screen 2", "expect done 1"]
         if persist:     # 첫 단원만 끝내고 다시 켜도 완료 표시가 남는다
             L += ["reboot", "wait 600", "tap SEL", "wait 80", "expect screen 2", "turn SELECT -1", "wait 30", "expect cursor 0", "expect done 1"]
-        (out / (f"lessons_persist.txt" if persist else f"lessons_{lang}.txt")).write_text("\n".join(L) + "\n", encoding="utf-8")
+        (out / ("lessons_persist.txt" if persist else f"{'demo' if demo else 'lessons'}_{lang}.txt")).write_text("\n".join(L) + "\n", encoding="utf-8")
     print(f"gen_lesson_tests: 단원 {len(units)}개 x 언어 {len(langs)}개 스크립트 -> {out}")
 
 

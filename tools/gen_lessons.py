@@ -282,7 +282,7 @@ def c_tables(units, presets, ids):
                 tx, a, b, why = ids[f"q_{sid}"], ids[f"o_{sid}_a"], ids[f"o_{sid}_b"], ids[f"p_{sid}_why"]
             af, an = add_sets(st["a"]["set"]) if st["a"] else (0, 0)
             bf, bn = add_sets(st["b"]["set"]) if st["b"] else (0, 0)
-            steps.append("    {ST_%s, VIS_%s, %d, %d, %d, %d, %s, %s, %s, %s, %d, %d, %d, %d, {%s}, 0x%XU, %d, %d, %d, %d, %d, %d, %d}, /* %s */" % (
+            steps.append("    {ST_%s, VIS_%s, %d, %d, %d, %d, %s, %s, %s, %s, %d, %d, %d, %d, {%s}, %dU, %d, %d, %d, %d, %d, %d, %d}, /* %s */" % (
                 st["type"].upper(), st["visual"].upper(), st["vis_op"] - 1, names.index(st["preset"]), st["demo"],
                 (st["demo_ms"] + 99) // 100, tx, a, b, why, sf, sn, gf, len(st["goal"]), ", ".join(map(str, knob)), st["mark"], st["answer"],
                 st["a"]["note"] if st["a"] else 0, st["b"]["note"] if st["b"] else 0, af, an, bf, bn, sid))
@@ -313,7 +313,7 @@ def describe(units, presets, langs, per):
         steps = []
         for st in u["steps"]:
             sid = f"{u['id']}_{st['id']}"
-            d = {"id": st["id"], "type": st["type"], "answer": st["answer"], "goal": [], "text": {}, "why": {}}
+            d = {"id": st["id"], "type": st["type"], "answer": st["answer"], "demo": st["demo"], "goal": [], "text": {}, "why": {}}
             key = {"page": "p", "try": "i", "quiz": "q"}[st["type"]] + "_" + sid
             for m in langs:
                 d["text"][m["code"]] = per[m["code"]][key]

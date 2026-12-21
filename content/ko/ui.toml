@@ -23,7 +23,7 @@ h_about = "HOME 뒤로"
 p_soon = "이 부분은 곧 만들어져요."
 t_learn = "배우기"
 t_free = "자유 연주"
-h_free = "PRESET 음색 · ALGO · SELECT 부품"
+h_free = "PRESET 음색 · ALGO · SELECT OP"
 
 # 음색 이름(presets.toml 의 이름마다 하나)
 n_p_sine = "사인파"
