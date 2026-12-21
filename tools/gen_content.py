@@ -39,6 +39,7 @@ CLASSES = {
     "i": (224, 2),   # 해 보기 지시문
     "q": (224, 3),   # 퀴즈 질문
     "o": (104, 1),   # 퀴즈 보기
+    "d": (224, 2),   # 음색 한 줄 설명(라이브러리)
 }
 
 
@@ -186,7 +187,16 @@ def main():
             raise Fail(f"수업 문장 키 {k} 가 ui.toml 과 겹친다")
         for m in langs:
             per[m["code"]][k] = v[m["code"]]
+    lib = gen_lessons.load_library()
+    for code, d in gen_lessons.library_text([m["code"] for m in langs], lib).items():
+        for k, v in d.items():
+            if k in per[code]:
+                raise Fail(f"라이브러리 키 {k} 가 ui.toml 과 겹친다")
+            per[code][k] = v
     keys, per = check_keys(langs, per)
+    for c in gen_lessons.CATS:
+        if f"n_cat_{c}" not in keys:
+            raise Fail(f"음색 분류 {c}: ui.toml 에 n_cat_{c} 이 없다")
     plain = {c: dict(d) for c, d in per.items()}     # 줄바꿈 표시를 넣기 전의 원문(시험 스크립트용 lessons.json)
     add_breaks(langs, per, keys)
     for n in presets:
@@ -255,7 +265,8 @@ def main():
         ids = {k: f"S_{k.upper()}" for k in keys}
         lh = gen_lessons.c_tables(units, presets, ids).split("\n")
         (GEN / "lessons.json").write_text(json.dumps(gen_lessons.describe(units, presets, langs, plain), ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
-        for name, lines in (("tt_font.h", fh), ("tt_strings.h", sh), ("lessons.h", lh)):
+        lbh = gen_lessons.lib_tables(lib, ids).split("\n")
+        for name, lines in (("tt_font.h", fh), ("tt_strings.h", sh), ("lessons.h", lh), ("library.h", lbh)):
             p = GEN / name
             new = "\n".join(lines) + "\n"
             if not p.exists() or p.read_text(encoding="utf-8") != new:

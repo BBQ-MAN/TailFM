@@ -118,3 +118,8 @@ why = "두 번째가 더 빨리 떨어서 더 높아요."
 | `opN.l1`..`l4` | 엔벨로프 레벨 | 0~99 |
 
 N = 1..6. 노브 한 칸(클릭)은 ratio 0.5, 나머지는 1씩 바꾼다.
+
+## 음색 라이브러리(M1, 3회차)
+- 분류 12개(`tools/gen_lessons.py` 의 `CATS`): basic(수업용 12개, `content/presets.toml`) · piano · epiano · bell · organ · bass · brass · strings · lead · pluck · fx · drum. 나머지는 `content/library/<분류>.toml` 에 `presets.toml` 과 같은 형식으로 쓴다. 음색 id = `<분류>_<표 이름>`.
+- 이름·설명: `content/<언어>/library.toml` 의 `[id]` 표에 `n = "이름"`(1줄 200 px), `d = "한 줄 설명"`(224 px 2줄). 세 언어 모두 있어야 한다.
+- 측정: `tools/preset_lab.py check`(클리핑·음량 ±4 dB·분류별 특징·서로 비슷한 쌍).

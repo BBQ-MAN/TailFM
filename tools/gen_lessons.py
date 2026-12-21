@@ -74,8 +74,8 @@ def parse_set(items, where):
     return out
 
 
-def load_presets():
-    raw = tomllib.loads((CONTENT / "presets.toml").read_text(encoding="utf-8"))
+def load_presets(path=None):
+    raw = tomllib.loads(Path(path or CONTENT / "presets.toml").read_text(encoding="utf-8"))
     out = {}
     for name, t in raw.items():
         if not re.fullmatch(r"[a-z][a-z0-9_]*", name):
@@ -279,6 +279,66 @@ def param_value(p, pid):
     return p["op"][op]["r" if kind[0] == "r" else "l"][int(kind[1]) - 1]
 
 
+def patch_row(p):
+    """fm_patch_t 초기화 한 줄(중괄호 포함)"""
+    ops = ", ".join("{%d, %d, %d, %d, 0, {{%s}, {%s}}}" % (o["ratio"], o["detune"], o["level"], o["vsens"],
+                    ", ".join(map(str, o["r"])), ", ".join(map(str, o["l"]))) for o in p["op"])
+    return f"{{{p['algo'] - 1}, {p['fb']}, {p['trans']}, 0, {{{ops}}}}}"
+
+
+# 음색 분류(자유 연주의 분류 → 음색 고르기, 순서가 화면의 순서). basic 은 수업용 12개(content/presets.toml), 나머지는 content/library/<분류>.toml
+CATS = ["basic", "piano", "epiano", "bell", "organ", "bass", "brass", "strings", "lead", "pluck", "fx", "drum"]
+
+
+def load_library():
+    """-> [(id, 분류 번호, 패치)] 분류 순서대로. id = <분류>_<이름>"""
+    out = []
+    for ci, cat in enumerate(CATS):
+        if cat == "basic":
+            continue
+        f = CONTENT / "library" / f"{cat}.toml"
+        if not f.exists():
+            continue
+        for name, p in load_presets(f).items():
+            out.append((f"{cat}_{name}", ci, p))
+    return out
+
+
+def library_text(langs_codes, lib):
+    """언어별 이름·설명: content/<언어>/library.toml 의 [id] n = 이름, d = 한 줄 설명 -> {언어: {키: 문장}}"""
+    per = {}
+    for code in langs_codes:
+        f = CONTENT / code / "library.toml"
+        raw = tomllib.loads(f.read_text(encoding="utf-8")) if f.exists() else {}
+        d = {}
+        for id_, _, _ in lib:
+            t = raw.get(id_)
+            if not t or not t.get("n") or not t.get("d"):
+                raise Fail(f"{code}/library.toml: [{id_}] 에 n(이름)과 d(설명)이 없다")
+            d[f"m_lib_{id_}"], d[f"d_lib_{id_}"] = t["n"], t["d"]
+        extra = set(raw) - {i for i, _, _ in lib}
+        if extra:
+            raise Fail(f"{code}/library.toml: 정의 없는 음색 {sorted(extra)}")
+        per[code] = d
+    return per
+
+
+def lib_tables(lib, ids):
+    """library.h 본문. 전체 음색 번호: 0..L_NPRESET-1 수업용(basic), 그 뒤 라이브러리(분류 순서)"""
+    L = ["/* 생성 파일: tools/gen_lessons.py. 직접 고치지 않는다. */", "#pragma once", '#include "lesson.h"', ""]
+    L.append(f"#define LIB_N {len(lib)}")
+    L.append(f"#define LIB_NCAT {len(CATS)}")
+    L.append("static const fm_patch_t LIB_PATCH[LIB_N + 1] = {")
+    for id_, _, p in lib:
+        L.append(f"    {patch_row(p)}, /* {id_} */")
+    L.append("    {0}};")
+    L.append("static const uint8_t LIB_CAT[LIB_N + 1] = {" + ", ".join(str(c) for _, c, _ in lib) + ", 0};")
+    L.append("static const uint16_t LIB_NAME[LIB_N + 1] = {" + ", ".join(ids[f"m_lib_{i}"] for i, _, _ in lib) + ", 0};")
+    L.append("static const uint16_t LIB_DESC[LIB_N + 1] = {" + ", ".join(ids[f"d_lib_{i}"] for i, _, _ in lib) + ", 0};")
+    L.append("static const uint16_t LIB_CAT_NAME[LIB_NCAT] = {" + ", ".join(ids[f"n_cat_{c}"] for c in CATS) + "};")
+    return "\n".join(L) + "\n"
+
+
 def c_tables(units, presets, ids):
     """ids: 문자열 키 -> C 상수 이름(S_...). 반환: lessons.h 본문"""
     L = ["/* 생성 파일: tools/gen_lessons.py. 직접 고치지 않는다. */", "#pragma once", '#include "lesson.h"', ""]
@@ -287,9 +347,7 @@ def c_tables(units, presets, ids):
     L.append("static const fm_patch_t L_PRESET[L_NPRESET] = {")
     for n in names:
         p = presets[n]
-        ops = ", ".join("{%d, %d, %d, %d, 0, {{%s}, {%s}}}" % (o["ratio"], o["detune"], o["level"], o["vsens"],
-                        ", ".join(map(str, o["r"])), ", ".join(map(str, o["l"]))) for o in p["op"])
-        L.append(f"    {{{p['algo'] - 1}, {p['fb']}, {p['trans']}, 0, {{{ops}}}}}, /* {n} */")
+        L.append(f"    {patch_row(p)}, /* {n} */")
     L.append("};")
     L.append("static const uint16_t L_PRESET_NAME[L_NPRESET] = {" + ", ".join(ids[f"n_p_{n}"] for n in names) + "};")
     sets, goals, steps, ulist = [], [], [], []
