@@ -18,3 +18,4 @@ run challenge_test app/engine/fm_engine.c
 run chord_test app/engine/fm_engine.c
 run scope_test
 run drum_test
+run groove_test
