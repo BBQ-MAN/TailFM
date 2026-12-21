@@ -19,6 +19,7 @@ demo = "A3"
 [[step]]
 id = "try_fb"
 type = "try"
+demo = "A3"
 visual = "wave"
 preset = "fbsaw"
 goal = [ { param = "fb", ge = 5 } ]
@@ -35,6 +36,7 @@ demo = "A3"
 [[step]]
 id = "try_down"
 type = "try"
+demo = "A3"
 visual = "spectrum"
 preset = "fbsaw"
 set = ["fb=7"]
@@ -53,6 +55,7 @@ hl = [6]
 [[step]]
 id = "try_four"
 type = "try"
+demo = "A3"
 visual = "wave"
 preset = "fbsaw"
 set = ["fb=1"]

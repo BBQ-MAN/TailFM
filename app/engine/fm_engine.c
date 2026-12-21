@@ -302,7 +302,7 @@ static void eg_advance(fm_voice_t *v, const fm_op_t *o, int k, float dt)
         if (st >= 4u)
             return;                                 /* 유지 중이거나 끝 */
         target = (float)o->eg.l[st];
-        r = o->eg.r[st];
+        r = v->hush && st == 3u ? 99 : o->eg.r[st];
         dist = target - v->lvl[k];
         if (dist < 0.0f)
             dist = -dist;
@@ -339,6 +339,7 @@ static void voice_start(fm_engine_t *e, fm_voice_t *v, uint8_t note, uint8_t vel
     v->gate = 1;
     v->active = 1;
     v->steal = 0;
+    v->hush = 0;
     v->age = 0;
     v->off_age = 0;
     v->vgain = 1.0f;
@@ -418,6 +419,17 @@ void fm_note_off(fm_engine_t *e, uint8_t note)
                 v->st[k] = 3;
         }
     }
+}
+
+void fm_hush(fm_engine_t *e)
+{
+    int i;
+    for (i = 0; i < FM_NVOICE; i++)
+        if (e->v[i].active) {
+            if (e->v[i].gate)
+                fm_note_off(e, e->v[i].note);
+            e->v[i].hush = 1;
+        }
 }
 
 void fm_all_notes_off(fm_engine_t *e)

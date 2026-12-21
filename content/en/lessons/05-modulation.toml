@@ -10,7 +10,7 @@ i = "Hold a key. Raise OP2's Level to 68 or more with K1."
 p = "These are sidebands. They sit above and below the carrier, 1x, 2x, 3x OP2's frequency away."
 
 [ratio]
-p = "The Ratio of OP1 sets the pitch. The Ratio of OP2 sets how far apart the bars stand."
+p = "OP1 Ratio sets the pitch. OP2 Ratio sets the bar spacing. You hear Ratio 1, then 2."
 
 [try_ratio2]
 i = "Set OP2's Ratio to 2 with K1. The bars skip every other spot."

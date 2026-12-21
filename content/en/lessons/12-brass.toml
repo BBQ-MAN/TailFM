@@ -22,7 +22,7 @@ p = "OP3 and OP5 have Detune +3 and -3. Sounds slightly apart stack up and sound
 i = "OP5 Detune is 0. Lower it to -3 with K1, then hold a key."
 
 [try_fb]
-i = "Feedback here acts on OP6. Raise it to 3 or more (K1)."
+i = "Only OP5-OP6 is left. Raise Feedback (OP6) to 7 (K1)."
 
 [quiz_swell]
 q = "Which one gets brighter as it plays?"

@@ -7,16 +7,22 @@
 
 void scope_push(scope_t *s, const int32_t *lr, uint32_t frames)
 {
-    uint32_t i, w = s->w;
+    uint32_t i, w = s->w, e = 0;
     int loud = 0;
     for (i = 0; i < frames; i++) {
         int32_t v = (lr[2u * i] + lr[2u * i + 1u]) >> 9;
         v = v > 32767 ? 32767 : v < -32768 ? -32768 : v;
         s->buf[w & (SCOPE_N - 1u)] = (int16_t)v;
         loud |= v >= SCOPE_SILENT || -v >= SCOPE_SILENT;
+        e += (uint32_t)(v < 0 ? -v : v);
         w++;
     }
     s->w = w;
+    e = frames ? e / frames : 0;
+    if (e > s->pk_e) {
+        s->pk_e = e;
+        s->pk_w = w;
+    }
     if (loud)
         s->act = w;
 }
@@ -25,9 +31,9 @@ int scope_quiet(const scope_t *s) { return s->w - s->act > SCOPE_N; }
 
 /* 가장 최근 n 표본을 오래된 것부터 복사한다. 가장 큰 크기를 돌려준다 */
 static int16_t xs[FN];                   /* 가장 최근 FN 표본(위 함수들이 같이 쓴다) */
-static int snapshot(const scope_t *s, int16_t *x, uint32_t n)
+static int snapshot_at(const scope_t *s, int16_t *x, uint32_t n, uint32_t end)
 {
-    uint32_t i, w = s->w, b = w - n;
+    uint32_t i, b = end - n;
     int peak = 0;
     for (i = 0; i < n; i++) {
         int v = s->buf[(b + i) & (SCOPE_N - 1u)];
@@ -39,6 +45,8 @@ static int snapshot(const scope_t *s, int16_t *x, uint32_t n)
     }
     return peak;
 }
+
+static int snapshot(const scope_t *s, int16_t *x, uint32_t n) { return snapshot_at(s, x, n, s->w); }
 
 int scope_wave(const scope_t *s, int8_t out[SCOPE_WAVE_W])
 {
@@ -56,7 +64,9 @@ int scope_wave(const scope_t *s, int8_t out[SCOPE_WAVE_W])
             break;
         }
     for (i = 0; i < SCOPE_WAVE_W; i++) {
-        float v = (float)x[start + i * SCOPE_WAVE_SAMPLES / SCOPE_WAVE_W] * ((float)SCOPE_WAVE_PEAK / (0.40f * 32768.0f));
+        float a = (float)x[start + i * SCOPE_WAVE_SAMPLES / SCOPE_WAVE_W] * (1.0f / (0.40f * 32768.0f)), m = a < 0.0f ? -a : a, v;
+        v = m < 1e-4f ? 0.0f : (float)SCOPE_WAVE_PEAK * fm_exp2f(0.6f * fm_log2f(m));   /* 0.6 제곱: 작은 소리(베이스)도 물결이 보인다. 큰 소리가 더 크게 보이는 순서는 그대로 */
+        v = a < 0.0f ? -v : v;
         out[i] = (int8_t)(v > 37.0f ? 37 : v < -37.0f ? -37 : (int)v);
     }
     return 1;
@@ -73,11 +83,19 @@ static float tc(uint32_t k)
     return k <= FN / 4u ? tq[k] : -tq[FN / 2u - k];
 }
 
-int scope_spectrum(const scope_t *s, uint8_t out[SCOPE_BARS])
+int scope_spectrum(scope_t *s, uint8_t out[SCOPE_BARS])
 {
     int16_t *x = xs;
-    uint32_t i, k, len;
-    int peak = snapshot(s, x, FN);
+    uint32_t i, k, len, w = s->w, end = w;
+    int peak;
+    if (s->pk_e && w - s->pk_w < SCOPE_N - FN / 2u) {         /* 지난번 이후 가장 센 블록이 가운데 오도록 창을 옮긴다(너무 오래됐으면 지금 것) */
+        end = s->pk_w + FN / 4u;
+        end = (int32_t)(end - w) > 0 ? w : end;
+        if (w - end > SCOPE_N - FN)
+            end = w - (SCOPE_N - FN);
+    }
+    s->pk_e = 0;
+    peak = snapshot_at(s, x, FN, end);
     static uint8_t ready;
     for (i = 0; i < SCOPE_BARS; i++)
         out[i] = 0;

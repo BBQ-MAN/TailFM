@@ -43,7 +43,7 @@ id = "try_k1"
 type = "try"
 visual = "panel"
 preset = "sine"
-set = ["op1.level=70"]
+set = ["op1.level=80"]
 hl = ["K1"]
 goal = [ { turn = "K1" } ]
 knobs = { K1 = "op1.level" }

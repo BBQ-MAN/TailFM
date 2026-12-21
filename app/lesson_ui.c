@@ -145,15 +145,51 @@ static void vis_draw_wave(void)
         cv_line(8 + i - 1, y0 - w[i - 1], 8 + i, y0 - w[i], COL_BLUE);
 }
 
+/* 봉우리 유지: 막대 위 주황 선과 어두운 잔상 기둥이 1.5 초에 걸쳐 내려온다. 땅·퉁 같은 아주 짧은 소리도 눈에 남아 값을 바꾼 차이가 보인다 */
+static int32_t sp_pk[SCOPE_BARS];        /* 1/16 점 */
+static uint32_t sp_t;
+
+static void spec_hold_clear(void)
+{
+    int i;
+    for (i = 0; i < SCOPE_BARS; i++)
+        sp_pk[i] = 0;
+}
+
+static int spec_hold_on(void)            /* 아직 내려오는 선이 있으면 그림을 계속 새로 그려야 한다 */
+{
+    int i;
+    if (plat_ms() - sp_t > 2000u)
+        return 0;
+    for (i = 0; i < SCOPE_BARS; i++)
+        if (sp_pk[i])
+            return 1;
+    return 0;
+}
+
 static void vis_draw_spectrum(int f)
 {
     uint8_t sp[SCOPE_BARS];
     int i;
+    uint32_t now = plat_ms(), dt = now - sp_t;
+    int32_t drop;
     static const char *const LB[5] = {"1k", "2k", "3k", "4k", "5k"};
+    if (dt > 2000u)
+        spec_hold_clear();
+    drop = (int32_t)(dt > 200u ? 200u : dt) * (SCOPE_BAR_MAX * 16) / 1500;
+    sp_t = now;
     scope_spectrum(&scope, sp);
-    for (i = 0; i < SCOPE_BARS; i++)
+    for (i = 0; i < SCOPE_BARS; i++) {
+        sp_pk[i] = sp_pk[i] > drop ? sp_pk[i] - drop : 0;
+        if (sp[i] * 16 > sp_pk[i])
+            sp_pk[i] = sp[i] * 16;
+        if (sp_pk[i] >= 16)              /* 잔상: 막대가 내려가도 봉우리까지 어두운 기둥이 남는다 */
+            cv_rect(8 + i * 4, VIS_Y + 62 - sp_pk[i] / 16, 3, sp_pk[i] / 16, COL_GHOST);
         if (sp[i])
             cv_rect(8 + i * 4, VIS_Y + 62 - sp[i], 3, sp[i], COL_BLUE);
+        if (sp_pk[i] >= 16)
+            cv_rect(8 + i * 4, VIS_Y + 62 - sp_pk[i] / 16, 3, 1, COL_ACC);
+    }
     cv_rect(8, VIS_Y + 63, 224, 1, COL_LINE);
     for (i = 0; i < 5; i++)
         ui_text(8 + (i + 1) * 1000 * 224 / 5512 - 6, VIS_Y + 64, f, LB[i], COL_DIM);
@@ -174,7 +210,7 @@ static void vis_draw_env_op(int f, const fm_op_t *o, int mode, int opi)
         int r = i < 3 ? o->eg.r[i] : o->eg.r[3];
         dl = dl < 0.0f ? -dl : dl;
         t = dl / fm_rate_speed(r);
-        w[i] = fm_clampf(t * 60.0f, 9.0f, 64.0f);
+        w[i] = 9.0f + 16.0f * fm_log2f(1.0f + t * 8.0f);     /* 로그 눈금: 아주 느린 속도(R 20 대)끼리도 폭이 달라 보인다 */
     }
     w[4] = 0.0f;
     tot = w[0] + w[1] + w[2] + 36.0f + w[3];
@@ -401,6 +437,7 @@ static void learn_apply(int ev)
         seq_stop();
         audio_all_off();
         L.played = L.wrong_flash = 0;
+        spec_hold_clear();
         L.lock_until = 0;
         L.skip_arm = L.skip_note = 0;
         L.master0 = (uint16_t)audio_master_q12;

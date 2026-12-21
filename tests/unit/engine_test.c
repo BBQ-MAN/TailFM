@@ -720,6 +720,34 @@ static void test_param_smoothing(void)
 #endif
 }
 
+/* 단계를 넘길 때 쓰는 fm_hush: 아주 느린 놓기(R4=10)도 20 ms 안에 끝나고, all_notes_off 는 그대로 여운이 남는다 */
+static void test_hush(void)
+{
+    fm_patch_t p;
+    int32_t buf[2 * 256];
+    int i, n;
+    fm_patch_init(&p);
+    p.op[0].eg.r[3] = 10;
+    fm_engine_init(&E);
+    fm_set_patch(&E, &p);
+    fm_note_on(&E, 69, 100);
+    for (i = 0; i < 40; i++)
+        fm_render(&E, buf, 256);
+    fm_all_notes_off(&E);
+    for (i = 0; i < 40; i++)
+        fm_render(&E, buf, 256);
+    CHECK(fm_active_voices(&E) == 1);                      /* 느린 놓기: 0.2 초 뒤에도 울린다 */
+    fm_hush(&E);
+    for (n = 0; n < 4 && fm_active_voices(&E); n++)
+        fm_render(&E, buf, 256);                           /* 4 x 256 표본 = 23 ms */
+    CHECK_EQ(fm_active_voices(&E), 0);
+    fm_note_on(&E, 69, 100);                               /* 끊은 뒤 새 음은 정상 엔벨로프 */
+    fm_hush(&E);
+    fm_note_on(&E, 71, 100);
+    fm_render(&E, buf, 256);
+    CHECK(fm_active_voices(&E) >= 1);
+}
+
 int main(void)
 {
     test_algorithms();
@@ -735,5 +763,6 @@ int main(void)
     test_dx7_import();
     test_param_smoothing();
     test_cpu_budget();
+    test_hush();
     return t_done("engine_test");
 }

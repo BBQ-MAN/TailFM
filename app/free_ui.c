@@ -285,7 +285,9 @@ static int live_draw(int f)
 }
 
 /* 전체를 새로 그린 직후: 그 그림이 조용한 상태였는지 적어 둔다 */
-static void live_drawn(void) { live.quiet = (uint8_t)scope_quiet(&scope); }
+/* 조용함 = 출력이 끊겼고 울리는 소리도 없다(엔벨로프 점은 소리가 아직 작을 때도 가야 한다) */
+static int live_is_quiet(void) { return scope_quiet(&scope) && fm_active_voices(&eng) == 0 && !spec_hold_on(); }
+static void live_drawn(void) { live.quiet = (uint8_t)live_is_quiet(); }
 
 /* 메인 루프에서 한 번씩: 소리가 나거나 막 끝났으면 그림 띠만 다시 그린다. 오디오는 인터럽트라 방해받지 않는다 */
 static void live_tick(void)
@@ -294,7 +296,7 @@ static void live_tick(void)
     int quiet;
     if (ui.redraw || live_draw(-1) == 0 || (int32_t)(now - live.last) < LIVE_MS)
         return;
-    quiet = scope_quiet(&scope);
+    quiet = live_is_quiet();
     if (quiet && live.quiet)
         return;
     live.last = now;

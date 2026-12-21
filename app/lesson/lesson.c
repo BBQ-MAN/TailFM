@@ -123,7 +123,7 @@ int lesson_enter(lesson_t *l, int unit, int step)
     l->patch = L_PRESET[s->preset];
     apply_sets(&l->patch, s->set_first, s->set_n);
     l->solved = s->type == ST_PAGE;
-    if (s->demo_note || (s->type == ST_PAGE && s->a_note))
+    if (s->type == ST_PAGE && (s->demo_note || s->a_note))        /* 해 보기의 demo 는 PLAY 가 낼 음일 뿐, 들어가자마자 울리지 않는다 */
         ev |= LE_DEMO;
     return ev;
 }

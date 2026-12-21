@@ -46,7 +46,7 @@ typedef struct {
     float scale;                    /* 지난 구간의 섞는 크기(진폭 합 나눔 × 훔치기 이득). 구간 안에서 새 값까지 선형으로 보간 */
     uint32_t age;
     uint32_t off_age;               /* 놓은 뒤 지난 블록 수 */
-    uint8_t note, vel, active, gate, steal, pnote, pvel, rsv;
+    uint8_t note, vel, active, gate, steal, pnote, pvel, hush;
 } fm_voice_t;
 
 typedef struct {
@@ -68,6 +68,7 @@ void fm_engine_init(fm_engine_t *e);
 void fm_set_patch(fm_engine_t *e, const fm_patch_t *p);            /* 소리 나는 중에도 바꿀 수 있다 */
 void fm_note_on(fm_engine_t *e, uint8_t note, uint8_t vel);        /* vel 1..127 */
 void fm_note_off(fm_engine_t *e, uint8_t note);
+void fm_hush(fm_engine_t *e);                                      /* 모두 놓고 여운도 빨리(약 10 ms) 끊는다: 화면·단계를 바꿀 때 */
 void fm_all_notes_off(fm_engine_t *e);                             /* 모두 놓는다(여운은 남음) */
 void fm_panic(fm_engine_t *e);                                     /* 즉시 조용히 */
 void fm_render(fm_engine_t *e, int32_t *lr, uint32_t frames);      /* 인터리브 스테레오 24비트(±8388607) */

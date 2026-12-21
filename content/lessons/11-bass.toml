@@ -19,6 +19,7 @@ hl = [6, 5]
 [[step]]
 id = "try_sub_ratio"
 type = "try"
+demo = "G3"
 visual = "spectrum"
 preset = "bass"
 set = ["op5.ratio=2"]
@@ -28,6 +29,7 @@ knobs = { K1 = "op5.ratio" }
 [[step]]
 id = "try_sub_level"
 type = "try"
+demo = "G3"
 visual = "spectrum"
 preset = "bass"
 set = ["op5.level=74"]
@@ -45,20 +47,22 @@ demo = "G3"
 [[step]]
 id = "try_punch_level"
 type = "try"
-visual = "wave"
+demo = "G3"
+visual = "spectrum"
 preset = "bass"
-set = ["op2.level=62"]
-goal = [ { param = "op2.level", ge = 70 } ]
+set = ["op2.level=66"]
+goal = [ { param = "op2.level", ge = 80 } ]
 knobs = { K1 = "op2.level" }
 
 [[step]]
 id = "try_punch_env"
 type = "try"
+demo = "G3"
 visual = "envelope"
 vis_op = 2
 preset = "bass"
-set = ["op2.l2=50"]
-goal = [ { param = "op2.l2", le = 40 } ]
+set = ["op2.l2=75"]
+goal = [ { param = "op2.l2", le = 25 } ]
 knobs = { K1 = "op2.l2" }
 
 [[step]]

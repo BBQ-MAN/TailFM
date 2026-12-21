@@ -16,10 +16,10 @@ i = "Low support OP5 is quiet. Raise its Level to 82 or more (K1)."
 p = "The envelope of OP2 starts high and quickly drops to L2. So it is bright only at the start."
 
 [try_punch_level]
-i = "The punch is weak. Raise OP2's Level to 70 or more (K1)."
+i = "The punch is weak. Raise OP2's Level to 80 or more (K1)."
 
 [try_punch_env]
-i = "Lower OP2's Level L2 to 40 or less with K1."
+i = "Lower OP2's Level L2 to 25 or less with K1."
 
 [try_play]
 i = "Play four low keys with short, quick taps."

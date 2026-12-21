@@ -50,6 +50,7 @@ b = { note = "A4" }
 [[step]]
 id = "try_loud"
 type = "try"
+demo = "A4"
 visual = "wave"
 preset = "sine"
 set = ["op1.level=85"]

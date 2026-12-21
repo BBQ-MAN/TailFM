@@ -26,6 +26,7 @@ demo = "C4"
 [[step]]
 id = "try_ratio"
 type = "try"
+demo = "C4"
 visual = "spectrum"
 preset = "organ"
 set = ["op4.ratio=5"]
@@ -35,6 +36,7 @@ knobs = { K1 = "op4.ratio" }
 [[step]]
 id = "try_level"
 type = "try"
+demo = "C4"
 visual = "spectrum"
 preset = "organ"
 set = ["op3.level=78"]
@@ -52,6 +54,7 @@ demo = "C4"
 [[step]]
 id = "try_steady"
 type = "try"
+demo = "C4"
 visual = "envelope"
 vis_op = 2
 preset = "organ"
@@ -71,6 +74,7 @@ b = { set = ["op4.level=0", "op5.level=0", "op6.level=0"], note = "C4" }
 [[step]]
 id = "try_final"
 type = "try"
+demo = "C4"
 visual = "spectrum"
 preset = "organ"
 set = ["op5.ratio=2", "op6.level=50"]

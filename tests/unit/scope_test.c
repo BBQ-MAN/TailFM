@@ -55,7 +55,7 @@ int main(void)
     scope_wave(&sc, w);
     CHECK(rising_zero(w) >= 19 && rising_zero(w) <= 22);
 
-    /* 크기: 0.4 가 36 점, 0.2 는 18 점 */
+    /* 크기: 0.4 가 36 점, 0.2 는 36 x 0.5^0.6 = 24 점(0.6 제곱 눈금) */
     feed(440.0, 0.4, 3000, 0.0);
     scope_wave(&sc, w);
     for (mx = 0, i = 0; i < SCOPE_WAVE_W; i++)
@@ -67,7 +67,7 @@ int main(void)
     for (mx = 0, i = 0; i < SCOPE_WAVE_W; i++)
         if (w[i] > mx)
             mx = w[i];
-    CHECK_NEAR(mx, 18, 2);
+    CHECK_NEAR(mx, 24, 2);
 
     /* 흔들림 없음: 위상이 달라도(이어 붙인 길이가 달라도) 첫 점은 0 근처에서 올라가며 시작한다 */
     feed(440.0, 0.4, 3001, 0.0);
@@ -96,6 +96,17 @@ int main(void)
             pk = i;
     CHECK(pk >= 21 && pk <= 23);
     CHECK(sp[pk] >= 36 && sp[pk] <= 48);                   /* -20 dB 는 막대 약 41 */
+
+    /* 짧은 센 소리(3 kHz 600표본)가 지난번 이후에 있었다면, 뒤에 작은 소리가 이어져도 그 순간을 뜬다 */
+    scope_spectrum(&sc, sp);
+    feed(3000.0, 0.2, 400, 0.0);
+    feed(440.0, 0.03, 900, 0.0);
+    scope_spectrum(&sc, sp);
+    CHECK(sp[30] >= 30);                                   /* 3000 / 98.4 = 막대 30 */
+    scope_spectrum(&sc, sp);                               /* 읽고 나면 다시 지금 것: 작은 440 Hz 만 남는다 */
+    feed(440.0, 0.03, 1700, 0.0);
+    scope_spectrum(&sc, sp);
+    CHECK(sp[30] < 10 && sp[4] >= 20);
 
     /* 소리가 끊기면 다시 평평하다 */
     CHECK_EQ(scope_quiet(&sc), 0);

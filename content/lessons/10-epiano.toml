@@ -20,10 +20,11 @@ hl = [4, 3]
 [[step]]
 id = "try_body"
 type = "try"
-visual = "wave"
+demo = "C4"
+visual = "spectrum"
 preset = "epiano"
-set = ["op2.level=50"]
-goal = [ { param = "op2.level", ge = 58 } ]
+set = ["op2.level=20"]
+goal = [ { param = "op2.level", ge = 72 } ]
 knobs = { K1 = "op2.level" }
 
 [[step]]
@@ -36,19 +37,21 @@ demo = "C4"
 [[step]]
 id = "try_tine_ratio"
 type = "try"
+demo = "C4"
 visual = "spectrum"
 preset = "epiano"
-set = ["op4.ratio=10"]
+set = ["op4.ratio=4"]
 goal = [ { param = "op4.ratio", eq = 14.0 } ]
 knobs = { K1 = "op4.ratio" }
 
 [[step]]
 id = "try_tine_level"
 type = "try"
+demo = "C4"
 visual = "spectrum"
 preset = "epiano"
-set = ["op4.level=46"]
-goal = [ { param = "op4.level", ge = 54 } ]
+set = ["op4.level=70"]
+goal = [ { param = "op4.level", ge = 82 } ]
 knobs = { K1 = "op4.level" }
 
 [[step]]
@@ -62,11 +65,12 @@ demo = "C4"
 [[step]]
 id = "try_tine_env"
 type = "try"
+demo = "C4"
 visual = "envelope"
 vis_op = 4
 preset = "epiano"
-set = ["op4.r2=66"]
-goal = [ { param = "op4.r2", ge = 75 } ]
+set = ["op4.r2=48"]
+goal = [ { param = "op4.r2", ge = 62 } ]
 knobs = { K1 = "op4.r2" }
 
 [[step]]
@@ -80,10 +84,11 @@ demo_ms = 2500
 [[step]]
 id = "try_detune"
 type = "try"
+demo = "C4"
 visual = "wave"
 preset = "epiano"
 set = ["op3.detune=0"]
-goal = [ { param = "op3.detune", ge = 2 } ]
+goal = [ { param = "op3.detune", ge = 4 } ]
 knobs = { K1 = "op3.detune" }
 
 [[step]]

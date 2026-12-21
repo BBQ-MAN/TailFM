@@ -109,7 +109,7 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
         else if (a->t == AE_NOTE_OFF)
             fm_note_off(&eng, a->a);
         else if (a->t == AE_ALL_OFF)
-            fm_all_notes_off(&eng);
+            fm_hush(&eng);
         else if (a->t == AE_PANIC)
             fm_panic(&eng);
         aq_r++;

@@ -50,6 +50,23 @@ rm -rf build/sim_gen
 .venv/bin/python tools/gen_lesson_tests.py build/sim_gen
 for t in build/sim_gen/*.txt; do run_sim "$t"; done
 
+step "체감 시험(단계마다 학습자가 보고 듣는 것을 재서 확인한다: docs/experience-checks.md)"
+for l in ko en ja; do
+    out=build/exp/$l
+    mkdir -p "$out"
+    .venv/bin/python tools/experience.py gen "$out" "$l" > /dev/null
+    if $HOST "$out/exp_$l.txt" "$out" > "$out.log" 2>&1 && ! grep -q "^FAIL\|EXPECTATIONS FAILED" "$out.log" \
+        && .venv/bin/python -W ignore tools/experience.py check "$out" > "$out.check.log" 2>&1; then
+        printf '통과 체감 시험 %s: %s\n' "$l" "$(tail -1 "$out.check.log")"
+    else
+        printf '실패 체감 시험 %s\n' "$l"
+        grep "^FAIL\|EXPECTATIONS" "$out.log" | head -5
+        grep "^실패" "$out.check.log" | head -20
+        FAIL=1
+    fi
+done
+.venv/bin/python tools/experience.py doc --check || FAIL=1
+
 if [ "${1:-}" = "--fw" ]; then
     step "펌웨어 빌드(컨테이너)와 이미지 검사"
     ./build.sh fw > build/fw.log 2>&1 || { tail -30 build/fw.log; echo "펌웨어 빌드 실패"; exit 1; }

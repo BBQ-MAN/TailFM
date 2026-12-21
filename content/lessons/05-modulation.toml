@@ -11,6 +11,7 @@ demo = "A3"
 [[step]]
 id = "try_depth"
 type = "try"
+demo = "A3"
 visual = "spectrum"
 preset = "pair"
 set = ["op2.level=58"]
@@ -31,11 +32,13 @@ type = "page"
 visual = "spectrum"
 preset = "pair"
 set = ["op2.level=70"]
-demo = "A3"
+a = { set = ["op2.ratio=1"], note = "A3" }
+b = { set = ["op2.ratio=2"], note = "A3" }
 
 [[step]]
 id = "try_ratio2"
 type = "try"
+demo = "A3"
 visual = "spectrum"
 preset = "pair"
 set = ["op2.level=70"]
@@ -53,6 +56,7 @@ demo = "A3"
 [[step]]
 id = "try_bell"
 type = "try"
+demo = "A3"
 visual = "spectrum"
 preset = "pair"
 set = ["op2.level=70"]
@@ -89,6 +93,7 @@ b = { set = ["op2.level=35"], note = "A3" }
 [[step]]
 id = "try_final"
 type = "try"
+demo = "A3"
 visual = "spectrum"
 preset = "pair"
 set = ["op2.level=55"]

@@ -32,7 +32,7 @@ def solve(st):
         elif k == "enc":
             L += [f"turn {ENC_N[g['v']]} 1", "wait 40"]
         elif k == "master":
-            L += ["master 20", "wait 100"]
+            L += ["master 1200", "wait 100", "master 2048", "wait 100"]        # (시뮬레이터의 master 는 0~4096, 기본 2048. 돌린 뒤 되돌린다)
         elif k == "keys":
             for i in range(g["v"]):
                 L += [f"key {i} down 100", "wait 30", f"key {i} up", "wait 20"]

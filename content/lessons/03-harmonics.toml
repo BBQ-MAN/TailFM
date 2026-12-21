@@ -39,6 +39,7 @@ demo = "A4"
 [[step]]
 id = "try_add2"
 type = "try"
+demo = "A3"
 visual = "spectrum"
 preset = "harm"
 set = ["op2.level=78", "op3.level=0", "op4.level=0", "op5.level=0"]
@@ -48,6 +49,7 @@ knobs = { K1 = "op2.level" }
 [[step]]
 id = "try_add3"
 type = "try"
+demo = "A3"
 visual = "spectrum"
 preset = "harm"
 set = ["op3.level=74", "op4.level=0", "op5.level=0"]
@@ -57,6 +59,7 @@ knobs = { K1 = "op3.level" }
 [[step]]
 id = "try_add45"
 type = "try"
+demo = "A3"
 visual = "spectrum"
 preset = "harm"
 set = ["op4.level=70", "op5.level=68"]
@@ -76,5 +79,5 @@ type = "quiz"
 visual = "none"
 preset = "harm"
 answer = "B"
-a = { set = ["op2.level=0", "op3.level=0", "op4.level=0", "op5.level=0"], note = "A3" }
+a = { set = ["op1.level=91", "op2.level=0", "op3.level=0", "op4.level=0", "op5.level=0"], note = "A3" }
 b = { note = "A3" }

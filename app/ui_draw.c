@@ -12,6 +12,7 @@
 #define COL_OK RGB(96, 222, 144)
 #define COL_BAD RGB(255, 110, 96)
 #define COL_BLUE RGB(96, 170, 255)
+#define COL_GHOST RGB(38, 66, 108)       /* 스펙트럼의 잔상(봉우리 유지) */
 #define COL_PANEL RGB(22, 26, 40)
 
 #define SCR_W 240
