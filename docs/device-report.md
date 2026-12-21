@@ -81,3 +81,17 @@
 2. **MASTER 손잡이**가 0 에 가깝지 않은지(소리가 안 날 때 첫 번째 원인).
 3. **앞면에 인쇄된 이름**: base(`panel.c`, `fm1panel.js`)가 쓰는 이름은 SELECT·ALGORITHM·PRESETS·KNOB 1~4·MASTER, 버튼 FX SEL ENV LFO EDIT GLO / HOME SAVE ARP SEQ PLAY(STOP) REC / OCT- OCT+ 이다. 수업 화면의 기기 그림·안내는 이미 이 이름(PRESETS·ALGORITHM·SELECT·SEL·HOME·PLAY·OCT±)과 같다. 원 자료로 확인할 수 없는 것은 두 가지다: 노브 이름이 실물에 `K1~K4` 인지 `KNOB 1~4` 인지(수업은 `K1~K4`), 알고리즘 노브가 안내 줄에서 `ALGO` 로 줄여 쓰인 것. 사진을 주시면 맞춘다.
 4. 블루투스 MIDI(짝짓기·연결)는 이번에도 시험하지 못했다.
+
+## 7. 3회차(r3): 기기에서 한 것과 못 한 것
+
+### 한 것 (빌드 `tailfm-r3a-mirror.fwsc`, 화음 고침·배음 그림·패널 이름 포함)
+- **화음 거침(사용자 피드백 1)**: 같은 사인 화음을 USB 오디오로 녹음해 "기대에 없는 주파수 성분"을 쟀다(`tools/device_chords.py`). 옛 빌드 −41 … −21 dB(화음이 클수록 나쁨) → 새 빌드 **−73 … −75 dB**. 반음 두 개를 누를 때 들리는 "오가는" 소리는 두 음의 **맥놀이**(15.3 Hz, 두 빌드 모두 같음)이고 왜곡이 아니다. 시뮬레이터 측정도 −41/−31/−26 dB → ≤ −65 dB(D37).
+- **MASTER 손잡이(피드백 2)**: 시험 도구가 MASTER 를 원격 값으로 잡아 둔 채 끝나서 손잡이가 안 먹혔다. 끝나거나 예외일 때 항상 `release-all` 을 보내도록 고쳤다(`tests/tools/test_device_master.py` 가 `./verify.sh` 에서 확인). 이번 작업 중 `fm1_remote release-all` 을 마지막에 다시 보냈다. **손잡이를 실제로 돌려 보는 것은 사용자 확인 항목이다.**
+
+### 못 한 것: r3b 설치 실패 두 번 → 규칙대로 중단
+- 대상: `./verify.sh --fw` 를 통과한 소스로 만든 시험 빌드 `tailfm-r3b-mirror.fwsc`(`_inbox/fm1/test/`; 이미지 350,284 B, 공개용 이미지 339,740 B, RAM 78,156 B / 98,304 B).
+- 1차·2차 모두 `M-Flasher download-mode` 는 성공(`In download mode: usb:2-3`)했지만 `firmware … --yes --restart --backup-dir …` 가 **"Connecting to usb:2-3" 에서 10분(1차)·4분(2차) 동안 진전 없이** 멈췄다. 새 백업 파일은 만들어지지 않았고 기기에 아무것도 쓰이지 않았다. 멈춘 도구를 끝낸 뒤 부트로더가 약 3분 뒤 스스로 앱으로 돌아와(`TailFM FM-1` 으로 다시 나타남) **기기는 직전 빌드 r3a 로 정상 동작**한다. 부트로더·`restore` 는 쓰지 않았고 SKIFF 백업은 그대로다.
+- 짚이는 원인(검증하지 못함): (a) 앞의 dev3 설치 때와 같은 **macOS 관리자 승인 창**(화면 잠금)이 USB 접근을 막았을 가능성, (b) 6 시간 전 체감 시험이 남긴 `ffmpeg … -i :3`(FM-1 USB 오디오 녹음) 프로세스가 기기의 USB 장치를 붙잡고 있을 가능성(이 프로세스는 건드리지 않았다). 규칙(두 번 실패하면 멈추고 기록)에 따라 더 시도하지 않았다.
+- 그래서 **기기 측정이 비어 있다**: 그루브박스 가장 무거운 예제 + 건반 연주 중 CPU·끊김, 음색 77개 전부의 기기 소리·그래프, 그루브박스 재생·녹음·저장·재시작 유지, 아르페지오, MIDI 클록(실제 맥), `./verify.sh --device`. 시뮬레이터에서의 대응 시험은 모두 통과했다(README 측정 표).
+- **다시 하려면**: 화면 잠금을 풀고 관리자 승인 창이 없는지 보고(`ps` 로 `ffmpeg` 가 남아 있으면 끝낸 뒤), `FM1B_MIRROR=1 ./build.sh fw` 로 만든 `tailfm.fwsc` 를 `download-mode` → `firmware FILE --yes --restart --backup-dir …/backups` 로 올리고 `./verify.sh --device` 를 돌린다. CPU 는 `tools/device_run.py --perf-only` 와 `fm1_remote.py log`(`cpu%`·`xrun`)로 본다. 측정 규칙은 D44(가장 무거운 예제 + 8음 건반 연주에서 CPU 85 % 미만, xrun 0)다.
+- **예상 부담(시뮬레이터 기준 추정, 기기 수치 아님)**: 호스트 엔진 부하는 8음에 0.33 %지만 기기 CPU 는 8음 22 %였다. 그루브박스는 엔진 4개(2+4+4음 + 드럼 6레인)를 돌리므로 최악 합계가 기존 8음 부하의 약 1.5~2배가 될 수 있어 **측정 전에는 여유를 장담하지 못한다**(D44의 음성 훔치기 규칙이 안전장치).

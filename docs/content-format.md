@@ -123,3 +123,8 @@ N = 1..6. 노브 한 칸(클릭)은 ratio 0.5, 나머지는 1씩 바꾼다.
 - 분류 12개(`tools/gen_lessons.py` 의 `CATS`): basic(수업용 12개, `content/presets.toml`) · piano · epiano · bell · organ · bass · brass · strings · lead · pluck · fx · drum. 나머지는 `content/library/<분류>.toml` 에 `presets.toml` 과 같은 형식으로 쓴다. 음색 id = `<분류>_<표 이름>`.
 - 이름·설명: `content/<언어>/library.toml` 의 `[id]` 표에 `n = "이름"`(1줄 200 px), `d = "한 줄 설명"`(224 px 2줄). 세 언어 모두 있어야 한다.
 - 측정: `tools/preset_lab.py check`(클리핑·음량 ±4 dB·분류별 특징·서로 비슷한 쌍).
+
+## 7. 음색 라이브러리와 그루브박스 예제 (3회차)
+- `content/library/<분류>.toml`: 자유 연주의 음색 77개(수업용 `presets.toml` 과 같은 표기). 분류 순서는 `tools/gen_lessons.py` 의 `CATS`. 이름·한 줄 설명은 `content/<언어>/library.toml`(세 언어 모두 있어야 변환됨). 품질 기준(소리 남·클리핑 없음·음량 ±4 dB·분류별 특징·서로 비슷한 쌍 제외)은 `tools/preset_lab.py check` 가 잰다.
+- `content/groove/examples.toml`: 예제 패턴(`[[pattern]]`). 한 줄이 한 트랙, 칸 하나가 낱말 하나이며, 형식은 파일 맨 위 주석을 본다. `tools/gen_groove.py` 가 `app/gen/groove_ex.h` 로 바꾼다. 이름 문자열은 `ui.toml` 의 `m_gp_<id>`.
+- 수업 14·15단원은 그루브박스 화면을 직접 쓰지 않고(수업 화면은 시범 엔진 하나뿐) 기기 그림(`visual = "panel"`)과 건반·버튼 목표로 박자 개념과 조작 자리를 익히게 한다. 건반 1~16번째(F3~A4)가 그루브박스의 칸 버튼이다.
