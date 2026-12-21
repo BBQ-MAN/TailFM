@@ -48,6 +48,8 @@ for t in tests/sim/*.txt; do run_sim "$t"; done
 step "수업 전부 풀기(언어마다 자동 생성한 스크립트)"
 rm -rf build/sim_gen
 .venv/bin/python tools/gen_lesson_tests.py build/sim_gen
+.venv/bin/python tools/check_footers.py static || FAIL=1                  # 안내 줄의 버튼 이름 ⊆ 그 화면에서 쓰는 버튼
+.venv/bin/python tools/check_footers.py gen build/sim_gen          # 화면마다 쓰는 버튼·안 쓰는 버튼 안내(m9_buttons.txt)
 for t in build/sim_gen/*.txt; do run_sim "$t"; done
 
 step "체감 시험(단계마다 학습자가 보고 듣는 것을 재서 확인한다: docs/experience-checks.md)"

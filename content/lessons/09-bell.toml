@@ -66,7 +66,6 @@ demo_ms = 2500
 id = "ring_why"
 type = "page"
 visual = "envelope"
-vis_op = 3
 preset = "bell"
 demo = "C5"
 demo_ms = 4000
