@@ -360,6 +360,7 @@ void fm_engine_init(fm_engine_t *e)
     tables_init();
     for (i = 0; i < sizeof *e; i++)
         ((uint8_t *)e)[i] = 0;
+    e->agc = 1.0f;
     fm_patch_init(&p);
     fm_set_patch(e, &p);
 }
@@ -473,6 +474,18 @@ int fm_probe(const fm_engine_t *e, int op, float *gain, float *lvl, int *stage)
     *lvl = e->v[best].lvl[op];
     *stage = e->v[best].st[op];
     return 1;
+}
+
+float fm_last_freq(const fm_engine_t *e)
+{
+    int i, best = -1;
+    uint32_t age = 0xFFFFFFFFu;
+    for (i = 0; i < FM_NVOICE; i++)
+        if (e->v[i].active && e->v[i].age <= age) {
+            age = e->v[i].age;
+            best = i;
+        }
+    return best < 0 ? 0.0f : e->v[best].freq;
 }
 
 /* ---- 소리 한 구간(n <= FM_SUB 표본) ---- */
@@ -590,12 +603,28 @@ static void voice_sub(fm_engine_t *e, fm_voice_t *v, uint32_t n)
     v->age++;
 }
 
+/* 동시에 울리는 소리 수에 따른 자동 이득(화음이 거칠던 결함, D37): 소리 하나는 0.35 FS 로 두고, 소리가 N 개이면 1/√N 로 줄여
+ * 합의 최대치가 ±0.7(4화음)·±1.0(8음 전부 같은 위상일 때)을 넘지 않게 한다. 제한기는 0.8 부터만 휜다(진짜 넘칠 때만).
+ * 눌린 소리는 1, 놓은 뒤 여운은 0.5 로 센다. 낮추는 것은 빠르게(≈5 ms), 되올리는 것은 느리게(≈150 ms)해 음량이 출렁이지 않게 한다. */
+static const float INV_SQRT_HALF[17] = {   /* 1/√(i/2), i = 0..16 (i = 0 은 쓰지 않음) */
+    1.0f, 1.0f, 1.0f, 0.8165f, 0.7071f, 0.6325f, 0.5774f, 0.5345f, 0.5f, 0.4714f, 0.4472f, 0.4264f, 0.4082f, 0.3922f, 0.3780f, 0.3651f, 0.3536f};
+
+static float auto_gain_target(const fm_engine_t *e)
+{
+    int j, half = 0;
+    for (j = 0; j < FM_NVOICE; j++)
+        if (e->v[j].active)
+            half += e->v[j].gate ? 2 : 1;
+    return half ? INV_SQRT_HALF[half > 16 ? 16 : half] : 1.0f;
+}
+
 void fm_render(fm_engine_t *e, int32_t *lr, uint32_t frames)
 {
     uint32_t done = 0;
     while (done < frames) {
         uint32_t n = frames - done < FM_SUB ? frames - done : FM_SUB, i;
         int j;
+        float tgt = auto_gain_target(e), g0 = e->agc, g1, dg;
         for (i = 0; i < n; i++)
             e->mix[i] = 0;
         params_step(e, n);
@@ -604,16 +633,25 @@ void fm_render(fm_engine_t *e, int32_t *lr, uint32_t frames)
             if (v->active)
                 voice_sub(e, v, n);
         }
-        for (i = 0; i < n; i++) {                   /* 부드러운 제한기: 0.5 까지는 그대로, 그 위는 곡선으로 휘어 ±1.5 에서 1.0 에 닿는다 */
-            float x = (float)e->mix[i] * (0.35f / 32768.0f), a = x < 0.0f ? -x : x, y = a;
-            if (a > 0.5f) {
-                float s2 = (a - 0.5f) * 1.0f;                 /* (a - T) / (2 (1 - T)), T = 0.5 */
+        g1 = tgt < g0 ? g0 + (tgt - g0) * 0.13f : g0 + (tgt - g0) * 0.0045f;
+        if (!fm_active_voices(e))
+            g1 = 1.0f;                              /* 조용해지면 바로 원래 이득으로: 다음 단음이 작게 시작하지 않게 */
+        dg = (g1 - g0) * (1.0f / (float)n);
+        for (i = 0; i < n; i++) {                   /* 부드러운 제한기: 0.8 까지는 그대로, 그 위는 곡선으로 휘어 ±1.2 에서 1.0 에 닿는다 */
+            float x, a, y;
+            g0 += dg;
+            x = (float)e->mix[i] * (0.35f / 32768.0f) * g0;
+            a = x < 0.0f ? -x : x;
+            y = a;
+            if (a > 0.8f) {
+                float s2 = (a - 0.8f) * 2.5f;               /* (a - T) / (2 (1 - T)), T = 0.8 */
                 s2 = s2 > 1.0f ? 1.0f : s2;
-                y = 0.5f + 0.5f * (2.0f * s2 - s2 * s2);
+                y = 0.8f + 0.2f * (2.0f * s2 - s2 * s2);
             }
             y = (x < 0.0f ? -y : y) * 8388607.0f;
             lr[2u * (done + i)] = lr[2u * (done + i) + 1u] = (int32_t)y;
         }
+        e->agc = g1;
         done += n;
     }
 }

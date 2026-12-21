@@ -57,6 +57,7 @@ typedef struct {
     float opf_cur[6];               /* 지금 쓰는 비율 x 디튠 */
     float lvl_cur[6];               /* 지금 쓰는 출력 레벨 0..99 */
     float fb_cur;                   /* 지금 쓰는 피드백 곱셈 계수(0, 또는 256 × 2^피드백) */
+    float agc;                      /* 동시 발음 수에 따른 자동 이득(1/√N 를 따라가는 지금 값) */
     float den;                      /* 반송파 출력 레벨의 진폭 합(지금 값) */
     uint32_t clock;
     fm_voice_t v[FM_NVOICE];
@@ -76,6 +77,7 @@ int fm_active_voices(const fm_engine_t *e);
 /* 그림용: 가장 최근에 시작한 소리(없으면 0 을 돌려준다)의 오퍼레이터 op(0..5) 현재 상태. gain: 지금 이득(1.0 = 반송파 최대, 변조기는 변조 깊이라 1 을 넘을 수 있다),
  * lvl: 엔벨로프 레벨 0..99, stage: 엔벨로프 단계(0..2 눌림, 3 놓음, 4 유지, 5 끝). 오디오 인터럽트와 겹쳐 읽어도 되는 표시용 값이다 */
 int fm_probe(const fm_engine_t *e, int op, float *gain, float *lvl, int *stage);
+float fm_last_freq(const fm_engine_t *e);                          /* 가장 최근에 시작한 소리의 주파수(Hz), 없으면 0 (배음 그림의 가로축 기준) */
 
 /* ---- 패치 도구 ---- */
 void fm_patch_init(fm_patch_t *p);                                 /* 기본: 알고리즘 32, 오퍼레이터 1 하나로 사인파 */

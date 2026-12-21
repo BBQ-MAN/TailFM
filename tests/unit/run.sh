@@ -15,4 +15,5 @@ run algo_layout_test app/engine/fm_engine.c app/text/tt_text.c
 run engine_test app/engine/fm_engine.c
 run lesson_test app/engine/fm_engine.c
 run challenge_test app/engine/fm_engine.c
+run chord_test app/engine/fm_engine.c
 run scope_test
