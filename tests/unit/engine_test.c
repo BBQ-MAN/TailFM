@@ -550,6 +550,176 @@ static void test_cpu_budget(void)
     CHECK(pct < 5.0);                     /* 호스트에서 5 % 미만이어야 실기기에서 여유가 있다(결정 기록 D10) */
 }
 
+/* ---- 노브를 돌릴 때 소리가 계단처럼 뛰지 않는다(파라미터 보간) ---- */
+static void render_into(double *y, int n)       /* 이미 켜 둔 엔진 E 에서 n 표본(모노) */
+{
+    int32_t buf[2 * 32];
+    int i, done = 0;
+    while (done < n) {
+        int m = n - done > 32 ? 32 : n - done;
+        fm_render(&E, buf, (uint32_t)m);
+        for (i = 0; i < m; i++)
+            y[done + i] = (double)buf[2 * i] / 8388608.0;
+        done += m;
+    }
+}
+
+static double peak_of(const double *y, int n)
+{
+    double m = 0;
+    int i;
+    for (i = 0; i < n; i++)
+        if (fabs(y[i]) > m)
+            m = fabs(y[i]);
+    return m;
+}
+
+/* 위로 올라가는 0 교차 사이를 주기로 보고, 이어지는 두 주기의 주파수 비(1 이상)의 최대값을 돌려준다. last_f 는 마지막 주기의 주파수 */
+static double max_cycle_ratio(const double *y, int n, double *last_f)
+{
+    double prev_t = -1, prev_f = 0, worst = 1.0;
+    int i;
+    for (i = 1; i < n; i++)
+        if (y[i - 1] < 0 && y[i] >= 0) {
+            double t = (i - 1) + (-y[i - 1]) / (y[i] - y[i - 1]);
+            if (prev_t >= 0) {
+                double f = FS / (t - prev_t), r = prev_f > 0 ? (f > prev_f ? f / prev_f : prev_f / f) : 1.0;
+                if (r > worst)
+                    worst = r;
+                prev_f = f;
+                *last_f = f;
+            } else {
+                prev_f = 0;
+            }
+            if (prev_t >= 0 && prev_f == 0)
+                prev_f = FS / (t - prev_t);
+            prev_t = t;
+        }
+    return worst;
+}
+
+static void test_param_smoothing(void)
+{
+    static double y1[8192 + 22050];
+    fm_patch_t p, q;
+    int dir, i, nb;
+    double worst, last_f = 0, before, after;
+
+    /* (1) 레벨: 소리 나는 중에 99<->40 로 바꿔도 64표본 구간의 크기(피크)는 구간마다 8 dB 넘게 뛰지 않고, 결국 목표 크기에 닿는다
+     * (보간이 없으면 한 구간에 44 dB 가 뛴다). 1046 Hz 사인파라서 64표본 안에 한 주기 이상이 들어 피크가 정확하다 */
+    for (dir = 0; dir < 2; dir++) {
+        pure(&p, 100);
+        p.op[0].level = dir ? 40 : 99;
+        q = p;
+        q.op[0].level = dir ? 99 : 40;
+        fm_engine_init(&E);
+        fm_set_patch(&E, &p);
+        fm_note_on(&E, 84, 100);
+        render_into(y1, 8192);
+        before = peak_of(y1 + 8192 - 128, 128);
+        fm_set_patch(&E, &q);
+        render_into(y1 + 8192, 22050);          /* 바꾸는 순간이 y1 안에 들어 있다 */
+        nb = (8192 + 22050) / 64;
+        worst = 0;
+        for (i = 8192 / 64 - 8; i + 1 < nb; i++) {
+            double a = peak_of(y1 + i * 64, 64), b = peak_of(y1 + (i + 1) * 64, 64);
+            double d = fabs(20.0 * log10((b + 1e-9) / (a + 1e-9)));
+            if (d > worst)
+                worst = d;
+        }
+        after = peak_of(y1 + 8192 + 22050 - 128, 128);
+        printf("레벨 %d -> %d: 구간 사이 크기 변화 최대 %.2f dB (상한 8 dB), 최종 크기 %.1f dB (기대 %+.1f dB)\n", p.op[0].level, q.op[0].level, worst,
+               20.0 * log10(after / before), 0.75 * (q.op[0].level - p.op[0].level));
+        CHECK(worst < 8.0);
+        CHECK_NEAR(20.0 * log10(after / before), 0.75 * (q.op[0].level - p.op[0].level), 1.0);
+    }
+
+    /* (2) 비율: 1.0 -> 2.0 로 바꾸면 이어지는 두 주기의 주파수 비가 1.25 를 넘지 않고(보간이 없으면 한 주기 만에 옥타브가 뛴다), 결국 880 Hz */
+    pure(&p, 100);
+    q = p;
+    q.op[0].ratio_x100 = 200;
+    fm_engine_init(&E);
+    fm_set_patch(&E, &p);
+    fm_note_on(&E, 69, 100);
+    render_into(y1, 8192);
+    fm_set_patch(&E, &q);
+    render_into(y1 + 8192, 22050);
+    worst = max_cycle_ratio(y1 + 8192 - 1024, 22050 + 1024, &last_f);
+    printf("비율 1.0 -> 2.0: 이어지는 두 주기의 주파수 비 최대 %.3f (상한 1.25), 최종 %.1f Hz\n", worst, last_f);
+    CHECK(worst < 1.25);
+    CHECK_NEAR(last_f, 880.0, 880.0 * 0.01);
+
+#ifndef NO_STATE_TESTS      /* 내부 값(옛 엔진에 시험을 돌려 보기 위한 스위치) */
+    /* (3) 내부 값: 구간(32표본)마다 목표와의 거리의 7 % 넘게 움직이지 않고, 400 ms 안에 1 % 안으로 들어온다 */
+    {
+        const char *name[4] = {"비율 곱셈 계수", "출력 레벨", "피드백 계수", "반송파 진폭 합"};
+        int what;
+        for (what = 0; what < 4; what++) {
+            double start, target, dist, prev, maxstep = 0, cur = 0;
+            int blk;
+            int32_t buf[2 * 32];
+            pure(&p, 100);
+            p.op[5].level = 99;               /* 알고리즘 32: 반송파 둘(1, 6) -> 진폭 합 2 */
+            p.feedback = what == 2 ? 0 : 3;
+            q = p;
+            if (what == 0)
+                q.op[0].ratio_x100 = 350;
+            else if (what == 1)
+                q.op[0].level = 30;
+            else if (what == 2)
+                q.feedback = 7;
+            else
+                q.op[5].level = 20, q.op[0].level = 20;
+            fm_engine_init(&E);
+            fm_set_patch(&E, &p);
+            fm_note_on(&E, 60, 100);
+            for (blk = 0; blk < 64; blk++)
+                fm_render(&E, buf, 32);
+            fm_set_patch(&E, &q);
+            start = what == 0 ? E.opf_cur[0] : what == 1 ? E.lvl_cur[0] : what == 2 ? E.fb_cur : E.den;
+            target = what == 0 ? 3.5 : what == 1 ? 30.0 : what == 2 ? 256.0 * 128.0 : fm_level_gain(20) * 2.0;
+            dist = fabs(target - start);
+            prev = start;
+            for (blk = 0; blk < 560; blk++) {      /* 560 구간 = 406 ms */
+                fm_render(&E, buf, 32);
+                cur = what == 0 ? E.opf_cur[0] : what == 1 ? E.lvl_cur[0] : what == 2 ? E.fb_cur : E.den;
+                {
+                    double st = what == 3 ? fabs(20.0 * log10((cur + 1e-9) / (prev + 1e-9))) : fabs(cur - prev);   /* 진폭 합은 dB 로 */
+                    if (st > maxstep)
+                        maxstep = st;
+                }
+                prev = cur;
+            }
+            if (what == 3) {                       /* 레벨이 dB 로 직선이므로 진폭 합은 구간당 4.5 dB 넘게 움직이지 않는다 */
+                printf("%s: 구간당 최대 변화 %.2f dB (상한 4.5 dB), 400 ms 뒤 남은 거리 %.2f %%\n", name[what], maxstep, 100.0 * fabs(cur - target) / dist);
+                CHECK(maxstep <= 4.5);
+            } else {
+                printf("%s: 구간당 최대 변화 %.1f %% (상한 7 %%), 400 ms 뒤 남은 거리 %.2f %%\n", name[what], 100.0 * maxstep / dist, 100.0 * fabs(cur - target) / dist);
+                CHECK(maxstep <= 0.07 * dist + 1e-6);
+            }
+            CHECK(fabs(cur - target) <= 0.01 * dist + 1e-6);
+            CHECK(dist > 0.0);
+        }
+    }
+
+    /* (4) 소리 나는 음이 없을 때 패치를 바꾸거나 새 음을 시작하면 바로 목표 값이다(보간이 새 음의 음색을 흐리지 않는다) */
+    pure(&p, 100);
+    q = p;
+    q.op[0].ratio_x100 = 350;
+    fm_engine_init(&E);
+    fm_set_patch(&E, &p);
+    fm_set_patch(&E, &q);
+    CHECK(E.opf_cur[0] == E.opf[0]);
+    fm_set_patch(&E, &p);
+    fm_note_on(&E, 60, 100);
+    fm_set_patch(&E, &q);                     /* 소리 나는 중: 따라간다 */
+    CHECK(E.opf_cur[0] < E.opf[0]);
+    fm_note_off(&E, 60);
+    fm_note_on(&E, 64, 100);                  /* 누른 음이 없고 여운만 있다 -> 새 음은 바로 목표 */
+    CHECK(E.opf_cur[0] == E.opf[0]);
+#endif
+}
+
 int main(void)
 {
     test_algorithms();
@@ -563,6 +733,7 @@ int main(void)
     test_voices_and_clipping();
     test_deterministic();
     test_dx7_import();
+    test_param_smoothing();
     test_cpu_budget();
     return t_done("engine_test");
 }

@@ -71,6 +71,16 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
 {
     uint32_t i, s1, s2;
     float target = (float)master_q12 * (1.0f / 4096.0f);
+    /* 패치를 먼저 적용한다: 화면 쪽은 "패치 바꾸기 → 건반 누르기" 순서로 보내므로, 새 음이 새 패치로 시작해야 한다 */
+    s1 = ap_seq;
+    if (s1 != ap_seen && !(s1 & 1u)) {
+        fm_patch_t tmp = ap_shared;
+        s2 = ap_seq;
+        if (s1 == s2) {
+            fm_set_patch(&eng, &tmp);
+            ap_seen = s1;
+        }
+    }
     while (aq_r != aq_w) {
         const aev_t *a = &aq[aq_r % AQ_N];
         if (a->t == AE_NOTE_ON)
@@ -82,15 +92,6 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
         else if (a->t == AE_PANIC)
             fm_panic(&eng);
         aq_r++;
-    }
-    s1 = ap_seq;
-    if (s1 != ap_seen && !(s1 & 1u)) {
-        fm_patch_t tmp = ap_shared;
-        s2 = ap_seq;
-        if (s1 == s2) {
-            fm_set_patch(&eng, &tmp);
-            ap_seen = s1;
-        }
     }
     audio_midi_in();
     fm_render(&eng, lr, n);

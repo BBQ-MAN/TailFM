@@ -43,6 +43,7 @@ typedef struct {
     int32_t fy0, fy1;               /* 피드백 기록 */
     float freq;                     /* 건반의 주파수(Hz) */
     float vgain;                    /* 소리 훔칠 때 부드럽게 줄이는 이득 */
+    float scale;                    /* 지난 구간의 섞는 크기(진폭 합 나눔 × 훔치기 이득). 구간 안에서 새 값까지 선형으로 보간 */
     uint32_t age;
     uint32_t off_age;               /* 놓은 뒤 지난 블록 수 */
     uint8_t note, vel, active, gate, steal, pnote, pvel, rsv;
@@ -50,7 +51,13 @@ typedef struct {
 
 typedef struct {
     fm_patch_t patch;
-    float opf[6];                   /* 비율 x 디튠 (곱셈 계수) */
+    float opf[6];                   /* 비율 x 디튠 (곱셈 계수) — 목표값 */
+    /* 노브를 돌릴 때 소리가 계단처럼 뛰지 않도록, 아래 값들은 목표를 향해 구간(FM_SUB 표본)마다 부드럽게 따라간다(시간 상수 약 12 ms).
+     * 소리 나는 음이 없을 때 패치를 바꾸거나 새 음을 시작하면 바로 목표에 맞춘다. */
+    float opf_cur[6];               /* 지금 쓰는 비율 x 디튠 */
+    float lvl_cur[6];               /* 지금 쓰는 출력 레벨 0..99 */
+    float fb_cur;                   /* 지금 쓰는 피드백 곱셈 계수(0, 또는 256 × 2^피드백) */
+    float den;                      /* 반송파 출력 레벨의 진폭 합(지금 값) */
     uint32_t clock;
     fm_voice_t v[FM_NVOICE];
     int32_t mix[FM_SUB];

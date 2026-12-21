@@ -145,6 +145,51 @@ int fm_patch_from_dx7(fm_patch_t *p, const uint8_t v[128])
     return unsupported;
 }
 
+/* ---- 파라미터 보간: 목표(patch)를 향해 지금 값(*_cur)을 구간마다 지수적으로 따라가게 한다 ---- */
+#define PARAM_ALPHA 0.0587f                     /* 32표본(0.73 ms)마다 목표와의 거리의 5.9 % 를 좁힌다 = 시간 상수 약 12 ms */
+
+static float lvgain_f(float lv) { return lv <= 0.0f ? 0.0f : fm_exp2f((lv - 99.0f) * 0.125f); }
+static float fb_target(const fm_engine_t *e) { return e->patch.feedback ? 256.0f * (float)(1u << e->patch.feedback) : 0.0f; }
+
+static void params_den(fm_engine_t *e)
+{
+    uint8_t car = ALG_CAR[e->patch.algo];
+    int k;
+    e->den = 0.0f;
+    for (k = 0; k < 6; k++)
+        if ((car >> k) & 1)
+            e->den += lvgain_f(e->lvl_cur[k]);
+}
+
+static void params_snap(fm_engine_t *e)
+{
+    int k;
+    for (k = 0; k < 6; k++) {
+        e->opf_cur[k] = e->opf[k];
+        e->lvl_cur[k] = (float)e->patch.op[k].level;
+    }
+    e->fb_cur = fb_target(e);
+    params_den(e);
+}
+
+static float follow(float cur, float target, float a, float eps)
+{
+    float d = target - cur;
+    return (d < eps && d > -eps) ? target : cur + d * a;
+}
+
+static void params_step(fm_engine_t *e, uint32_t n)
+{
+    float a = PARAM_ALPHA * (float)n * (1.0f / (float)FM_SUB);
+    int k;
+    for (k = 0; k < 6; k++) {
+        e->opf_cur[k] = follow(e->opf_cur[k], e->opf[k], a, 1e-4f * e->opf[k]);
+        e->lvl_cur[k] = follow(e->lvl_cur[k], (float)e->patch.op[k].level, a, 0.02f);
+    }
+    e->fb_cur = follow(e->fb_cur, fb_target(e), a, 0.5f);
+    params_den(e);
+}
+
 void fm_set_patch(fm_engine_t *e, const fm_patch_t *p)
 {
     int i;
@@ -167,6 +212,11 @@ void fm_set_patch(fm_engine_t *e, const fm_patch_t *p)
             o->vel_sens = 7;
         e->opf[i] = (float)o->ratio_x100 * 0.01f * fm_exp2f((float)o->detune * (2.0f / 1200.0f));
     }
+    tables_init();
+    for (i = 0; i < FM_NVOICE; i++)
+        if (e->v[i].active)
+            return;                                  /* 소리 나는 음이 있으면 부드럽게 따라간다 */
+    params_snap(e);                                  /* 없으면 바로 맞춘다 */
 }
 
 /* ---- 연산 커널(블록) ---- */
@@ -210,12 +260,12 @@ static void run_op(uint32_t *php, uint32_t inc, int32_t *gp, int32_t gstep, cons
 
 /* 자기 자신에게 피드백이 걸린 오퍼레이터: 직전 두 출력의 평균이 위상을 민다(피드백 7 에서 최대 ±0.5 주기) */
 static void run_op_fb(uint32_t *php, uint32_t inc, int32_t *gp, int32_t gstep, const int32_t *in, int32_t *out, int add, uint32_t n,
-                      int32_t *y0p, int32_t *y1p, uint32_t fb)
+                      int32_t *y0p, int32_t *y1p, uint32_t fbm)
 {
     uint32_t ph = *php, i;
     int32_t g = *gp, y0 = *y0p, y1 = *y1p;
     for (i = 0; i < n; i++, ph += inc) {
-        uint32_t m = (uint32_t)(y0 + y1) << (8u + fb);
+        uint32_t m = (uint32_t)(y0 + y1) * fbm;     /* 곱셈 계수(256 × 2^피드백, 위상은 2^32 로 감기므로 넘쳐도 된다) */
         int32_t o;
         if (in)
             m += (uint32_t)in[i] << 18;
@@ -272,10 +322,10 @@ static void eg_advance(fm_voice_t *v, const fm_op_t *o, int k, float dt)
 static float op_gain(const fm_engine_t *e, const fm_voice_t *v, int k)
 {
     const fm_op_t *o = &e->patch.op[k];
-    float exp8;
-    if (o->level == 0u)
+    float exp8, lv = e->lvl_cur[k];
+    if (lv <= 0.0f)
         return 0.0f;
-    exp8 = (float)o->level + v->lvl[k] - 198.0f - (float)o->vel_sens * (float)(127 - v->vel) * (4.0f / 127.0f);
+    exp8 = lv + v->lvl[k] - 198.0f - (float)o->vel_sens * (float)(127 - v->vel) * (4.0f / 127.0f);
     if (exp8 < -120.0f)
         return 0.0f;
     return fm_exp2f(exp8 * 0.125f);
@@ -292,6 +342,7 @@ static void voice_start(fm_engine_t *e, fm_voice_t *v, uint8_t note, uint8_t vel
     v->age = 0;
     v->off_age = 0;
     v->vgain = 1.0f;
+    v->scale = 1.0f / (e->den > 1.0f ? e->den : 1.0f);
     v->fy0 = v->fy1 = 0;
     v->freq = 440.0f * fm_exp2f(((float)note + (float)e->patch.transpose - 69.0f) * (1.0f / 12.0f));
     for (k = 0; k < 6; k++) {
@@ -320,6 +371,11 @@ void fm_note_on(fm_engine_t *e, uint8_t note, uint8_t vel)
         vel = 1;
     if (vel > 127)
         vel = 127;
+    for (i = 0; i < FM_NVOICE; i++)
+        if (e->v[i].active && e->v[i].gate)
+            break;
+    if (i == FM_NVOICE)
+        params_snap(e);                             /* 누르고 있는 음이 없으면(놓은 여운만 있어도) 새 음은 목표 값 그대로 시작 */
     for (i = 0; i < FM_NVOICE; i++)                 /* 같은 음이 눌려 있으면 그 소리를 다시 */
         if (e->v[i].active && e->v[i].gate && e->v[i].note == note && !e->v[i].steal) {
             voice_start(e, &e->v[i], note, vel);
@@ -409,7 +465,7 @@ static void voice_sub(fm_engine_t *e, fm_voice_t *v, uint32_t n)
         gt[k] = (int32_t)(op_gain(e, v, (int)k) * 134217728.0f);
         gs[k] = n == FM_SUB ? (gt[k] - v->gain[k]) >> 5 : (gt[k] - v->gain[k]) / (int32_t)n;
         on[k] = (uint8_t)(((v->gain[k] >> 12) >= 2) || ((gt[k] >> 12) >= 2));
-        inc = v->freq * e->opf[k] * (4294967296.0f / (float)FM_RATE);
+        inc = v->freq * e->opf_cur[k] * (4294967296.0f / (float)FM_RATE);
         v->inc[k] = inc >= 4294967040.0f ? 4294967040u : (uint32_t)inc;
         if (((car >> k) & 1u) && (gt[k] >> 12) >= 8)
             quiet = 0;
@@ -428,7 +484,7 @@ static void voice_sub(fm_engine_t *e, fm_voice_t *v, uint32_t n)
         b0[i] = b1[i] = b2[i] = 0;
 
     if (ALG_SPLIT[e->patch.algo]) {                 /* 표본마다 계산(피드백 고리가 두 오퍼레이터에 걸린 알고리즘) */
-        uint32_t fb = e->patch.feedback;
+        uint32_t fbm = (uint32_t)e->fb_cur;
         int32_t g[6];
         for (k = 0; k < 6u; k++)
             g[k] = v->gain[k];
@@ -446,8 +502,8 @@ static void voice_sub(fm_engine_t *e, fm_voice_t *v, uint32_t n)
                 }
                 {
                     uint32_t m = inb ? (uint32_t)bs[inb] << 18 : 0u;
-                    if ((f & F_FBIN) && fb)
-                        m += (uint32_t)(v->fy0 + v->fy1) << (8u + fb);
+                    if ((f & F_FBIN) && fbm)
+                        m += (uint32_t)(v->fy0 + v->fy1) * fbm;
                     g[op] += gs[op];
                     o = (sin_q15(v->ph[op] + m) * (g[op] >> 12)) >> 15;
                     v->ph[op] += v->inc[op];
@@ -476,8 +532,8 @@ static void voice_sub(fm_engine_t *e, fm_voice_t *v, uint32_t n)
                         out[i] = 0;
                 continue;
             }
-            if ((f & (F_FBIN | F_FBOUT)) == (F_FBIN | F_FBOUT) && e->patch.feedback)
-                run_op_fb(&v->ph[op], v->inc[op], &v->gain[op], gs[op], in, out, add, n, &v->fy0, &v->fy1, e->patch.feedback);
+            if ((f & (F_FBIN | F_FBOUT)) == (F_FBIN | F_FBOUT) && (uint32_t)e->fb_cur)
+                run_op_fb(&v->ph[op], v->inc[op], &v->gain[op], gs[op], in, out, add, n, &v->fy0, &v->fy1, (uint32_t)e->fb_cur);
             else
                 run_op(&v->ph[op], v->inc[op], &v->gain[op], gs[op], in, out, add, n);
         }
@@ -485,15 +541,10 @@ static void voice_sub(fm_engine_t *e, fm_voice_t *v, uint32_t n)
     for (k = 0; k < 6u; k++)
         v->gain[k] = gt[k];
 
-    {   /* 반송파 출력 레벨의 진폭 합으로 나누어(합이 1 보다 크면) 소리 하나의 최대치가 1.0 을 넘지 않게 섞는다.
+    {   /* 반송파 출력 레벨의 진폭 합(e->den)으로 나누어(합이 1 보다 크면) 소리 하나의 최대치가 1.0 을 넘지 않게 섞는다.
          * 소리 나는 반송파가 하나뿐이면 그대로(1.0), 오르간처럼 여럿이면 합쳐서 1.0. 레벨을 올리면 부드럽게 따라 바뀐다.
-         * 훔치는 중이면 이득을 줄인다 */
-        float den = 0.0f;
-        int32_t scale;
-        for (k = 0; k < 6u; k++)
-            if ((car >> k) & 1)
-                den += fm_level_gain(e->patch.op[k].level);
-        scale = (int32_t)(v->vgain * 32768.0f / (den > 1.0f ? den : 1.0f));
+         * 훔치는 중이면 이득을 줄인다. 크기는 구간 안에서 지난 값에서 새 값까지 선형으로 보간한다(계단 방지) */
+        float sc = v->scale, sc1 = v->vgain / (e->den > 1.0f ? e->den : 1.0f), ds = (sc1 - sc) * (1.0f / (float)n);
         if (v->steal) {
             v->vgain -= 0.5f;
             if (v->vgain <= 0.0f) {
@@ -501,8 +552,11 @@ static void voice_sub(fm_engine_t *e, fm_voice_t *v, uint32_t n)
                 voice_start(e, v, pn, pv);
             }
         }
-        for (i = 0; i < n; i++)
-            e->mix[i] += (b0[i] * scale) >> 15;
+        for (i = 0; i < n; i++) {
+            sc += ds;
+            e->mix[i] += (int32_t)((float)b0[i] * sc);
+        }
+        v->scale = sc1;
     }
     v->age++;
 }
@@ -515,6 +569,7 @@ void fm_render(fm_engine_t *e, int32_t *lr, uint32_t frames)
         int j;
         for (i = 0; i < n; i++)
             e->mix[i] = 0;
+        params_step(e, n);
         for (j = 0; j < FM_NVOICE; j++) {
             fm_voice_t *v = &e->v[j];
             if (v->active)
