@@ -4,6 +4,7 @@
 #include "tt_text.c"
 #include "tt_strings.h"
 #include "ui_draw.c"
+#include "audio.c"
 
 /* ================================================================ 설정과 진도 === */
 #define SET_MAGIC 0x54464D31u            /* "TFM1" */
@@ -46,6 +47,15 @@ static struct {
     uint8_t redraw;
     uint32_t btn;                        /* 지난 입력 때 눌려 있던 버튼 */
 } ui;
+
+static fm_patch_t cur_patch;             /* 지금 소리 */
+static struct {
+    int8_t oct;                          /* -2..+2 */
+    uint32_t keys;                       /* 눌린 건반(비트) */
+    int16_t held[NKEYS];                 /* 건반마다 눌렀을 때의 음(옥타브를 바꿔도 같은 음을 놓는다) */
+    uint8_t vel;                         /* 마지막 세기 */
+    int16_t last;                        /* 마지막 음, -1 없음 */
+} play;
 
 static int cur_lang(void) { return set.lang < TT_NLANG ? set.lang : (ui.screen == SC_LANG ? ui.cur : 0); }
 static int cur_font(void) { return TT_LANG_FONT[cur_lang()]; }
@@ -91,18 +101,46 @@ void app_say(const char *a, const char *b)
         ann_say(a, b, ANN_NOW);
 }
 
-/* ================================================================ 오디오(소리는 M2) === */
-void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
+void app_init(void)
 {
     uint32_t i;
-    (void)master_q12;
-    for (i = 0; i < 2u * n; i++)
-        lr[i] = 0;
+    fm_engine_init(&eng);
+    fm_patch_init(&cur_patch);
+    audio_set_patch(&cur_patch);
+    for (i = 0; i < NKEYS; i++)
+        play.held[i] = -1;
+    play.last = -1;
+    settings_load();
 }
 
-void app_panic(void) {}
-
-void app_init(void) { settings_load(); }
+/* 건반: 눌림·뗌을 소리와 USB-MIDI 로 보낸다. enable 0 이면 누르고 있던 것을 모두 놓는다 */
+static void play_keys(int enable)
+{
+    uint32_t k, keys;
+    touch_poll();
+    keys = enable ? touch_keys() : 0u;
+    for (k = 0; k < NKEYS; k++) {
+        uint32_t bit = 1u << k;
+        if ((keys & bit) && !(play.keys & bit)) {
+            uint32_t v = touch_vel(k);
+            int32_t note = 53 + (int32_t)k + 12 * play.oct;
+            if (v < 1u)
+                v = 1u;
+            play.held[k] = (int16_t)note;
+            play.vel = (uint8_t)v;
+            play.last = (int16_t)note;
+            audio_note_on((uint8_t)note, (uint8_t)v);
+            plat_midi_send(0x09u | 0x90u << 8 | (uint32_t)note << 16 | v << 24, TO_USB);
+        } else if (!(keys & bit) && (play.keys & bit) && play.held[k] >= 0) {
+            audio_note_off((uint8_t)play.held[k]);
+            plat_midi_send(0x08u | 0x80u << 8 | (uint32_t)play.held[k] << 16, TO_USB);
+            play.held[k] = -1;
+        }
+    }
+    if (keys != play.keys)
+        ui.redraw = 1;
+    play.keys = keys;
+}
 
 /* ==================================================================== 입력 === */
 #define MENU_N 3
@@ -179,10 +217,18 @@ static void input(void)
         default: break;
         }
     }
+    if (ui.screen == SC_FREE) {
+        if (pressed & (1u << B_OCTDN))
+            play.oct = (int8_t)clamp(play.oct - 1, -2, 2), ui.redraw = 1;
+        if (pressed & (1u << B_OCTUP))
+            play.oct = (int8_t)clamp(play.oct + 1, -2, 2), ui.redraw = 1;
+    }
+    play_keys(ui.screen == SC_FREE);
     plat_glow(1);
     plat_leds((ui.screen == SC_MENU || ui.screen == SC_SETTINGS ? 1u << B_SEL : 0u) |
-                  (ui.screen != SC_MENU && ui.screen != SC_LANG ? 1u << B_HOME : 0u),
-              0);
+                  (ui.screen != SC_MENU && ui.screen != SC_LANG ? 1u << B_HOME : 0u) |
+                  (ui.screen == SC_FREE ? (1u << B_OCTDN | 1u << B_OCTUP) : 0u),
+              play.keys);
 }
 
 void app_input_only(void) { input(); }
@@ -240,6 +286,22 @@ static void draw_about(void)
     ui_footer(f, str(S_H_ABOUT));
 }
 
+static void draw_free(void)
+{
+    int f = cur_font();
+    char t[16], o[8];
+    ui_header(f, str(S_T_FREE));
+    if (play.last >= 0) {
+        note_name(play.last, t);
+        ui_text_center(120, 60, f, t, COL_ACC);
+    }
+    o[0] = 'O'; o[1] = 'C'; o[2] = 'T'; o[3] = ' ';
+    int_text(play.oct, o + 4);
+    ui_text_right(232, 4, f, o, COL_DIM);
+    ui_keyboard(8, 140, play.keys, 0);
+    ui_footer(f, str(S_H_FREE));
+}
+
 static void draw_soon(int title)
 {
     int f = cur_font();
@@ -256,7 +318,7 @@ static void draw(void)
     case SC_LANG: draw_lang(); break;
     case SC_MENU: draw_menu(); break;
     case SC_LEARN: draw_soon(S_T_LEARN); break;
-    case SC_FREE: draw_soon(S_T_FREE); break;
+    case SC_FREE: draw_free(); break;
     case SC_SETTINGS: draw_settings(); break;
     case SC_RESET: draw_reset(); break;
     case SC_ABOUT: draw_about(); break;
@@ -301,6 +363,12 @@ int app_expect(const char *what, int *got)
         *got = ui.screen;
     else if (!strcmp(what, "cursor"))
         *got = ui.cur;
+    else if (!strcmp(what, "note"))
+        *got = play.last;
+    else if (!strcmp(what, "oct"))
+        *got = play.oct;
+    else if (!strcmp(what, "voices"))
+        *got = fm_active_voices(&eng);
     else
         return 0;
     return 1;

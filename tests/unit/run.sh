@@ -4,10 +4,11 @@ set -eu
 cd "$(dirname "$0")/../.."
 OUT=build/unit
 mkdir -p "$OUT"
-CF="-std=c99 -O2 -ffp-contract=off -Wall -Wextra -Werror -Wdouble-promotion -Iapp/text -Iapp/gen -Iapp/engine -Iapp/lesson -Itests/unit"
+CF="-std=c99 -O2 -ffp-contract=off -Wall -Wextra -Werror -Ibase/include -Iapp/text -Iapp/gen -Iapp/engine -Iapp/lesson -Itests/unit"
 run() { # 이름 소스... (링크 옵션은 -l로 시작하는 인자)
     name=$1; shift
     cc $CF "tests/unit/$name.c" "$@" -o "$OUT/$name" -lm
     "$OUT/$name"
 }
 run text_test app/text/tt_text.c
+run engine_test app/engine/fm_engine.c

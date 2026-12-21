@@ -139,7 +139,7 @@ def main():
     langs = load_langs()
     keys, per = load_strings(langs)
     fonts_used = sorted({m["font"] for m in langs})
-    cps = {fid: {0x20, ord("?")} for fid in fonts_used}
+    cps = {fid: set(range(0x20, 0x7F)) for fid in fonts_used}   # 코드가 그리는 ASCII(음 이름·숫자·단위)는 항상 넣는다
     for m in langs:                       # 언어 이름은 자기 언어의 글꼴로 그린다(언어 고르는 화면)
         cps[m["font"]] |= {ord(c) for c in m["name"]}
     for m in langs:

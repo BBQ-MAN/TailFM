@@ -146,3 +146,60 @@ static void ui_list_row(int32_t y, int font, const char *s, int on)
         cv_rect(8, y, SCR_W - 16, 24, COL_ACC);
     ui_text(16, y + 3, font, s, on ? COL_BG : COL_TXT);
 }
+
+/* ---- 건반 그림: 27건반(F3..G5). held = 눌린 건반 비트, mark = 안내할 건반 비트(파란 테두리) ---- */
+static void ui_keyboard(int32_t x0, int32_t y0, uint32_t held, uint32_t mark)
+{
+    static const uint8_t WK[16] = PLAT_WHITE_KEYS, BK[11] = PLAT_BLACK_KEYS;
+    static const uint8_t AT[11] = {0, 1, 2, 4, 5, 7, 8, 9, 11, 12, 14};   /* 검은 건반이 붙는 흰 건반 */
+    uint32_t i;
+    for (i = 0; i < 16u; i++) {
+        int32_t x = x0 + (int32_t)i * 14;
+        uint16_t c = (held >> WK[i] & 1u) ? COL_ACC : RGB(222, 224, 232);
+        cv_rect(x, y0, 13, 40, c);
+        if (mark >> WK[i] & 1u) {
+            cv_rect(x, y0, 13, 2, COL_BLUE);
+            cv_rect(x + 3, y0 + 30, 7, 7, COL_BLUE);
+        }
+    }
+    for (i = 0; i < 11u; i++) {
+        int32_t x = x0 + (int32_t)AT[i] * 14 + 9;
+        uint16_t c = (held >> BK[i] & 1u) ? COL_ACC : RGB(30, 32, 44);
+        cv_rect(x, y0, 9, 24, c);
+        if (mark >> BK[i] & 1u) {
+            cv_rect(x, y0, 9, 2, COL_BLUE);
+            cv_rect(x + 2, y0 + 15, 5, 5, COL_BLUE);
+        }
+    }
+}
+
+static void note_name(int32_t note, char *b)    /* "C#4" */
+{
+    static const char *const N[12] = {"C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"};
+    const char *s = N[note % 12];
+    int32_t o = note / 12 - 1;
+    uint32_t n = 0;
+    while (*s)
+        b[n++] = *s++;
+    if (o < 0) {
+        b[n++] = '-';
+        o = -o;
+    }
+    b[n++] = (char)('0' + o % 10);
+    b[n] = 0;
+}
+
+static void int_text(int32_t v, char *b)        /* 부호 있는 정수, 채움 없음 */
+{
+    char t[12];
+    int n = 0;
+    uint32_t u = (uint32_t)(v < 0 ? -v : v);
+    do
+        t[n++] = (char)('0' + u % 10u);
+    while ((u /= 10u) && n < 11);
+    if (v < 0)
+        *b++ = '-';
+    while (n)
+        *b++ = t[--n];
+    *b = 0;
+}

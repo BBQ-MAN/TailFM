@@ -3,7 +3,7 @@
 | 마일스톤 | 상태 | 비고 |
 | --- | --- | --- |
 | M1 뼈대 | 완료 | 언어 선택 → 메뉴 → 설정, 저장 유지. `tests/sim/m1_boot.txt` |
-| M2 FM 엔진 | 진행 전 | |
+| M2 FM 엔진 | 완료 | `tests/unit/engine_test.c` 419개, 자유 연주 기본형 `tests/sim/m2_sound.txt` |
 | M3 다국어 텍스트 체계 | 일부(M1에서 기초 구축) | 글리프 100 %·폭 넘침 0 단언은 `tests/unit/text_test.c` |
 | M4 수업 엔진 | 진행 전 | |
 | M5 교과 과정 | 진행 전 | |

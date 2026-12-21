@@ -21,7 +21,7 @@ fi
 grep -E "^host " build/build.log
 
 step "단위 테스트"
-tests/unit/run.sh | tee build/unit.log
+if tests/unit/run.sh > build/unit.log 2>&1; then cat build/unit.log; else cat build/unit.log; echo "단위 테스트 실패"; FAIL=1; fi
 
 step "시뮬레이터 스크립트 테스트"
 HOST=app/build/host/tailfm_host
@@ -29,7 +29,13 @@ for t in tests/sim/*.txt; do
     out=build/sim/$(basename "$t" .txt)
     mkdir -p "$out"
     if $HOST "$t" "$out" > "$out.log" 2>&1 && ! grep -q "^FAIL\|EXPECTATIONS FAILED" "$out.log"; then
-        printf '통과 %s (확인 %s개)\n' "$t" "$(grep -c '^  ok' "$out.log")"
+        post="${t%.txt}.post"
+        if [ -x "$post" ] && ! "$post" "$out" > "$out.post.log" 2>&1; then
+            printf '실패 %s (사후 검사: %s)\n' "$t" "$(cat "$out.post.log")"
+            FAIL=1
+            continue
+        fi
+        printf '통과 %s (확인 %s개)%s\n' "$t" "$(grep -c '^  ok' "$out.log")" "$( [ -f "$out.post.log" ] && printf ' %s' "$(cat "$out.post.log")")"
     else
         printf '실패 %s\n' "$t"
         grep "^FAIL\|EXPECTATIONS" "$out.log" | head -10

@@ -3,7 +3,7 @@ name = "TAILFM"
 id_prefix = "FM-1_64"          # 패키지 이름표: 개발 빌드 FM-1_6400, 릴리스 FM-1_64XXYYZZ
 usb_manufacturer = "TailFM"
 usb_product = "TailFM FM-1"
-o2 = []                        # (M2: 소리 계산 단위를 여기에 넣는다)
+o2 = ["engine/fm_engine.c"]    # 소리 계산은 따로 -O2 로 컴파일
 include = ["engine", "text", "lesson", "gen"]
 words = "words.tsv"
 # 블루투스·와이파이는 쓰지 않는다(플래시·RAM 절약, 외부 통신 없음)

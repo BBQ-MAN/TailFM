@@ -1,0 +1,52 @@
+# M2: 자유 연주에서 건반이 FM 소리를 낸다(A4 = 440 Hz), 옥타브, 소리 수
+listen
+wait 600
+turn SELECT 0
+# 언어를 영어로 고르고 메뉴 -> Free play
+turn SELECT 1
+tap SEL
+wait 100
+turn SELECT 1
+tap SEL
+wait 100
+expect screen 3
+screen_has Free play
+key 16 down 100
+wait 300
+expect note 69
+expect voices 1
+wav a4.wav
+wait 500
+wavstop
+expect peak_db_min -40
+shot m2_free_a4.png
+key 16 up
+wait 1200
+expect voices 0
+# 옥타브 +1: 같은 건반이 한 옥타브 위
+tap OCT+
+wait 50
+expect oct 1
+key 16 down 100
+wait 200
+expect note 81
+key 16 up
+tap OCT-
+tap OCT-
+wait 50
+expect oct -1
+# 건반을 누른 채 옥타브를 바꿔도 뗄 때는 눌렀던 음을 놓는다
+key 16 down 100
+wait 100
+tap OCT+
+wait 50
+key 16 up
+wait 1200
+expect voices 0
+# MIDI 로 들어온 음도 같은 엔진으로 소리가 난다
+midi 90 45 64
+wait 300
+expect voices 1
+midi 80 45 00
+wait 1500
+expect voices 0
