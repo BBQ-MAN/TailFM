@@ -1,0 +1,49 @@
+#!/bin/sh
+# 꼬리FM 전체 검증: 콘텐츠 변환 + 호스트 빌드(우리 파일의 경고는 오류) + 단위 테스트 + 시뮬레이터 스크립트
+#                  (--fw 를 주면 컨테이너 펌웨어 빌드와 이미지 검사까지)
+set -eu
+cd "$(dirname "$0")"
+mkdir -p build/sim
+step() { printf '\n== %s ==\n' "$1"; }
+FAIL=0
+
+step "콘텐츠 변환·호스트 빌드"
+if ! ./build.sh host > build/build.log 2>&1; then
+    cat build/build.log
+    echo "빌드 실패"
+    exit 1
+fi
+# fm1-base 자신의 파일 경고는 우리가 고치지 않는다. 우리 파일(app/)의 경고는 오류로 본다.
+if grep -E "^$PWD/app/[^ ]*:[0-9]+:[0-9]+: (warning|error)" build/build.log; then
+    echo "우리 코드에 경고가 있다(오류로 처리)"
+    exit 1
+fi
+grep -E "^host " build/build.log
+
+step "단위 테스트"
+tests/unit/run.sh | tee build/unit.log
+
+step "시뮬레이터 스크립트 테스트"
+HOST=app/build/host/tailfm_host
+for t in tests/sim/*.txt; do
+    out=build/sim/$(basename "$t" .txt)
+    mkdir -p "$out"
+    if $HOST "$t" "$out" > "$out.log" 2>&1 && ! grep -q "^FAIL\|EXPECTATIONS FAILED" "$out.log"; then
+        printf '통과 %s (확인 %s개)\n' "$t" "$(grep -c '^  ok' "$out.log")"
+    else
+        printf '실패 %s\n' "$t"
+        grep "^FAIL\|EXPECTATIONS" "$out.log" | head -10
+        FAIL=1
+    fi
+done
+
+if [ "${1:-}" = "--fw" ]; then
+    step "펌웨어 빌드(컨테이너)와 이미지 검사"
+    ./build.sh fw > build/fw.log 2>&1 || { tail -30 build/fw.log; echo "펌웨어 빌드 실패"; exit 1; }
+    grep -E "^  ok|^app |^package|FAIL" build/fw.log
+    grep -q "FAIL" build/fw.log && FAIL=1
+fi
+
+[ "$FAIL" = 0 ] && { printf '\n검증 통과\n'; exit 0; }
+printf '\n검증 실패\n'
+exit 1

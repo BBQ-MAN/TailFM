@@ -1,0 +1,4 @@
+name = "한국어"
+font = "kr"
+order = 0
+name_ascii = "Korean"       # 화면 읽기 프로그램용(7비트 글자만 보낼 수 있다)

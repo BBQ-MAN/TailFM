@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "id": "tailfm",
+  "name": "TailFM",
+  "author": "TailFM",
+  "license": "MPL-2.0",
+  "tagline": "처음부터 배우는 FM 신시사이저",
+  "description": "음악을 전혀 몰라도 FM 신시사이저를 처음부터 배우는 학습 펌웨어(한국어·English·日本語). 설명을 읽고, 건반과 노브로 해 보고, 퀴즈로 확인한다.",
+  "tags": ["synth", "utility"],
+  "hardware": {
+    "models": ["FM-1"],
+    "flash": ["856014", "B36014"],
+    "features": ["usb-audio-in", "usb-audio-out", "velocity", "pressure", "screen-reader"]
+  },
+  "credits": "fm1-base (MPL-2.0), felucca-bsp (MPL-2.0), Noto Sans KR/JP (OFL-1.1), MSFA (Apache-2.0)"
+}

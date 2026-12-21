@@ -1,0 +1,78 @@
+# M1: 첫 실행 -> 언어 선택 -> 메인 메뉴 -> 설정, 저장은 재시작 뒤에도 유지
+listen
+wait 600
+expect screen 0
+expect lang -1
+screen_has 언어를 골라요
+screen_has 한국어
+screen_has English
+screen_has 日本語
+shot m1_lang_ko.png
+turn SELECT 1
+wait 50
+screen_has Choose a language
+screen_has SELECT pick
+turn SELECT 1
+wait 50
+screen_has 言語を選んでね
+shot m1_lang_ja.png
+turn SELECT -1
+wait 50
+tap SEL
+wait 100
+expect lang 1
+expect screen 1
+screen_has TailFM
+screen_has Learn
+screen_has Free play
+screen_has Settings
+screen_not 배우기
+expect store_writes 1
+shot m1_menu_en.png
+reboot
+wait 600
+expect lang 1
+expect screen 1
+screen_has Learn
+# 메뉴 -> 설정 -> 언어 바꾸기 -> 日本語
+turn SELECT 2
+wait 50
+tap SEL
+wait 50
+expect screen 4
+screen_has Change language
+tap SEL
+wait 50
+expect screen 0
+turn SELECT 1
+wait 50
+tap SEL
+wait 100
+expect lang 2
+expect screen 4
+screen_has 言語をかえる
+shot m1_settings_ja.png
+# 한국어로 되돌리고 진도 지우기 확인창
+tap SEL
+wait 50
+turn SELECT -2
+wait 50
+tap SEL
+wait 100
+expect lang 0
+turn SELECT 1
+wait 20
+tap SEL
+wait 50
+expect screen 5
+expect cursor 1
+screen_has 배운 기록을 모두 지울까요?
+shot m1_reset_ko.png
+tap HOME
+wait 50
+expect screen 4
+tap HOME
+wait 50
+expect screen 1
+screen_has 자유 연주
+shot m1_menu_ko.png

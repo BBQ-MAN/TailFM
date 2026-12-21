@@ -1,0 +1,348 @@
+/* SPDX-License-Identifier: MPL-2.0 */
+/* 꼬리FM(TailFM, 가칭) 앱. 플랫폼(device/unity.c 또는 host/plat_host.c) 뒤에 포함되는 유니티 빌드의 한 조각이다. */
+#include "fastmath.h"
+#include "tt_text.c"
+#include "tt_strings.h"
+#include "ui_draw.c"
+
+/* ================================================================ 설정과 진도 === */
+#define SET_MAGIC 0x54464D31u            /* "TFM1" */
+#define LANG_NONE 0xFFu
+typedef struct {
+    uint32_t magic;
+    uint8_t lang;                        /* 0..TT_NLANG-1, 아직 안 골랐으면 LANG_NONE */
+    uint8_t ver;
+    uint8_t rsv[2];
+    uint8_t done[32];                    /* 끝낸 수업 단계(비트) */
+} settings_t;
+static settings_t set;
+
+static void settings_defaults(void)
+{
+    uint32_t i;
+    set.magic = SET_MAGIC;
+    set.lang = LANG_NONE;
+    set.ver = 1;
+    set.rsv[0] = set.rsv[1] = 0;
+    for (i = 0; i < sizeof set.done; i++)
+        set.done[i] = 0;
+}
+
+static void settings_load(void)
+{
+    if (plat_store_load(OBJ_SETTINGS, &set, sizeof set) != (int)sizeof set || set.magic != SET_MAGIC ||
+        (set.lang != LANG_NONE && set.lang >= TT_NLANG))
+        settings_defaults();
+}
+
+static int settings_save(void) { return plat_store_save(OBJ_SETTINGS, &set, sizeof set); }
+
+/* ================================================================== 화면 상태 === */
+enum { SC_LANG, SC_MENU, SC_LEARN, SC_FREE, SC_SETTINGS, SC_RESET, SC_ABOUT, SC_N };
+static struct {
+    uint8_t screen;
+    uint8_t cur;                         /* 목록에서 고른 줄 */
+    uint8_t lang_from_settings;          /* 언어 화면을 설정에서 열었다 */
+    uint8_t redraw;
+    uint32_t btn;                        /* 지난 입력 때 눌려 있던 버튼 */
+} ui;
+
+static int cur_lang(void) { return set.lang < TT_NLANG ? set.lang : (ui.screen == SC_LANG ? ui.cur : 0); }
+static int cur_font(void) { return TT_LANG_FONT[cur_lang()]; }
+static const char *str(int id) { return TT_STR[cur_lang()][id]; }
+
+static void goto_screen(int sc, int cur)
+{
+    ui.screen = (uint8_t)sc;
+    ui.cur = (uint8_t)cur;
+    ui.redraw = 1;
+}
+
+/* 화면 읽기 프로그램(있을 때만): 고른 줄을 읽어 준다. 채널은 7비트 글자만 받으므로, 한글·가나 문장은 영어 문장으로 대신한다 */
+static int is_ascii(const char *s)
+{
+    for (; *s; s++)
+        if ((uint8_t)*s >= 0x80u)
+            return 0;
+    return 1;
+}
+static void speak_text(const char *a)
+{
+    if (ann_on() && is_ascii(a))
+        ann_say(a, 0, ANN_NOW);
+}
+static void speak_id(int id)             /* 현재 언어 문장, 7비트가 아니면 영어 문장 */
+{
+    int l;
+    if (!ann_on())
+        return;
+    if (is_ascii(str(id))) {
+        speak_text(str(id));
+        return;
+    }
+    for (l = 0; l < TT_NLANG; l++)
+        if (TT_LANG_CODE[l][0] == 'e' && TT_LANG_CODE[l][1] == 'n')
+            speak_text(TT_STR[l][id]);
+}
+
+void app_say(const char *a, const char *b)
+{
+    if (ann_on())
+        ann_say(a, b, ANN_NOW);
+}
+
+/* ================================================================ 오디오(소리는 M2) === */
+void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
+{
+    uint32_t i;
+    (void)master_q12;
+    for (i = 0; i < 2u * n; i++)
+        lr[i] = 0;
+}
+
+void app_panic(void) {}
+
+void app_init(void) { settings_load(); }
+
+/* ==================================================================== 입력 === */
+#define MENU_N 3
+static const uint8_t MENU_ID[MENU_N] = {S_M_LEARN, S_M_FREE, S_M_SETTINGS};   /* (S_ 번호는 키 이름순이라 직접 적는다) */
+static void input(void)
+{
+    uint32_t btn = plat_buttons(), pressed = btn & ~ui.btn;
+    int32_t e = plat_enc(EN_SELECT), k;
+    int n = 0;
+    ui.btn = btn;
+    for (k = 0; k < NE; k++)             /* 쓰지 않는 노브의 움직임도 비워 둔다 */
+        if (k != EN_SELECT)
+            (void)plat_enc((int)k);
+    switch (ui.screen) {
+    case SC_LANG: n = TT_NLANG; break;
+    case SC_MENU: n = MENU_N; break;
+    case SC_SETTINGS: n = 3; break;
+    case SC_RESET: n = 2; break;
+    default: break;
+    }
+    if (e && n) {
+        int c = clamp((int32_t)ui.cur + e, 0, n - 1);
+        if (c != ui.cur) {
+            ui.cur = (uint8_t)c;
+            ui.redraw = 1;
+            if (ui.screen == SC_LANG)
+                speak_text(TT_LANG_ASCII[ui.cur]);
+        }
+    }
+    if (pressed & (1u << B_SEL)) {
+        switch (ui.screen) {
+        case SC_LANG:
+            set.lang = ui.cur;
+            settings_save();
+            if (ui.lang_from_settings)
+                goto_screen(SC_SETTINGS, 0);
+            else
+                goto_screen(SC_MENU, 0);
+            break;
+        case SC_MENU:
+            goto_screen(ui.cur == 0 ? SC_LEARN : ui.cur == 1 ? SC_FREE : SC_SETTINGS, 0);
+            break;
+        case SC_SETTINGS:
+            if (ui.cur == 0) {
+                ui.lang_from_settings = 1;
+                goto_screen(SC_LANG, set.lang < TT_NLANG ? set.lang : 0);
+            } else if (ui.cur == 1) {
+                goto_screen(SC_RESET, 1);   /* 처음 고른 칸은 '그만두기' */
+            } else {
+                goto_screen(SC_ABOUT, 0);
+            }
+            break;
+        case SC_RESET:
+            if (ui.cur == 0) {
+                uint32_t i;
+                for (i = 0; i < sizeof set.done; i++)
+                    set.done[i] = 0;
+                settings_save();
+            }
+            goto_screen(SC_SETTINGS, 1);
+            break;
+        case SC_ABOUT: goto_screen(SC_SETTINGS, 2); break;
+        default: break;
+        }
+    }
+    if ((pressed & (1u << B_HOME)) && set.lang < TT_NLANG) {
+        switch (ui.screen) {
+        case SC_LEARN:
+        case SC_FREE:
+        case SC_SETTINGS: goto_screen(SC_MENU, ui.screen == SC_LEARN ? 0 : ui.screen == SC_FREE ? 1 : 2); break;
+        case SC_LANG: goto_screen(ui.lang_from_settings ? SC_SETTINGS : SC_MENU, 0); break;
+        case SC_RESET: goto_screen(SC_SETTINGS, 1); break;
+        case SC_ABOUT: goto_screen(SC_SETTINGS, 2); break;
+        default: break;
+        }
+    }
+    plat_glow(1);
+    plat_leds((ui.screen == SC_MENU || ui.screen == SC_SETTINGS ? 1u << B_SEL : 0u) |
+                  (ui.screen != SC_MENU && ui.screen != SC_LANG ? 1u << B_HOME : 0u),
+              0);
+}
+
+void app_input_only(void) { input(); }
+
+/* ==================================================================== 화면 === */
+static void draw_lang(void)
+{
+    int i, f;
+    cv_rect(8, 26, SCR_W - 16, 1, COL_LINE);
+    ui_text(8, 4, TT_LANG_FONT[ui.cur], TT_STR[ui.cur][S_T_LANG], COL_ACC);
+    for (i = 0; i < TT_NLANG; i++) {
+        int32_t y = 40 + i * 30;
+        if (i == ui.cur)
+            cv_rect(8, y, SCR_W - 16, 26, COL_ACC);
+        ui_text(20, y + 4, TT_LANG_FONT[i], TT_LANG_NAME[i], i == ui.cur ? COL_BG : COL_TXT);
+    }
+    f = TT_LANG_FONT[ui.cur];
+    ui_footer(f, TT_STR[ui.cur][S_H_LANG]);
+}
+
+static void draw_menu(void)
+{
+    int i, f = cur_font();
+    ui_header(f, str(S_T_APP));
+    for (i = 0; i < MENU_N; i++)
+        ui_list_row(44 + i * 34, f, str(MENU_ID[i]), i == ui.cur);
+    ui_footer(f, str(S_H_MENU));
+}
+
+static void draw_settings(void)
+{
+    static const uint8_t ID[3] = {S_M_SET_LANG, S_M_SET_RESET, S_M_SET_ABOUT};
+    int i, f = cur_font();
+    ui_header(f, str(S_T_SETTINGS));
+    for (i = 0; i < 3; i++)
+        ui_list_row(44 + i * 34, f, str(ID[i]), i == ui.cur);
+    ui_footer(f, str(S_H_SETTINGS));
+}
+
+static void draw_reset(void)
+{
+    int f = cur_font();
+    ui_header(f, str(S_T_RESET));
+    ui_para(8, 40, f, str(S_Q_RESET), SCR_W - 16, 3, COL_TXT);
+    ui_list_row(120, f, str(S_O_YES), ui.cur == 0);
+    ui_list_row(150, f, str(S_O_NO), ui.cur == 1);
+    ui_footer(f, str(S_H_ASK));
+}
+
+static void draw_about(void)
+{
+    int f = cur_font();
+    ui_header(f, str(S_T_ABOUT));
+    ui_para(8, 40, f, str(S_P_ABOUT), SCR_W - 16, 3, COL_TXT);
+    ui_footer(f, str(S_H_ABOUT));
+}
+
+static void draw_soon(int title)
+{
+    int f = cur_font();
+    ui_header(f, str(title));
+    ui_para(8, 40, f, str(S_P_SOON), SCR_W - 16, 3, COL_TXT);
+    ui_footer(f, str(S_H_BACK));
+}
+
+static void draw(void)
+{
+    cv_begin(SCR_W, 240, COL_BG);
+    scr_reset();
+    switch (ui.screen) {
+    case SC_LANG: draw_lang(); break;
+    case SC_MENU: draw_menu(); break;
+    case SC_LEARN: draw_soon(S_T_LEARN); break;
+    case SC_FREE: draw_soon(S_T_FREE); break;
+    case SC_SETTINGS: draw_settings(); break;
+    case SC_RESET: draw_reset(); break;
+    case SC_ABOUT: draw_about(); break;
+    default: break;
+    }
+    cv_blit(0, 0);
+}
+
+void app_ui_init(void)
+{
+    touch_on(1);
+    lcd_fill(0, 0, 240, 240, COL_BG);
+    goto_screen(set.lang < TT_NLANG ? SC_MENU : SC_LANG, 0);
+}
+
+void app_frame(void)
+{
+    static uint8_t last_screen = 0xFF, last_cur = 0xFF;
+    input();
+    if (ui.screen != last_screen || ui.cur != last_cur) {
+        last_screen = ui.screen;
+        last_cur = ui.cur;
+        ui.redraw = 1;
+        if (ui.screen == SC_MENU)
+            speak_id(MENU_ID[ui.cur]);
+    }
+    if (ui.redraw) {
+        ui.redraw = 0;
+        draw();
+    }
+}
+
+/* ============================================================ 호스트 시험 도구 === */
+#ifdef PLAT_HOST
+static int host_fails;
+
+int app_expect(const char *what, int *got)
+{
+    if (!strcmp(what, "lang"))
+        *got = set.lang == LANG_NONE ? -1 : set.lang;
+    else if (!strcmp(what, "screen"))
+        *got = ui.screen;
+    else if (!strcmp(what, "cursor"))
+        *got = ui.cur;
+    else
+        return 0;
+    return 1;
+}
+
+/* screen_has 글 / screen_not 글 / screen_dump: 지금 화면에 그린 글을 확인한다 */
+int app_host_cmd(const char *cmd, const char *a, const char *b, const char *c, const char *d)
+{
+    const char *t;
+    int want;
+    (void)a, (void)b, (void)c, (void)d;
+    if (!strcmp(cmd, "screen_dump")) {
+        printf("screen[%d]:\n%s", ui.screen, scr_log);
+        return 1;
+    }
+    want = !strcmp(cmd, "screen_has");
+    if (!want && strcmp(cmd, "screen_not"))
+        return 0;
+    t = plat_host_line;
+    while (*t == ' ')
+        t++;
+    while (*t && *t != ' ')
+        t++;
+    while (*t == ' ')
+        t++;
+    {
+        char text[160];
+        uint32_t n = 0;
+        while (t[n] && t[n] != '\n' && t[n] != '\r' && n < sizeof text - 1u) {
+            text[n] = t[n];
+            n++;
+        }
+        text[n] = 0;
+        if ((strstr(scr_log, text) != 0) == want) {
+            printf("  ok %s \"%s\"\n", cmd, text);
+        } else {
+            printf("FAIL %s \"%s\" (화면: %s)\n", cmd, text, scr_log);
+            host_fails++;
+        }
+    }
+    return 1;
+}
+
+int app_host_fails(void) { return host_fails; }
+#endif

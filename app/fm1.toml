@@ -1,0 +1,18 @@
+# 꼬리FM(TailFM, 가칭) 빌드 설정 (base/tools/build.py)
+name = "TAILFM"
+id_prefix = "FM-1_64"          # 패키지 이름표: 개발 빌드 FM-1_6400, 릴리스 FM-1_64XXYYZZ
+usb_manufacturer = "TailFM"
+usb_product = "TailFM FM-1"
+o2 = []                        # (M2: 소리 계산 단위를 여기에 넣는다)
+include = ["engine", "text", "lesson", "gen"]
+words = "words.tsv"
+# 블루투스·와이파이는 쓰지 않는다(플래시·RAM 절약, 외부 통신 없음)
+tagline = "처음부터 배우는 FM 신시사이저"
+repo = ""
+licence = "MPL-2.0"
+credits = "fm1-base (MPL-2.0), felucca-bsp (MPL-2.0), Noto Sans KR/JP (OFL-1.1), MSFA (Apache-2.0)"
+author = "TailFM"
+description = "음악을 전혀 몰라도 FM 신시사이저를 처음부터 배우는 학습 펌웨어(한국어·English·日本語). 설명을 읽고, 건반과 노브로 해 보고, 퀴즈로 확인한다."
+tags = ["synth", "utility"]
+install = ""
+site = ""

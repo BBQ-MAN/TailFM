@@ -1,0 +1,4 @@
+name = "English"
+font = "kr"
+order = 1
+name_ascii = "English"       # 화면 읽기 프로그램용(7비트 글자만 보낼 수 있다)

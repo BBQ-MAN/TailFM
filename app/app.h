@@ -1,0 +1,31 @@
+/* SPDX-License-Identifier: MPL-2.0 */
+/* 꼬리FM(TailFM, 가칭): 앱이 플랫폼(fm1-base)과 맺는 약속. device/unity.c 와 host/plat_host.c 가 읽는다. */
+#pragma once
+#include <stdint.h>
+#include "plat.h"
+
+#define APP_NAME "TAILFM"
+#define APP_SPLASH_RGB RGB(255, 176, 64)
+#define APP_BLOCK 128u                   /* 오디오 한 블록의 프레임 수: 44.1 kHz 에서 2.9 ms */
+#define APP_TOUCH                        /* 건반의 세기(velocity)를 쓴다 (lib/touch.h) */
+#define APP_CANVAS_PX (240u * 240u)      /* 화면 전체를 한 번에 그린다(풀 RAM 115 KB) */
+
+/* 저장 공간: 설정+진도, 그리고 플랫폼의 패널 보정 */
+enum { OBJ_SETTINGS, OBJ_PANEL, OBJ_NOBJ };
+#define APP_STORE_MAP {0xFC000u, 0xDC000u}
+
+void app_init(void);                     /* 부팅: 엔진, 저장된 설정 */
+void app_render(int32_t *lr, uint32_t n, uint32_t master_q12);   /* 오디오 인터럽트: 스테레오 n 프레임, 24비트 */
+void app_panic(void);                    /* 지금 조용히(플래시를 다시 쓰기 전) */
+void app_ui_init(void);                  /* 스플래시 다음 첫 화면 */
+void app_frame(void);                    /* 화면과 입력, 초당 약 60번 */
+void app_input_only(void);               /* 프레임 사이: 입력만 */
+void app_say(const char *a, const char *b);   /* 짧은 알림(화면 읽기 프로그램에도) */
+
+/* 호스트 시뮬레이터의 시험 도구(스크립트의 expect 와 우리 명령) */
+#define APP_HOST_EXPECT
+int app_expect(const char *what, int *got);
+#define APP_HOST_CMD
+int app_host_cmd(const char *cmd, const char *a, const char *b, const char *c, const char *d);
+#define APP_HOST_FAILS
+int app_host_fails(void);
