@@ -373,8 +373,8 @@ static void vis_draw_algo(int f, const fm_patch_t *pt, unsigned hl)       /* hl:
 
 /* ---- 기기 그림(둘러보기): 실제 기기의 배치를 작게 줄인 그림. 고른 부품을 주황으로 칠한다 ----
  * 이름·배치는 fm1-base 의 기기 그림(base/web/fm1panel.js)을 따른다. 실물과 같은지는 사용자 확인 항목 */
-static const char *const PC_NAME[PC_N] = {"MASTER", "SELECT", "PRESETS", "ALGORITHM", "K1", "K2", "K3", "K4",
-                                          "FX", "SEL", "ENV", "LFO", "EDIT", "GLO", "HOME", "SAVE", "ARP", "SEQ", "PLAY", "REC",
+static const char *const PC_NAME[PC_N] = {"MASTER", "SELECT", "PRESETS", "ALGORITHM", "KNOB1", "KNOB2", "KNOB3", "KNOB4",
+                                          "FX", "SEL", "ENV", "LFO", "EDIT", "GLO", "HOME", "SAVE", "ARP", "SEQ", "PLAY/STOP", "REC",
                                           "OCT-", "OCT+", "KEYS"};
 
 static void panel_knob(int x, int y, int lit)
@@ -829,7 +829,7 @@ static void draw_step(void)
         for (i = 0; i < KN_N && shown < 3; i++) {
             int pid = s->knob[i], g, ok = 0, tg = -1;
             char lb[40], vb[40], *e;
-            static const char *const TAG[KN_N] = {"K1", "K2", "K3", "K4", "ALGO", "PRESET"};
+            static const char *const TAG[KN_N] = {"KNOB1", "KNOB2", "KNOB3", "KNOB4", "ALGORITHM", "PRESETS"};
             if (!pid)
                 continue;
             for (g = 0; g < (int)s->goal_n; g++)
@@ -859,8 +859,7 @@ static void draw_step(void)
                     *e = 0;
                 }
             }
-            ui_text(8, y, f, TAG[i], COL_ACC);
-            ui_text(i < 4 ? 44 : 64, y, f, lb, COL_TXT);
+            ui_text(ui_text(8, y, f, TAG[i], COL_ACC) + 8, y, f, lb, COL_TXT);
             ui_text_right(232, y, f, vb, ok ? COL_OK : COL_ACC);
             y += 18;
             shown++;

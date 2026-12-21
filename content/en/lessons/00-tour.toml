@@ -1,40 +1,40 @@
 title = "Tour of the FM-1"
 
 [intro]
-p = "Learn TailFM with this device's buttons and knobs. Press each one to learn its name and place."
+p = "FM-1 teaches with its own buttons and knobs. Press each one by its printed name."
 
 [try_sel]
-i = "Press the SEL button. From now on, SEL means OK and next."
+i = "Press SEL (top row, second). SEL means \"OK\" and \"next\"."
 
 [try_select]
-i = "Turn the SELECT knob. It picks from a list."
+i = "Turn SELECT (top left). It picks items and pages."
 
 [try_play]
-i = "Press the PLAY button. It plays the sound again."
+i = "Press PLAY/STOP (bottom row). It plays the sound again."
 
 [home]
-p = "HOME leaves the lesson. Do not press it now. Just see where it is."
+p = "HOME (bottom row, far left) leaves the lesson. Do not press it now, just find it."
 
 [try_k1]
-i = "Hold a key and turn the K1 knob. The loudness changes."
+i = "Hold a key and turn KNOB1 (top right). The loudness changes."
 
 [try_k234]
-i = "Now turn K2, K3 and K4 one by one. Hold a key to hear them."
+i = "Turn KNOB2, KNOB3, KNOB4 one by one. Hold a key to listen."
 
 [try_algo]
-i = "Turn the ALGORITHM knob. It picks how operators connect."
+i = "Turn ALGORITHM (second row, left). It picks how operators link."
 
 [try_preset]
-i = "Turn the PRESETS knob. Free play uses it to pick a sound."
+i = "Turn the PRESETS knob (second row, left). It picks a sound."
 
 [try_oct]
-i = "Press OCT- and OCT+. In free play they shift the keyboard."
+i = "Press OCT- and OCT+ (bottom left). They shift the keyboard."
 
 [try_keys]
 i = "Press any key. A lit key means \"press me\"."
 
 [try_master]
-i = "Turn MASTER, the volume knob. Hold a key to hear it."
+i = "Turn MASTER (top left). It sets the overall loudness."
 
 [unused]
 p = "Other buttons (FX, ENV, LFO, EDIT, GLO, SAVE, ARP, SEQ, REC) are not used here."

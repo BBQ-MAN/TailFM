@@ -101,7 +101,7 @@ n_p_harm = "Harmonics"
 # 소리 맞히기
 m_chal = "Guess the sound"
 t_chal = "Guess the sound"
-p_chal = "Press PLAY to hear the target,\nmatch it with knobs K1-K3,\nthen press SEL to submit."
+p_chal = "Press PLAY to hear the target,\nmatch it with knobs KNOB1-3,\nthen press SEL to submit."
 h_chal = "PLAY target · SEL submit"
 h_chal_res = "SEL next · HOME quit"
 n_score = "Score"

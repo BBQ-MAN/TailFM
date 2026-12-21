@@ -4,7 +4,7 @@ title = "Ratio and depth"
 p = "The modulator's Level sets how hard it shakes. This is the depth. More depth, brighter sound."
 
 [try_depth]
-i = "Hold a key. Raise OP2's Level to 68 or more with K1."
+i = "Hold a key. Raise OP2's Level to 68 or more with KNOB1."
 
 [sideband]
 p = "These are sidebands. They sit above and below the carrier, 1x, 2x, 3x OP2's frequency away."
@@ -13,7 +13,7 @@ p = "These are sidebands. They sit above and below the carrier, 1x, 2x, 3x OP2's
 p = "OP1 Ratio sets the pitch. OP2 Ratio sets the bar spacing. You hear Ratio 1, then 2."
 
 [try_ratio2]
-i = "Set OP2's Ratio to 2 with K1. The bars skip every other spot."
+i = "Set OP2 Ratio to 2 with KNOB1. The bars skip every other spot."
 
 [whole]
 p = "With whole ratios like 1, 2 or 3, bars land on harmonics. So it sounds clear."
@@ -37,4 +37,4 @@ b = "The second"
 why = "The first. OP2 Level was 75, so it shook harder and made more bars."
 
 [try_final]
-i = "Set OP2's Ratio to 4 (K1) and its Level to 65 or more (K2)."
+i = "Set OP2 Ratio to 4 (KNOB1) and Level to 65+ (KNOB2)."

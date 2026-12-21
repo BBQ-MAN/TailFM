@@ -101,7 +101,7 @@ n_p_harm = "배음 더하기"
 # 소리 맞히기
 m_chal = "소리 맞히기"
 t_chal = "소리 맞히기"
-p_chal = "PLAY로 정답 소리를 듣고\nK1~K3 노브로 내 소리를 맞춘 뒤\nSEL로 제출하세요."
+p_chal = "PLAY로 정답 소리를 듣고\nKNOB1~3 노브로 내 소리를 맞춘 뒤\nSEL로 제출하세요."
 h_chal = "PLAY 정답 듣기 · SEL 제출"
 h_chal_res = "SEL 다음 문제 · HOME 나가기"
 n_score = "점수"

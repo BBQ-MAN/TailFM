@@ -7,28 +7,28 @@ p = "Here is the finished electric piano. A soft body, with a bright 'ding' only
 p = "Two pairs of Algorithm 5. OP2 and OP1 make the soft body. OP4 and OP3 add the 'ding'."
 
 [try_body]
-i = "The body is too plain. Raise OP2's Level to 72 or more (K1)."
+i = "The body is too plain. Raise OP2 Level to 72+ (KNOB1)."
 
 [tine]
 p = "The 'ding' comes from OP4, a high modulator with Ratio 14. See the bars high up."
 
 [try_tine_ratio]
-i = "Set the Ratio of OP4 to 14 with K1, then press a key."
+i = "Set the Ratio of OP4 to 14 with KNOB1, then press a key."
 
 [try_tine_level]
-i = "The 'ding' is weak. Raise OP4's Level to 82 or more (K1)."
+i = "The 'ding' is weak. Raise OP4's Level to 82 or more (KNOB1)."
 
 [tine_env]
 p = "The envelope of OP4 has L2 at 0, so it fades fast. That is why the 'ding' is only at the start."
 
 [try_tine_env]
-i = "Make the 'ding' short: raise OP4's R2 to 62 or more (K1)."
+i = "Make the 'ding' short: raise OP4's R2 to 62 or more (KNOB1)."
 
 [detune]
 p = "Detune shifts the pitch a tiny bit. OP1 and OP3 differ a little, so the tone sways."
 
 [try_detune]
-i = "Raise OP3 Detune to 4 or more with K1, then hold a key."
+i = "Raise OP3 Detune to 4 or more with KNOB1, then hold a key."
 
 [quiz_tine]
 q = "Which one has a 'ding' at the start?"

@@ -7,7 +7,7 @@ p = "First, listen to the finished bell. Next you will build it, one part at a t
 p = "We use two pairs of Algorithm 5. OP2 shakes OP1 and OP4 shakes OP3. OP5 and OP6 are off."
 
 [try_ratio]
-i = "OP2 Ratio 1 is too plain. Set it to 3.5 with K1 and play."
+i = "OP2 Ratio 1 is too plain. Set it to 3.5 with KNOB1 and play."
 
 [why_metal]
 p = "3.5 is not a whole number, so bars fall off the harmonics. That is the bell's metal tone."
@@ -16,7 +16,7 @@ p = "3.5 is not a whole number, so bars fall off the harmonics. That is the bell
 i = "Second carrier OP3 is quiet. Raise its Level to 80 or more."
 
 [try_op4]
-i = "Set the Ratio of OP4 to 7 with K1 to add a high ring."
+i = "Set the Ratio of OP4 to 7 with KNOB1 to add a high ring."
 
 [ring]
 p = "A bell starts at once, then fades slowly, even while you hold the key."
@@ -25,7 +25,7 @@ p = "A bell starts at once, then fades slowly, even while you hold the key."
 p = "L3 is 0, so it dies out even while held. R2 and R3 are slow, so it fades gently."
 
 [try_decay]
-i = "R2 of OP1 is too fast. Lower it to 32 or less with K1."
+i = "R2 of OP1 is too fast. Lower it to 32 or less with KNOB1."
 
 [quiz_bell]
 q = "Which one sounds more like a real bell?"
@@ -34,4 +34,4 @@ b = "The second"
 why = "The second. The first had its ratios changed to 1 and 2, so it was plain with no metal tone."
 
 [try_final]
-i = "OP2 Ratio 3.5 (K1), OP2 Level 74 or more (K2), OP4 Ratio 7 (K3)."
+i = "OP2 Ratio 3.5 (KNOB1), Level 74+ (KNOB2), OP4 Ratio 7 (KNOB3)."

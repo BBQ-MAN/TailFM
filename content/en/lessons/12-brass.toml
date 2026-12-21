@@ -10,19 +10,19 @@ p = "All three pairs of Algorithm 5. All six have Ratio 1. The carriers are OP1,
 p = "Modulator OP2 has a slow R1, so it grows after its carrier. The sound gets brighter."
 
 [try_swell]
-i = "OP2's R1 is too fast. Lower it to 60 or less with K1."
+i = "OP2's R1 is too fast. Lower it to 60 or less with KNOB1."
 
 [try_layers]
-i = "Stack up: OP3 Level 88 or more (K1), OP5 Level 78 or more (K2)."
+i = "Stack up: OP3 Level 88+ (KNOB1), OP5 Level 78+ (KNOB2)."
 
 [thick]
 p = "OP3 and OP5 have Detune +3 and -3. Sounds slightly apart stack up and sound thick."
 
 [try_detune]
-i = "OP5 Detune is 0. Lower it to -3 with K1, then hold a key."
+i = "OP5 Detune is 0. Lower it to -3 with KNOB1, then hold a key."
 
 [try_fb]
-i = "Only OP5-OP6 is left. Raise Feedback (OP6) to 7 (K1)."
+i = "Only OP5-OP6 is left. Raise Feedback (OP6) to 7 (KNOB1)."
 
 [quiz_swell]
 q = "Which one gets brighter as it plays?"

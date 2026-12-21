@@ -22,7 +22,7 @@ why = "The first shook 880 times a second, the second 440. Shaking twice as fast
 p = "Loudness is the width of the shaking, called amplitude. Wider waves sound louder."
 
 [try_loud]
-i = "Hold a key and turn K1 (Level) up to 95 or more."
+i = "Hold a key and turn KNOB1 (Level) up to 95 or more."
 
 [quiz_loud]
 q = "Same pitch. Which sound is louder?"

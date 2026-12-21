@@ -10,16 +10,16 @@ p = "Algorithm 32, so all 6 are carriers. It adds 6 sine waves to build the harm
 p = "The ratios are 0.5, 1, 2, 3, 4 and 6. 0.5 is one octave down, 2 is one octave up."
 
 [try_ratio]
-i = "OP4 Ratio is wrong at 5. Set it to 3 with K1 and listen."
+i = "OP4 Ratio is wrong at 5. Set it to 3 with KNOB1 and listen."
 
 [try_level]
-i = "OP3, the 2x sound, is quiet. Raise its Level to 86 or more with K1."
+i = "OP3, the 2x sound, is quiet. Raise its Level to 86+ with KNOB1."
 
 [steady]
 p = "An organ stays the same loudness while held: L1, L2, L3 are 99. Let go and it stops."
 
 [try_steady]
-i = "OP2 Level L3 is low, so it drops. Raise it to 95 or more (K1)."
+i = "OP2 Level L3 is low, so it drops. Raise it to 95 or more (KNOB1)."
 
 [quiz_full]
 q = "Which one sounds brighter and fuller?"
@@ -28,4 +28,4 @@ b = "The second"
 why = "The first. In the second, OP4, OP5 and OP6 were off, so the high harmonics were gone."
 
 [try_final]
-i = "Final touch: OP5 Ratio to 4 (K1), OP6 Level to 58 or more (K2)."
+i = "Final touch: OP5 Ratio 4 (KNOB1), OP6 Level 58+ (KNOB2)."

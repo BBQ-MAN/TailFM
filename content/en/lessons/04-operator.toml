@@ -7,7 +7,7 @@ p = "There are 6 small parts that each make a sine wave. They are operators, OP1
 p = "Each operator has a Ratio,\na pitch multiplier, and a Level,\nits loudness. Ratio 1 = key pitch."
 
 [try_ratio]
-i = "Hold a key. Turn K1 to set OP1's Ratio to 2: one octave up."
+i = "Hold a key. Turn KNOB1 to set OP1's Ratio to 2: one octave up."
 
 [carrier]
 p = "An operator you hear directly is called a carrier. Right now only OP1 is sounding."
@@ -19,7 +19,7 @@ p = "OP2 is not heard. It shakes OP1 instead. An operator that shakes another is
 p = "The modulator quickly nudges the carrier's shaking ahead and back. That changes the timbre."
 
 [try_mod]
-i = "Hold a key. Raise OP2's Level to 62 or more with K1."
+i = "Hold a key. Raise OP2's Level to 62 or more with KNOB1."
 
 [quiet]
 p = "If the carrier OP1 has Level 0, you hear nothing. A modulator cannot be heard on its own."

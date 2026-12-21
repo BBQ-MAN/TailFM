@@ -64,15 +64,14 @@ static void param_row(int32_t y, int f, const char *tag, const fm_patch_t *pt, i
     char lb[40], vb[12];
     label_text(pid, lb);
     value_text(pt, pid, vb);
-    ui_text(8, y, f, tag, COL_ACC);
-    ui_text(44, y, f, lb, COL_TXT);
+    ui_text(ui_text(8, y, f, tag, COL_ACC) + 8, y, f, lb, COL_TXT);
     ui_text_right(232, y, f, vb, col);
 }
 
 static void draw_free(void)
 {
     int f = cur_font();
-    char t[16], o[8], a[12];
+    char t[16], o[8], a[16];
     ui_header(f, str(S_T_FREE));
     o[0] = 'O'; o[1] = 'C'; o[2] = 'T'; o[3] = ' ';
     int_text(play.oct, o + 4);
@@ -84,13 +83,13 @@ static void draw_free(void)
     ui_text(8, 112, f, str(lesson_preset_name(fr.preset)), COL_ACC);
     if (fr.page == 0 || fr.page == 3) {
         live_draw(f);
-        a[0] = 'A'; a[1] = 'L'; a[2] = 'G'; a[3] = 'O'; a[4] = ' ';
-        int_text(cur_patch.algo + 1, a + 5);
+        a[0] = 'A'; a[1] = 'L'; a[2] = 'G'; a[3] = 'O'; a[4] = 'R'; a[5] = 'I'; a[6] = 'T'; a[7] = 'H'; a[8] = 'M'; a[9] = ' ';
+        int_text(cur_patch.algo + 1, a + 10);
         ui_text_right(232, 112, f, a, COL_DIM);
-        param_row(136, f, "K1", &cur_patch, LP_PID(K_RATIO, fr.op), COL_TXT);
-        param_row(154, f, "K2", &cur_patch, LP_PID(K_LEVEL, fr.op), COL_TXT);
-        param_row(172, f, "K3", &cur_patch, LP_PID(K_DETUNE, fr.op), COL_TXT);
-        param_row(190, f, "K4", &cur_patch, LP_PID(K_FB, 0), COL_TXT);
+        param_row(136, f, "KNOB1", &cur_patch, LP_PID(K_RATIO, fr.op), COL_TXT);
+        param_row(154, f, "KNOB2", &cur_patch, LP_PID(K_LEVEL, fr.op), COL_TXT);
+        param_row(172, f, "KNOB3", &cur_patch, LP_PID(K_DETUNE, fr.op), COL_TXT);
+        param_row(190, f, "KNOB4", &cur_patch, LP_PID(K_FB, 0), COL_TXT);
         ui_footer(f, str(fr.page == 3 ? S_H_FREE_ENV : S_H_FREE));
         return;
     }
@@ -98,7 +97,7 @@ static void draw_free(void)
     a[0] = 'O'; a[1] = 'P'; a[2] = (char)('1' + fr.op); a[3] = 0;
     ui_text_right(232, 112, f, a, COL_ACC);
     {
-        static const char *const TAG[4] = {"K1", "K2", "K3", "K4"};
+        static const char *const TAG[4] = {"KNOB1", "KNOB2", "KNOB3", "KNOB4"};
         int i;
         for (i = 0; i < 4; i++)
             param_row(136 + i * 18, f, TAG[i], &cur_patch, LP_PID((fr.page == 1 ? K_R1 : K_L1) + i, fr.op), COL_TXT);

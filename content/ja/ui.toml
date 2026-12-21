@@ -101,7 +101,7 @@ n_p_harm = "倍音"
 # 소리 맞히기
 m_chal = "音あてクイズ"
 t_chal = "音あてクイズ"
-p_chal = "PLAYでお手本を聞いて\nK1〜K3ノブで音を合わせ\nSELで答えを出そう。"
+p_chal = "PLAYでお手本を聞いて\nKNOB1〜3ノブで音を合わせ\nSELで答えを出そう。"
 h_chal = "PLAY お手本 · SEL 答える"
 h_chal_res = "SEL 次の問題 · HOMEで終了"
 n_score = "点数"

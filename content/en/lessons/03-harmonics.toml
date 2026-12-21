@@ -16,13 +16,13 @@ p = "Those small sounds are called harmonics. The bars show 1x, 2x, 3x ... of th
 p = "A sine wave has just the 1x bar. It has no harmonics at all: the simplest sound."
 
 [try_add2]
-i = "Hold a key. Raise the 2x harmonic to 88 or more with K1."
+i = "Hold a key. Raise the 2x harmonic to 88+ with KNOB1."
 
 [try_add3]
-i = "Now the 3x harmonic. Raise it to 84 or more with K1."
+i = "Now the 3x harmonic. Raise it to 84 or more with KNOB1."
 
 [try_add45]
-i = "Raise the 4x to 80 or more (K1) and the 5x to 78 or more (K2)."
+i = "Raise 4x to 80+ with KNOB1 and 5x to 78+ with KNOB2."
 
 [bright]
 p = "More harmonics make a brighter, fuller sound. The mix of harmonics shapes the timbre."
