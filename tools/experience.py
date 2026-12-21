@@ -77,6 +77,8 @@ SILENT_OK = {"u04_quiet": "연주 음이 없는 오퍼레이터(변조기)만 �
 SAME_PIC_OK = {
     ("u09_ring", "u09_ring_why"): "같은 종소리의 엔벨로프를 보며 설명만 이어진다. 점은 소리를 따라 다르게 움직인다",
     ("u01_shake", "u01_sine"): "둘 다 같은 사인파의 물결을 보여 준다. 글이 가리키는 것(떨림 / 사인파라는 이름)만 다르다",
+    ("u04_operator", "u04_settings"): "같은 A4 사인파를 보며 설명만 이어진다(오퍼레이터 → 설정값). 같은 소리면 물결도 같은 모양으로 멈춰 보인다",
+    ("u01_sine", "u01_pitch"):"같은 A4 사인파를 보며 설명만 이어진다(이름 → 1초에 440번). 실기기의 물결은 같은 소리면 같은 모양으로 멈춰 보인다(시뮬레이터에서 조금 달랐던 것은 위상 차이일 뿐)",
 }
 
 
@@ -116,6 +118,7 @@ def build(units, lang):
     L = ["# 자동 생성(tools/experience.py): 단계마다 보고 듣는 것을 잰다 — 언어 " + lang, "listen", "wait 600",
          f"turn SELECT {G.LANG_INDEX[lang]}", "tap SEL", "wait 80", "tap SEL", "wait 80", "expect screen 2"]
     for ui, u in enumerate(units):
+        L.append(f"#@unit {ui}")               # (실기기 시험이 덩어리로 끊는 표시: tools/device_run.py. 시뮬레이터는 주석으로 읽는다)
         if ui:
             L.append("turn SELECT 1")
         L += ["tap SEL", "wait 80", "expect screen 7", f"expect unit {ui}"]
@@ -124,7 +127,7 @@ def build(units, lang):
             rec = {"tag": tag, "unit": u["id"], "step": st["id"], "type": st["type"], "visual": st["visual"], "preset": st["preset"],
                    "demo": st["demo"], "demo_ms": st["demo_ms"], "ab": bool(st["a"]), "goal": [g["kind"] for g in st["goal"]],
                    "answer": st["answer"], "hl": st["hl"], "files": {}}
-            L += [f"expect step {si}", "wait 150"]
+            L += [f"#@step {ui} {si} {len(u['steps'])} {tag}", f"expect step {si}", "wait 150"]
             snd = bool(st["demo"] or st["a"])
             if st["type"] == "page":
                 if snd:
@@ -155,7 +158,7 @@ def build(units, lang):
                     rec["files"] = {"before_png": f"{tag}_before.png", "after_png": f"{tag}_after.png"}
                     rec["mode"] = "try_ui"
                 else:                                             # 값 목표(노브): 바꾸기 전·후에 같은 시범(PLAY)을 녹음
-                    dm = max(st["demo_ms"], 1200) + 400
+                    dm = max(st["demo_ms"], 1200) + 400 + (1500 if tag.endswith("_release") else 0)   # 놓을 때 값은 시범이 끝난 뒤 꼬리에서 들린다
                     L += [f"wav {tag}_before.wav", "tap PLAY", "wait 350", f"shot {tag}_before.png", f"wait {dm - 350}", "wavstop"]
                     L += solve_turns(st, knobbed)
                     L += ["wait 100", f"wav {tag}_after.wav", "tap PLAY", "wait 350", f"shot {tag}_after.png", f"wait {dm - 350}", "wavstop"]
@@ -174,8 +177,8 @@ def build(units, lang):
                 L += ["turn SELECT 1" if st["answer"] == 1 else "turn SELECT -1", "wait 30", "tap SEL", "wait 30", "expect solved 1"]
             L += ["tap SEL", "wait 40"]
             P.append(rec)
-        L += ["expect screen 8", "tap SEL", "wait 40", "expect screen 2"]
-    L += free_and_chal()
+        L += [f"#@unitend {ui}", "expect screen 8", "tap SEL", "wait 40", "expect screen 2"]
+    L += ["#@free"] + free_and_chal()
     return L, P
 
 
@@ -450,10 +453,11 @@ def _alive_detail(vis, m):
             "algo": f"막대 {m['ok']} 점"}.get(vis, "(해당 없음)")
 
 
-def sound_changed(b, a):
+def sound_changed(b, a, tail=False):
     dl, dbr, dst = a["rms_db"] - b["rms_db"], a["cent"] / max(b["cent"], 1), st_diff(a["f0"], b["f0"])
     n = min(len(a["env"]), len(b["env"]))
-    denv = sum(abs(a["env"][i] - b["env"][i]) for i in range(n)) / max(n, 1)
+    dd = [abs(a["env"][i] - b["env"][i]) for i in range(n)]
+    denv = (max(dd, default=0.0) if tail else sum(dd) / max(n, 1))
     dband = max((abs(p - q) for k in ("bands", "bands0") for p, q in zip(a[k], b[k]) if max(p, q) > -20), default=0.0)   # 소리 시작 직후(0~90 ms)와 그 뒤 둘 다
     ok = (dband >= T["snd_change_band"] or abs(dl) >= T["snd_change_db"] or dbr >= T["snd_change_br"] or dbr <= 1 / T["snd_change_br"] or
           (dst == dst and abs(dst) >= T["snd_change_st"]) or denv >= T["snd_change_env"])
@@ -465,8 +469,16 @@ def check_all(out, md=None):
     plan = json.loads((out / "plan.json").read_text(encoding="utf-8"))
     R = Rep()
     prev = None
+    steps = json.loads((out / "steps.json").read_text(encoding="utf-8")) if (out / "steps.json").exists() else {}   # 실기기: tools/device_run.py 의 단계별 결과
     for rec in plan:
         tag, mode, f, vis = rec["tag"], rec["mode"], rec["files"], rec["visual"]
+        if tag in steps:
+            sr = steps[tag]
+            R.add(tag, "기기에서 단계가 진행됐다(시작 상태·목표·다음으로 넘어감)", sr["status"].startswith("통과"),
+                  sr["status"] + (" (시작 상태를 옮겨 복구)" if sr.get("recovered") else "") + ("; " + " / ".join(sr["notes"][-2:]) if sr["notes"] else ""))
+            if sr["status"] == "어긋남":                 # 어긋난 단계의 파일은 다른 화면일 수 있어 재지 않는다
+                prev = None
+                continue
         pic = None
         if mode == "page_sound":
             x, r = load_wav(out / f["wav"])
@@ -525,7 +537,13 @@ def check_all(out, md=None):
             tb, ta = onset(xb, r), onset(xa, r)
             R.add(tag, "해 보기 시범(PLAY)에서 소리가 난다", tb is not None and ta is not None, f"전 {tb} 후 {ta}")
             if tb is not None and ta is not None:
-                ok, det = sound_changed(seg_props(xb, r, tb + 0.01, tb + 1.0), seg_props(xa, r, ta + 0.01, ta + 1.0))
+                sb, sa = seg_props(xb, r, tb + 0.01, tb + 1.0), seg_props(xa, r, ta + 0.01, ta + 1.0)
+                # 놓을 때(release) 단계만 크기 곡선을 2.5 초로 넓히고 가장 크게 벌어진 곳으로 잰다: 그 값은 시범이 끝난 꼬리에서만 들린다
+                rel = tag.endswith("_release")
+                if rel:
+                    for s, xx, t in ((sb, xb, tb), (sa, xa, ta)):
+                        s["env"] = env_curve(xx[int((t + 0.01) * r):int((t + 2.5) * r)], r)
+                ok, det = sound_changed(sb, sa, rel)
                 R.add(tag, "값을 바꾸면 소리가 바뀐다", ok, det)
             pb = png_metrics(out / f["before_png"])
             dpic = band_diff(out / f["before_png"], out / f["after_png"])
@@ -591,6 +609,37 @@ def check_all(out, md=None):
     return R.fails
 
 
+def steps_md(out):
+    p = out / "steps.json"
+    if not p.exists():
+        return ["(steps.json 없음)"]
+    st = json.loads(p.read_text(encoding="utf-8"))
+    cnt = {}
+    for r in st.values():
+        cnt[r["status"]] = cnt.get(r["status"], 0) + 1
+    L = ["덩어리 " + str(len(st)) + "개: " + ", ".join(f"{k} {v}" for k, v in sorted(cnt.items())),
+         f"시작 상태를 옮겨 복구한 단계: {sum(1 for r in st.values() if r.get('recovered'))}개"]
+    bad = [r for r in st.values() if not r["status"].startswith("통과")]
+    retried = [r for r in st.values() if r["status"] == "통과(재시도)"]
+    if bad or retried:
+        L += ["", "| 덩어리 | 결과 | 메모 |", "|---|---|---|"] + [f"| {r['tag']} | {r['status']} | {' / '.join(r['notes'][-3:])} |" for r in bad + retried]
+    return L
+
+
+def perf_md(out):
+    p = out / "perf.json"
+    if not p.exists():
+        return ["(perf.json 없음)"]
+    d = json.loads(p.read_text(encoding="utf-8"))
+    L = ["| 상황 | CPU % (평균/최대) | 끊김(xrun) | 띠 그리기 평균/최대 µs | 화면 보내기(blit) 평균/최대 µs | 띠 횟수/초 | 거울 프레임/초 | 띠가 바뀐 쌍 | 띠 변화량 평균 |",
+         "|---|---|---|---|---|---|---|---|---|"]
+    for k, r in d.items():
+        c = r.get("cpu_samples") or [0]
+        L.append(f"| {k} | {sum(c) / len(c):.1f} / {max(c)} | {r['xrun']} | {r['band_avg']} / {r['band_max']} | {r['blit_avg']} / {r['blit_max']} | {r['band_per_s']} | "
+                 f"{r.get('mirror_frames_per_s', '-')} | {r.get('band_changed_pairs', '-')}/{r.get('band_pairs', '-')} | {r.get('band_change_mean', '-')} |")
+    return L
+
+
 def write_md(out, R, path):
     """실기기 결과 보고서(docs/device-report.md): 단계마다 통과/실패·잰 값, 그림 파일 위치, 기기 부하 줄"""
     stats = out / "device_stats.txt"
@@ -598,7 +647,7 @@ def write_md(out, R, path):
          "<!-- 자동 생성: `./verify.sh --device` (tools/device_run.py + tools/experience.py check --md). 직접 고치지 않는다 -->",
          f"검사 {len(R.rows)}개, 실패 {R.fails}개. 그림 파일(PNG)과 녹음(WAV)은 `{out}` 에 있다.", "",
          "## 기기 읽기(`fm1_remote log`: 오디오 부하·끊김·그리는 시간)", "", "```", stats.read_text(encoding="utf-8").strip() if stats.exists() else "(없음)", "```", "",
-         "## 실패", ""]
+         "## 단계 진행(기기에서 읽은 상태)", ""] + steps_md(out) + ["", "## 실기기 수치(`--perf`)", ""] + perf_md(out) + ["", "## 실패", ""]
     bad = [r for r in R.rows if not r["ok"]]
     L += ["| 단계 | 검사 | 잰 값 |", "|---|---|---|"] + [f"| {r['tag']} | {r['check']} | {r['detail']} |" for r in bad] if bad else ["없음"]
     L += ["", "## 단계별 결과", "", "| 단계 | 검사 | 결과 | 잰 값 |", "|---|---|---|---|"]

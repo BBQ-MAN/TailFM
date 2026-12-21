@@ -7,11 +7,13 @@ mkdir -p build/sim
 
 # --device: 실기기에서 체감 시험(시험 빌드 FM1B_MIRROR=1 이 깔려 있어야 한다). FM1_PY: mido+python-rtmidi 가 있는 파이썬
 if [ "${1:-}" = "--device" ]; then
-    out=build/device
+    lang=${DEVICE_LANG:-ko}
+    out=build/device; md=docs/device-run-latest.md; perf=--perf       # (ko 가 기본. en·ja 는 따로 폴더·보고서를 쓰고 수치(--perf)는 재지 않는다)
+    [ "$lang" = ko ] || { out=build/device_$lang; md=docs/device-run-$lang.md; perf=; }
     mkdir -p "$out"
-    .venv/bin/python tools/experience.py gen "$out" ko > /dev/null
-    "${FM1_PY:-python3}" tools/device_run.py "$out/exp_ko.txt" "$out"
-    exec .venv/bin/python -W ignore tools/experience.py check "$out" --md docs/device-report.md
+    .venv/bin/python tools/experience.py gen "$out" "$lang" > /dev/null
+    "${FM1_PY:-python3}" tools/device_run.py "$out/exp_$lang.txt" "$out" $perf
+    exec .venv/bin/python -W ignore tools/experience.py check "$out" --md "$md"
 fi
 step() { printf '\n== %s ==\n' "$1"; }
 FAIL=0
@@ -31,6 +33,10 @@ grep -E "^host " build/build.log
 
 step "단위 테스트"
 if tests/unit/run.sh > build/unit.log 2>&1; then cat build/unit.log; else cat build/unit.log; echo "단위 테스트 실패"; FAIL=1; fi
+
+# 그래프 새로 고침(D34): 앱 프레임은 16 ms 간격이라 LIVE_MS 가 32 ms 를 넘으면 세 프레임마다 그려져 목표(30 장/초)의 70 % 로 떨어진다(실기기에서 잰 결함)
+live_ms=$(sed -n 's/^#define LIVE_MS \([0-9]*\).*/\1/p' app/free_ui.c)
+if [ -z "$live_ms" ] || [ "$live_ms" -gt 32 ]; then echo "LIVE_MS=$live_ms: 32 이하여야 한다(D34)"; FAIL=1; else echo "그래프 새로 고침 LIVE_MS $live_ms ms (두 프레임 간격 이하)"; fi
 
 step "시뮬레이터 스크립트 테스트"
 HOST=app/build/host/tailfm_host

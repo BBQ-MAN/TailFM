@@ -27,6 +27,13 @@ void app_redraw(void);
 #define APP_LOG
 void app_log(void (*line)(const char *t));
 
+/* 시험용 SysEx(F0 7D 54 46 ...): 기기에서 체감 시험을 돌릴 때 앱 상태를 읽고 단계로 옮긴다(tools/device_run.py).
+ * 호스트 시뮬레이터와 시험 빌드(FM1B_MIRROR=1)에만 있다 — 릴리스 이미지에는 들어가지 않는다 */
+#if defined(PLAT_HOST) || FM1B_MIRROR
+#define APP_SYSEX
+int app_sysex(const uint8_t *p, uint32_t n);
+#endif
+
 void app_init(void);                     /* 부팅: 엔진, 저장된 설정 */
 void app_render(int32_t *lr, uint32_t n, uint32_t master_q12);   /* 오디오 인터럽트: 스테레오 n 프레임, 24비트 */
 void app_panic(void);                    /* 지금 조용히(플래시를 다시 쓰기 전) */

@@ -227,6 +227,10 @@ static void draw_toast(void)
     ui_text(14, 214, f, l2, COL_ACC);
 }
 
+/* 시험용: 앱이 받은 노브 칸 수(부호 있는 합)와 버튼 눌림 횟수. 개발용 읽기와 시험용 SysEx 가 읽는다 */
+static int32_t dbg_enc[NE];
+static uint16_t dbg_btn[NB];
+
 static void input(void)
 {
     uint32_t btn = plat_buttons(), pressed = btn & ~ui.btn;
@@ -234,6 +238,9 @@ static void input(void)
     int n = 0, was_free = ui.screen == SC_FREE;      /* 메뉴에서 SEL 로 들어온 같은 입력을 자유 연주가 또 받지 않게 */
     int32_t enc[NE];
     ui.btn = btn;
+    for (k = 0; k < NB; k++)
+        dbg_btn[k] = (uint16_t)(dbg_btn[k] + (pressed >> k & 1u));
+    dbg_enc[EN_SELECT] += e;
     if (pressed & ~active_buttons() & ((1u << NB) - 1u)) {        /* 지금 쓰지 않는 버튼: 말없이 넘기지 않고 안내한다 */
         uint32_t bad = pressed & ~active_buttons();
         for (k = 0; k < NB && !(bad >> k & 1u); k++)
@@ -242,8 +249,10 @@ static void input(void)
         ui.toast_until = plat_ms() + 2500u;
         ui.redraw = 1;
     }
-    for (k = 0; k < NE; k++)             /* 노브의 움직임을 모아 두고(쓰지 않는 것도 비운다) */
+    for (k = 0; k < NE; k++) {           /* 노브의 움직임을 모아 두고(쓰지 않는 것도 비운다) */
         enc[k] = k == EN_SELECT ? 0 : plat_enc((int)k);
+        dbg_enc[k] += enc[k];
+    }
     switch (ui.screen) {
     case SC_LANG: n = TT_NLANG; break;
     case SC_LEARN: n = lesson_nunit(); break;
@@ -521,79 +530,226 @@ void app_log(void (*line)(const char *t))
     line(b);
 }
 
-/* ============================================================ 호스트 시험 도구 === */
-#ifdef PLAT_HOST
-static int host_fails;
+/* ============================================================ 시험 도구 === */
+#if defined(PLAT_HOST) || FM1B_MIRROR
+/* 시뮬레이터의 expect 와 기기의 시험용 SysEx 가 같은 이름으로 앱 상태를 읽는다 */
+
+/* (기기에는 libc 가 없다: 이름 비교는 직접) */
+static int nm_eq(const char *a, const char *b)
+{
+    while (*a && *a == *b)
+        a++, b++;
+    return *a == *b ? 0 : 1;
+}
+static int nm_pre(const char *a, const char *b, int n)
+{
+    for (; n > 0; n--, a++, b++)
+        if (*a != *b || !*a)
+            return *a != *b;
+    return 0;
+}
 
 int app_expect(const char *what, int *got)
 {
-    if (!strcmp(what, "lang"))
+    if (!nm_eq(what, "lang"))
         *got = set.lang == LANG_NONE ? -1 : set.lang;
-    else if (!strcmp(what, "buttons"))
+    else if (!nm_eq(what, "buttons"))
         *got = (int)active_buttons();
-    else if (!strcmp(what, "toast"))
+    else if (!nm_eq(what, "toast"))
         *got = ui.toast ? ui.toast - 1 : -1;
-    else if (!strcmp(what, "screen"))
+    else if (!nm_eq(what, "screen"))
         *got = ui.screen;
-    else if (!strcmp(what, "cursor"))
+    else if (!nm_eq(what, "cursor"))
         *got = ui.cur;
-    else if (!strcmp(what, "note"))
+    else if (!nm_eq(what, "note"))
         *got = play.last;
-    else if (!strcmp(what, "oct"))
+    else if (!nm_eq(what, "oct"))
         *got = play.oct;
-    else if (!strcmp(what, "voices"))
+    else if (!nm_eq(what, "voices"))
         *got = fm_active_voices(&eng);
-    else if (!strcmp(what, "score"))
+    else if (!nm_eq(what, "score"))
         *got = ch.score;
-    else if (!strcmp(what, "round"))
+    else if (!nm_eq(what, "round"))
         *got = ch.round;
-    else if (!strcmp(what, "best_pos"))
+    else if (!nm_eq(what, "best_pos"))
         *got = set.best > 0;
-    else if (!strcmp(what, "score_pos"))
+    else if (!nm_eq(what, "score_pos"))
         *got = ch.score > 0;
-    else if (!strcmp(what, "preset"))
+    else if (!nm_eq(what, "preset"))
         *got = fr.preset;
-    else if (!strcmp(what, "fr_page"))
+    else if (!nm_eq(what, "fr_page"))
         *got = fr.page;
-    else if (!strcmp(what, "fr_op"))
+    else if (!nm_eq(what, "fr_op"))
         *got = fr.op;
+    else if (!nm_pre(what, "enc", 3) && what[3] >= '0' && what[3] <= '6' && !what[4])   /* 앱이 받은 노브 칸 수(EN_* 순서) */
+        *got = (int)dbg_enc[what[3] - '0'];
+    else if (!nm_pre(what, "btn", 3) && what[3] >= '0' && what[3] <= '9' && (!what[4] || (!what[5] && what[3] == '1' && what[4] <= '3')))   /* 버튼 눌림 횟수(B_* 순서) */
+        *got = dbg_btn[what[4] ? 10 + what[4] - '0' : what[3] - '0'];
+    else if ((what[0] == 'c' || what[0] == 'q') && what[1] >= '0' && what[1] <= '9' && what[2] == '.' && what[3] >= '0' && what[3] <= '6' && !what[4])   /* c<종류>.<오퍼레이터>: 자유 연주의 값, q: 수업의 값 */
+        *got = lesson_param_get(what[0] == 'c' ? &cur_patch : &L.l.patch, LP_PID(what[1] - '0', what[3] - '0'));
+    else if (!nm_eq(what, "cpu"))             /* 오디오 부하 %, 끊김(xrun), 그리는 시간(µs): 실기기 측정(device_run.py) */
+        *got = (int)plat_cpu_pct();
+    else if (!nm_eq(what, "xrun"))
+        *got = (int)plat_xruns();
+    else if (!nm_eq(what, "band_n"))
+        *got = (int)live.n;
+    else if (!nm_eq(what, "band_avg"))
+        *got = (int)(live.n ? live.us_sum / live.n : 0);
+    else if (!nm_eq(what, "band_max"))
+        *got = (int)live.us_max;
+    else if (!nm_eq(what, "blit_avg"))
+        *got = (int)(live.n ? live.blit_sum / live.n : 0);
+    else if (!nm_eq(what, "blit_max"))
+        *got = (int)live.blit_max;
+    else if (!nm_eq(what, "full_n"))
+        *got = (int)full.n;
+    else if (!nm_eq(what, "full_avg"))
+        *got = (int)(full.n ? full.us_sum / full.n : 0);
+    else if (!nm_eq(what, "full_max"))
+        *got = (int)full.us_max;
+#ifndef PLAT_HOST
+    else if (what[0] == 'p' && (what[1] == 'e' || what[1] == 'd' || what[1] == 'b') && what[2] >= '0' && what[2] <= '9' && (!what[3] || (!what[4] && what[2] == '1' && what[3] <= '3')))   /* 패널 보정표: 역할 → 노브·버튼 번호, 노브 방향 */
+    {
+        int k = what[3] ? 10 + what[3] - '0' : what[2] - '0';
+        if ((what[1] == 'b' && k < NB) || (what[1] != 'b' && k < NE))
+            *got = what[1] == 'e' ? panel.enc[k] : what[1] == 'd' ? panel.dir[k] : panel.btn[k];
+        else
+            return 0;
+    }
+#endif
+    else if (!nm_eq(what, "master"))
+        *got = (int)audio_master_q12;
+    else if (!nm_eq(what, "lock"))           /* 해 보기 잠김 안내가 떠 있다 */
+        *got = L.lock_until != 0;
     else if (what[0] && what[1] >= '1' && what[1] <= '4' && !what[2] && (what[0] == 'r' || what[0] == 'l'))   /* r1..r4, l1..l4: 고른 오퍼레이터의 엔벨로프 값 */
         *got = what[0] == 'r' ? cur_patch.op[fr.op].eg.r[what[1] - '1'] : cur_patch.op[fr.op].eg.l[what[1] - '1'];
-    else if (!strcmp(what, "algo"))
+    else if (!nm_eq(what, "algo"))
         *got = cur_patch.algo + 1;
-    else if (!strcmp(what, "unit"))
+    else if (!nm_eq(what, "unit"))
         *got = L.l.unit;
-    else if (!strcmp(what, "step"))
+    else if (!nm_eq(what, "step"))
         *got = L.l.step;
-    else if (!strcmp(what, "solved"))
+    else if (!nm_eq(what, "solved"))
         *got = L.l.solved;
-    else if (!strcmp(what, "pick"))
+    else if (!nm_eq(what, "pick"))
         *got = L.l.pick;
-    else if (!strcmp(what, "wrong"))
+    else if (!nm_eq(what, "wrong"))
         *got = L.l.wrong;
-    else if (!strcmp(what, "done"))
+    else if (!nm_eq(what, "done"))
         *got = lesson_unit_complete(set.done, ui.cur < lesson_nunit() ? ui.cur : 0);
-    else if (!strcmp(what, "skipped")) {        /* 넘긴 채로 남은 단계 수(전체) */
+    else if (!nm_eq(what, "skipped")) {        /* 넘긴 채로 남은 단계 수(전체) */
         int u;
         *got = 0;
         for (u = 0; u < lesson_nunit(); u++)
             *got += lesson_unit_skips(set.done, set.skip, u);
-    } else if (!strcmp(what, "unit_skips"))      /* 목록에서 고른 단원의 넘긴 단계 수 */
+    } else if (!nm_eq(what, "unit_skips"))      /* 목록에서 고른 단원의 넘긴 단계 수 */
         *got = lesson_unit_skips(set.done, set.skip, ui.cur < lesson_nunit() ? ui.cur : 0);
-    else if (!strcmp(what, "skip_arm"))
+    else if (!nm_eq(what, "skip_arm"))
         *got = L.skip_arm;
-    else if (!strcmp(what, "bt_on"))         /* 설정의 블루투스(1 켜짐) */
+    else if (!nm_eq(what, "bt_on"))         /* 설정의 블루투스(1 켜짐) */
         *got = bt_on();
-    else if (!strcmp(what, "bt_seen"))       /* 처음 안내를 봤다 */
+    else if (!nm_eq(what, "bt_seen"))       /* 처음 안내를 봤다 */
         *got = (set.bt >> 1) & 1;
-    else if (!strcmp(what, "bt_pc"))         /* 폰·컴퓨터: 0 꺼짐 1 기다림 2 연결됨 */
+    else if (!nm_eq(what, "bt_pc"))         /* 폰·컴퓨터: 0 꺼짐 1 기다림 2 연결됨 */
         *got = bt_pc_state();
-    else if (!strcmp(what, "bt_dev"))        /* 건반: 0 없음 1 연결 중 2 연결됨 */
+    else if (!nm_eq(what, "bt_dev"))        /* 건반: 0 없음 1 연결 중 2 연결됨 */
         *got = bt_dev_state();
     else
         return 0;
     return 1;
 }
+
+/* 시험용 SysEx: F0 7D 54 46 op ... F7. 답은 F0 7D 54 46 10 "이름=값" F7(7비트 글자)
+ *   1 언어       진도·설정을 지우고 그 언어를 고른 채 메뉴로(0x7F: 언어를 안 고른 처음 상태, 언어 화면)
+ *   6            그리는 시간 통계를 0 으로
+ *   2 단원 단계  그 단원의 그 단계를 처음 들어온 상태로 연다(앞 단계를 풀지 않아도)
+ *   3 화면 [단원] 0 메뉴, 1 단원 목록(고른 줄=단원), 2 자유 연주, 3 소리 맞히기
+ *   5 이름...    app_expect 의 이름으로 읽는다(답: "이름=값", 모르는 이름은 "이름=?") */
+int app_sysex(const uint8_t *p, uint32_t n)
+{
+    uint8_t f[48];
+    uint32_t i = 0, k;
+    int v = 0;
+    if (n < 4u || p[0] != 0x7Du || p[1] != 0x54u || p[2] != 0x46u)
+        return 0;
+    switch (p[3]) {
+    case 6:                                  /* 그리는 시간 통계를 0 으로(새로 재기 시작) */
+        live.n = live.us_sum = live.us_max = live.blit_sum = live.blit_max = 0;
+        full.n = full.us_sum = full.us_max = 0;
+        break;
+    case 1:
+        settings_defaults();
+        set.lang = n > 4u && p[4] < TT_NLANG ? p[4] : (n > 4u && p[4] == 0x7Fu ? LANG_NONE : 0);
+        ui.lang_from_settings = 0;
+        settings_save();
+        fm_patch_init(&cur_patch);               /* 처음 켠 것처럼: 자유 연주·도전·옥타브도 처음 값으로 */
+        fr.preset = fr.op = fr.page = 0;
+        play.oct = 0;
+        ch.phase = ch.round = ch.score = 0;
+        seq_stop();
+        audio_all_off();
+        audio_set_patch(&cur_patch);
+        seq_cur = &cur_patch;
+        goto_screen(set.lang < TT_NLANG ? SC_MENU : SC_LANG, 0);
+        break;
+    case 2:
+        if (n >= 6u && p[4] < lesson_nunit() && p[5] < lesson_unit(p[4])->n)
+            learn_open_at(p[4], p[5]);
+        break;
+    case 3:
+        if (n < 5u)
+            break;
+        seq_stop();
+        audio_all_off();
+        audio_set_patch(&cur_patch);
+        seq_cur = &cur_patch;
+        if (p[4] == 1)
+            goto_screen(SC_LEARN, n > 5u && p[5] < lesson_nunit() ? p[5] : 0);
+        else if (p[4] == 2) {
+            free_enter();
+            goto_screen(SC_FREE, 0);
+        } else if (p[4] == 3) {
+            chal_enter();
+            goto_screen(SC_CHAL, 0);
+        } else
+            goto_screen(SC_MENU, 0);
+        break;
+    case 5: {
+        char name[16];
+        for (k = 0; 4u + k < n && k < sizeof name - 1u; k++)
+            name[k] = (char)p[4u + k];
+        name[k] = 0;
+        f[i++] = 0xF0; f[i++] = 0x7D; f[i++] = 0x54; f[i++] = 0x46; f[i++] = 0x10;
+        for (k = 0; name[k] && i < 30u; k++)
+            f[i++] = (uint8_t)name[k];
+        f[i++] = '=';
+        if (!app_expect(name, &v)) {
+            f[i++] = '?';
+        } else {
+            char t[12];
+            int m = 0;
+            uint32_t u = v < 0 ? (uint32_t)-v : (uint32_t)v;
+            if (v < 0)
+                f[i++] = '-';
+            do {
+                t[m++] = (char)('0' + u % 10u);
+                u /= 10u;
+            } while (u);
+            while (m)
+                f[i++] = (uint8_t)t[--m];
+        }
+        f[i++] = 0xF7;
+        plat_sysex_send(f, i);
+        break;
+    }
+    default: break;
+    }
+    return 1;
+}
+#endif
+
+#ifdef PLAT_HOST
+static int host_fails;
 
 /* screen_has 글 / screen_not 글 / screen_dump: 지금 화면에 그린 글을 확인한다 */
 int app_host_cmd(const char *cmd, const char *a, const char *b, const char *c, const char *d)

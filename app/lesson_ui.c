@@ -498,6 +498,14 @@ static void mark_skip(int k)                          /* 푼 단계는 그대로
 
 static int step_bit(const uint8_t *b, int k) { return (b[k >> 3] >> (k & 7)) & 1; }
 
+static void learn_open_at(int unit, int s)
+{
+    play.oct = 0;
+    seq_cur = &L.l.patch;
+    goto_screen(SC_STEP, 0);
+    learn_apply(lesson_enter(&L.l, unit, s));
+}
+
 static void learn_start(int unit)
 {
     const unit_t *u = lesson_unit(unit);
@@ -515,10 +523,7 @@ static void learn_start(int unit)
         }
     if (s >= u->n)
         s = 0;
-    play.oct = 0;
-    seq_cur = &L.l.patch;
-    goto_screen(SC_STEP, 0);
-    learn_apply(lesson_enter(&L.l, unit, s));
+    learn_open_at(unit, s);
 }
 
 /* 수업 화면에서 쓰는 버튼: HOME, 소리를 들려줄 수 있으면 PLAY, 지금 단계의 목표가 누르기이면 그 버튼 */

@@ -1,0 +1,56 @@
+# 시험용 SysEx(F0 7D 54 46 ...): 기기의 체감 시험이 쓰는 상태 읽기·이동·초기화(tools/device_run.py)
+listen
+wait 800
+sysex F0 7D 54 46 01 00 F7
+wait 50
+expect screen 1
+expect lang 0
+sysex F0 7D 54 46 05 73 63 72 65 65 6E F7
+sysex_out
+# 단원 1(번호 1) 단계 6 으로 바로 간다
+sysex F0 7D 54 46 02 01 06 F7
+wait 100
+expect screen 7
+expect unit 1
+expect step 6
+expect solved 0
+# 이름으로 읽기: step=6
+sysex F0 7D 54 46 05 73 74 65 70 F7
+expect_sysex F0 7D 54 46 10 73 74 65 70 3D 36 F7
+# 모르는 이름
+sysex F0 7D 54 46 05 6E 6F 70 65 F7
+expect_sysex F0 7D 54 46 10 6E 6F 70 65 3D 3F F7
+# 노브 칸 수를 센다(K1 = 3번)
+turn K1 4
+wait 100
+sysex F0 7D 54 46 05 65 6E 63 33 F7
+expect_sysex F0 7D 54 46 10 65 6E 63 33 3D 34 F7
+turn K1 -7
+wait 100
+sysex F0 7D 54 46 05 65 6E 63 33 F7
+expect_sysex F0 7D 54 46 10 65 6E 63 33 3D 2D 33 F7
+# 다른 화면으로, 그리고 진도 지우기
+sysex F0 7D 54 46 03 02 F7
+wait 50
+expect screen 3
+sysex F0 7D 54 46 03 03 F7
+wait 50
+expect screen 9
+sysex F0 7D 54 46 03 01 02 F7
+wait 50
+expect screen 2
+expect cursor 2
+sysex F0 7D 54 46 01 02 F7
+wait 50
+expect lang 2
+expect screen 1
+# 언어를 안 고른 처음 상태(0x7F): 언어 화면
+sysex F0 7D 54 46 01 7F F7
+wait 50
+expect screen 0
+expect lang -1
+# 그리는 시간 통계 지우기와 읽기(이름: band_n)
+sysex F0 7D 54 46 06 F7
+sysex_out
+sysex F0 7D 54 46 05 62 61 6E 64 5F 6E F7
+expect_sysex F0 7D 54 46 10 62 61 6E 64 5F 6E 3D 30 F7

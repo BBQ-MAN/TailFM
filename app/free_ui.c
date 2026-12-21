@@ -248,7 +248,7 @@ static void draw_chal(void)
 /* ---- 실시간 그림 띠: 소리가 나는 동안 그림 칸만 다시 그려 보낸다(글·머리·아래 줄은 그대로) ---- */
 #define BAND_Y 28                        /* 머리 줄(26) 아래 ~ 본문 글(112) 위 */
 #define BAND_H 84
-#define LIVE_MS 33                       /* 약 30 장/초(결정 문서: 실기기 그리기 시간 재서 확정) */
+#define LIVE_MS 30                       /* 앱 프레임이 16 ms 간격이라 30 ms 면 두 프레임마다(약 30 장/초). 33 ms 였을 때는 32 ms 가 모자라 세 프레임마다 그려져 실기기에서 21.6 장/초였다(D34) */
 static struct {
     uint32_t last;
     uint8_t quiet;                       /* 마지막으로 그린 그림이 조용한 상태였다 */
