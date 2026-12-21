@@ -45,6 +45,9 @@ for i, lang in enumerate(["ko", "en", "ja"]):
           "tap GLO", "wait 100", "turn K3 2", "wait 60", f"shot {lang}_25_play_a.png", "tap GLO", "wait 100", f"shot {lang}_26_play_b.png",
           "tap HOME", "wait 60", "tap HOME", "wait 60"] + menu(2) + ["wait 300", f"shot {lang}_27_groove.png", "tap PLAY", "wait 1500", f"shot {lang}_28_groove_play.png", "tap PLAY", "wait 100",
           "tap EDIT", "wait 100", "turn SELECT 3", "wait 60", f"shot {lang}_29_groove_ex.png", "tap HOME", "wait 60", "tap GLO", "wait 100", f"shot {lang}_30_groove_set.png"]
+    # 3b회차(D51): 상단 줄 — 자유 연주에서 MASTER 를 돌리면 위쪽에 볼륨 팝업, 배터리 5 % 이하(빨강 + 저장 권유), 충전 중(번개), 수업 화면의 상단 줄
+    L += ["tap HOME", "wait 60", "tap HOME", "wait 60"] + menu(1) + ["master 2048", "wait 1600", "master 3000", "wait 150", f"shot {lang}_31_volume.png", "wait 1500",
+          "batt 560 0 0", "wait 800", f"shot {lang}_32_lowbat.png", "wait 5200", "batt 560 2 1", "wait 800", f"shot {lang}_33_charging.png", "batt off", "wait 800", "master pot"]
     Path(f"build/shots/shots_{lang}.txt").write_text("\n".join(L) + "\n", encoding="utf-8")
 PY
 for lang in ko en ja; do

@@ -49,6 +49,17 @@ FX = 음색 고르기(분류 → 음색, 이름과 한 줄 설명), GLO = 연주
 | English | ![](docs/screenshots/en_24_browse.png) | ![](docs/screenshots/en_25_play_a.png) | ![](docs/screenshots/en_26_play_b.png) | ![](docs/screenshots/en_27_groove.png) | ![](docs/screenshots/en_28_groove_play.png) | ![](docs/screenshots/en_29_groove_ex.png) | ![](docs/screenshots/en_30_groove_set.png) |
 | 日本語 | ![](docs/screenshots/ja_24_browse.png) | ![](docs/screenshots/ja_25_play_a.png) | ![](docs/screenshots/ja_26_play_b.png) | ![](docs/screenshots/ja_27_groove.png) | ![](docs/screenshots/ja_28_groove_play.png) | ![](docs/screenshots/ja_29_groove_ex.png) | ![](docs/screenshots/ja_30_groove_set.png) |
 
+### 상단 줄: 배터리 %와 볼륨 팝업 (세 언어)
+모든 화면의 오른쪽 위에 **배터리 %**(5 % 단위)가 나옵니다. 충전 중이면 초록 번개, USB 전원이면 플러그, 15 % 이하는 빨강, 5 % 이하는 아래에 저장 권유가 5초 뜹니다. **MASTER 를 돌리면** 위쪽에 "볼륨 74%"와 막대가 1.2초 뜨고 사라집니다(손잡이 위치 %, 끝에서 0·100). **배터리 %는 추정치입니다**: 전압을 리튬이온 1셀 표로 환산할 뿐이라 부하·온도·충전 중에는 어긋나고, 이 기기의 분압비는 가정입니다(`docs/decisions.md` D51). 기기에서 실제 값은 아직 확인하지 못했습니다(`docs/device-report.md` 8절).
+
+| | 볼륨 팝업(자유 연주) | 배터리 5 % 이하 | 충전 중 |
+| --- | --- | --- | --- |
+| 한국어 | ![](docs/screenshots/ko_31_volume.png) | ![](docs/screenshots/ko_32_lowbat.png) | ![](docs/screenshots/ko_33_charging.png) |
+| English | ![](docs/screenshots/en_31_volume.png) | ![](docs/screenshots/en_32_lowbat.png) | ![](docs/screenshots/en_33_charging.png) |
+| 日本語 | ![](docs/screenshots/ja_31_volume.png) | ![](docs/screenshots/ja_32_lowbat.png) | ![](docs/screenshots/ja_33_charging.png) |
+
+수업 화면의 "몇 번째 단계"는 글자 대신 머리 줄 밑의 가는 주황 막대로 보여 줍니다(오른쪽 위가 배터리 자리이기 때문, D51).
+
 ## 써 보기
 
 ### 기기 없이: 시뮬레이터와 브라우저
@@ -107,6 +118,7 @@ tools/check_content.sh # 콘텐츠만 빠르게(변환·글자 폭·줄 수·모
 | 기기 CPU·그래프 그리는 시간(실기기) | CPU 는 조용할 때 2 %, 건반 1개 5 %, **8음 22 %(최대 24 %)**, 띠(84행) 한 번 그리는 데 평균 1.6~3.9 ms(최대 6.1 ms), 화면 거울을 켜도 CPU 는 같다(blit 6 µs → 1.2 ms), 음색 12개 8음 최대 36 %. 새로 고침은 21.6 장/초였고 `LIVE_MS 30` 으로 고쳐 31.6 장/초(끊김 0)(`docs/device-report.md`, D34) |
 | 동시 발음 | 8음(넘으면 가장 오래된 음을 부드럽게 빼앗음). 그루브박스는 트랙별 한도(베이스 2·코드 4·리드 4·드럼 6레인)이고 손으로 치는 음이 우선(D44) |
 | 3회차 이미지·RAM(`./verify.sh --fw`) | 이미지 **339,740 B**(앱 영역의 약 58 %), RAM `.data+.bss` **78,156 B / 98,304 B**, 화면 풀 115,204 B. 시험 빌드(거울·USB 오디오)는 350,284 B |
+| 3b회차 시험(시뮬레이터) | 단위 4,302개(text 548 · power 59 포함), 스크립트 17개 확인 3,090개(상단 줄 `m13_status_{ko,en,ja}` 포함), 체감 시험 478개 × 3개 언어, 모두 실패 0. 이미지 341,900 B, RAM 78,220 B / 98,304 B |
 | 3회차 시험(시뮬레이터) | 단위 4,107개(text 412 · engine 443 · lesson 2,544 · challenge 216 · chord 98 · scope 274 · drum 27 · groove 60 · perf 30 · 기타), 스크립트 확인 약 2,900개, 체감 시험 478개 × 3개 언어, 모두 실패 0 |
 | 그루브박스 정확도(시뮬레이터 WAV) | 120 BPM 칸 시작 오차 최대 0.88 ms(기준 ±2 ms), 스윙 66.0 %(설정 66), 외부 클록 평균 간격 125.84 ms(기대 126), 클록 보내기 100개/4분음표 24개 일치 |
 

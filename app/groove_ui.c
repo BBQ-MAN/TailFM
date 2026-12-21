@@ -440,7 +440,7 @@ static void draw_groove_main(int f)
     int_text(p->tempo, v);
     put_str(t, &k, "BPM ");
     put_str(t, &k, v);
-    ui_text_right(232, 4, f, t, grv.running ? COL_OK : COL_DIM);
+    ui_text_right(HDR_RX, 4, f, t, grv.running ? COL_OK : COL_DIM);
     /* 패턴 줄 */
     k = 0;
     t[0] = 'P';

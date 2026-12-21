@@ -16,6 +16,7 @@
 #define COL_PANEL RGB(22, 26, 40)
 
 #define SCR_W 240
+#define HDR_RX 180                      /* 상단 줄의 오른쪽 글자 끝(그 오른쪽은 배터리 표시 자리) */
 #define LINE_PITCH (TT_LINE_H + 4)
 
 /* ---- 시험용: 지금 화면에 그린 글을 모아 둔다(호스트 시뮬레이터만) ---- */

@@ -20,3 +20,4 @@ run scope_test
 run drum_test
 run groove_test
 run perf_test
+run power_test

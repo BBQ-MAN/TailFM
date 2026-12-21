@@ -43,7 +43,8 @@ tap SEL
 wait 100
 expect screen 9
 expect round 1
-screen_has Round 1
+# English 제목이 길어 라운드 글자 없이 숫자만 그린다(D51)
+screen_not Round
 tap PLAY
 wait 300
 expect voices 1

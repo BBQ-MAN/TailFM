@@ -807,14 +807,10 @@ static void draw_step(void)
     const step_t *s = lesson_cur(&L.l);
     const unit_t *u = lesson_unit(L.l.unit);
     int f = cur_font(), i, shown = 0, y;
-    char b[16], *e;
+
     ui_header(f, str(u->title));
-    int_text(L.l.step + 1, b);
-    for (e = b; *e; e++)
-        ;
-    *e++ = '/';
-    int_text(u->n, e);
-    ui_text_right(232, 4, f, b, COL_DIM);
+    /* 몇 번째 단계인지는 글자 대신 머리 줄 밑의 가는 막대로(오른쪽 위는 배터리 자리, D51) */
+    cv_rect(8, 26, (SCR_W - 16) * (L.l.step + 1) / u->n, 2, COL_ACC);
     switch (s->type == ST_QUIZ ? 99 : s->visual) {
     case VIS_PANEL: vis_draw_panel(f, s->hl); break;
     case 99: draw_quiz_cards(f, s); break;

@@ -95,3 +95,22 @@
 - 그래서 **기기 측정이 비어 있다**: 그루브박스 가장 무거운 예제 + 건반 연주 중 CPU·끊김, 음색 77개 전부의 기기 소리·그래프, 그루브박스 재생·녹음·저장·재시작 유지, 아르페지오, MIDI 클록(실제 맥), `./verify.sh --device`. 시뮬레이터에서의 대응 시험은 모두 통과했다(README 측정 표).
 - **다시 하려면**: 화면 잠금을 풀고 관리자 승인 창이 없는지 보고(`ps` 로 `ffmpeg` 가 남아 있으면 끝낸 뒤), `FM1B_MIRROR=1 ./build.sh fw` 로 만든 `tailfm.fwsc` 를 `download-mode` → `firmware FILE --yes --restart --backup-dir …/backups` 로 올리고 `./verify.sh --device` 를 돌린다. CPU 는 `tools/device_run.py --perf-only` 와 `fm1_remote.py log`(`cpu%`·`xrun`)로 본다. 측정 규칙은 D44(가장 무거운 예제 + 8음 건반 연주에서 CPU 85 % 미만, xrun 0)다.
 - **예상 부담(시뮬레이터 기준 추정, 기기 수치 아님)**: 호스트 엔진 부하는 8음에 0.33 %지만 기기 CPU 는 8음 22 %였다. 그루브박스는 엔진 4개(2+4+4음 + 드럼 6레인)를 돌리므로 최악 합계가 기존 8음 부하의 약 1.5~2배가 될 수 있어 **측정 전에는 여유를 장담하지 못한다**(D44의 음성 훔치기 규칙이 안전장치).
+
+## 8. 3b회차: 상단 줄(배터리 %·볼륨 팝업) — 기기 설치 못 함, **설치 승인 필요**
+
+### 한 것
+- 빌드: `./verify.sh --fw` 통과 소스로 시험 빌드 `tailfm-3b1-mirror.fwsc`(`_inbox/fm1/test/`, 이미지 353,292 B; 공개용 이미지 341,900 B, RAM 78,220 B / 98,304 B)를 만들었다.
+- 기기 확인: 기기(직전 빌드 r3a)가 `fm1_remote log` 에 응답했다(FM1_PY=`_inbox/fm1/pyenv/bin/python`).
+- 설치: `M-Flasher download-mode` 는 성공(`In download mode: usb:2-3`)했지만 `firmware … --yes --restart --backup-dir …` 가 "Connecting to usb:2-3" 에서 2분 넘게 진전이 없었고, 그때 macOS `SecurityAgent`(관리자 승인 창)가 새로 떠 있었다(사용자 입력 없는 시간이 약 1시간). 규칙대로 기다리지 않고 도구를 끝냈다. 쓰인 것도 새 백업도 없다. 부트로더(`WL80UBOOT1.00`)에 있던 기기는 약 5분 뒤 스스로 앱으로 돌아왔다(`TailFM FM-1`). **기기에는 3회차 r3a 빌드가 그대로 있다**(그루브박스 이전, 상단 줄 없음). 부트로더·`restore` 는 쓰지 않았고 SKIFF 백업은 그대로다.
+- 그래서 **실기기 측정이 모두 비어 있다**: 배터리 원시값·표시, 충전 레지스터 값, 팝업, 프레임률·xrun. MASTER 는 기기에서 원격으로 잡지 않았다(손잡이 그대로).
+
+### 다시 하려면(승인 필요)
+1. 화면 잠금을 풀고 관리자 승인 창에서 승인한다(`ps aux | grep SecurityAgent` 가 새로 뜬 것이 보이면 그 창이다).
+2. `M-Flasher download-mode` → `M-Flasher firmware ~/HermesAgents/ETC/_inbox/fm1/test/tailfm-3b1-mirror.fwsc --yes --restart --backup-dir ~/HermesAgents/ETC/_inbox/fm1/backups`.
+3. 기기에서 읽을 것: `fm1_remote.py log` 의 `batt_raw N pct N chg N knob N` 줄(chg 는 −1+1: 0 모름·1 배터리·2 5 V 있음·3 충전 중), 또는 시험용 SysEx 이름 `batt_raw`·`batt_pct`·`batt_chg`·`batt_usb`·`batt_icon`·`knob`·`vol_pct`·`vol_on`. USB 에 꽂아 충전이 끝난 상태(`chg` 2)의 `batt_raw` 가 약 650 이면 분압 가정(D51)이 맞다(만충 4.20 V ≈ 650). 배터리만으로는 반드시 USB 를 뽑고 읽는다.
+4. 팝업: `fm1_remote.py master 3000` → 거울 화면에서 "볼륨 74%" 확인, 1.2초 뒤 사라짐 확인, **끝나면 반드시 `fm1_remote.py master pot`(또는 `release-all`)로 손잡이를 돌려준다**.
+5. 부하: `tools/device_run.py --perf-only` 로 CPU·xrun·띠 횟수/초(31.6 장/초가 유지되는지)를 3회차 수치(8음 22 %, xrun 0)와 비교한다. 새 비용은 충전 레지스터를 0.5초마다 읽는 일(인터럽트를 잠깐 끔)과 팝업이 뜨는 1.2초 동안 전체 화면을 다시 그리는 일(≤ 50 ms 간격)이다.
+6. 사용자 손: MASTER 를 끝까지 돌려 0 %·100 % 가 나오는지(끝 값이 죽은 구간 64/4096 안인지), 손잡이를 놓고 있을 때 팝업이 저절로 뜨지 않는지(잡음이 문턱 82 보다 작은지).
+
+### 시뮬레이터에서 확인한 것(기기 수치가 아님)
+`m13_status_{ko,en,ja}`: 주입한 원시값 650/620/600/560/575/585 → 100/80/60/5/15/(경고 없음) %, 충전 중 번개·USB 플러그·못 읽음 `--%`·플러그만, 5 % 이하 저장 권유 5초, 팝업 문턱·값(74·79·0·100 %)·1.2초 뒤 사라짐. 글자 폭은 `text_test` 가 세 언어에서 단언.

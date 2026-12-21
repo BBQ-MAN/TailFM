@@ -5,6 +5,7 @@
 #include "plat.h"
 
 #define APP_NAME "TAILFM"
+#define APP_BATTERY_RAW                  /* 배터리 원시값·충전 상태(상단 줄의 %) */
 #define APP_SPLASH_RGB RGB(255, 176, 64)
 #define APP_BLOCK 128u                   /* 오디오 한 블록의 프레임 수: 44.1 kHz 에서 2.9 ms */
 #define APP_TOUCH                        /* 건반의 세기(velocity)를 쓴다 (lib/touch.h) */

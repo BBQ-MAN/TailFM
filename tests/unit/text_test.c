@@ -205,6 +205,53 @@ static void test_footers(void)
     printf("아래 안내 줄 %d개(언어 %d) 오른쪽 끝 검사\n", n, TT_NLANG);
 }
 
+
+/* 상단 줄(D51): 오른쪽 위 배터리 %·볼륨 팝업·저장 권유가 3개 언어에서 넘치지 않는다 */
+static void test_status_row(void)
+{
+    int l, k;
+    for (l = 0; l < TT_NLANG; l++) {
+        int f = TT_LANG_FONT[l];
+        const char *c, *lang = TT_LANG_CODE[l];
+        char b[64];
+        tt_line_t ln[8];
+        for (c = "0123456789%-"; *c; c++)
+            if (!tt_find(f, (uint32_t)*c)) { printf("FAIL %s: 글리프 '%c' 없음\n", lang, *c); t_fail++; }
+        t_n++;
+        /* 배터리: 번개·플러그(8) + 간격(2) + "100%" 가 오른쪽 48 칸(제목은 176 까지) 안에 */
+        CHECK(tt_width(f, "100%", 4) + 2 + 8 <= 48);
+        CHECK(tt_width(f, "--%", 3) <= 48);
+        /* 볼륨 팝업: 글자 칸 124(26 에서 막대 앞 6 칸 전까지) */
+        strcpy(b, TT_STR[l][S_N_VOLUME]);
+        strcat(b, " 100%");
+        if (tt_width(f, b, (uint32_t)strlen(b)) > 124) { printf("FAIL %s: 볼륨 팝업 글 폭 %d > 124\n", lang, tt_width(f, b, (uint32_t)strlen(b))); t_fail++; }
+        t_n++;
+        /* 저장 권유: 폭 212 에 두 줄 안 */
+        CHECK(tt_wrap(f, TT_STR[l][S_P_LOWBAT], 212, 8, ln) <= 2);
+        /* 상단 줄: 제목(왼쪽)과 오른쪽 글(HDR_RX 180 에 오른쪽을 맞춘다) 사이에 3 칸 이상. 배터리는 184 부터 */
+        {
+            struct { const char *key; const char *right; } R[] = {{"t_groove", "BPM 300"}, {"t_free", "OCT -2"}};
+            for (k = 0; k < 2; k++) {
+                int id, tw, rw = tt_width(f, R[k].right, (uint32_t)strlen(R[k].right));
+                for (id = 0; id < TT_NSTR && strcmp(TT_KEY[id], R[k].key); id++)
+                    ;
+                CHECK(id < TT_NSTR);
+                tw = tt_width(f, TT_STR[l][id], (uint32_t)strlen(TT_STR[l][id]));
+                if (8 + tw + 3 > 180 - rw) { printf("FAIL %s: 제목 %s 폭 %d 와 오른쪽 글 %d 이 부딪힌다\n", lang, R[k].key, tw, rw); t_fail++; }
+                t_n++;
+            }
+            for (k = 0; k < TT_NSTR; k++)
+                if (TT_KEY[k][0] == 't')
+                    CHECK(8 + tt_width(f, TT_STR[l][k], (uint32_t)strlen(TT_STR[l][k])) + 3 <= 184);   /* 모든 제목은 배터리 자리(184~) 앞에서 끝난다 */
+            {
+                for (k = 0; k < TT_NSTR && strcmp(TT_KEY[k], "t_chal"); k++)
+                    ;
+                CHECK(8 + tt_width(f, TT_STR[l][k], (uint32_t)strlen(TT_STR[l][k])) + 3 <= 180 - tt_width(f, "10", 2));   /* 라운드는 숫자만이어도 들어간다 */
+            }
+        }
+    }
+}
+
 int main(void)
 {
     test_utf8();
@@ -213,5 +260,6 @@ int main(void)
     test_wrap_marks();
     test_all_strings();
     test_footers();
+    test_status_row();
     return t_done("text_test");
 }

@@ -375,20 +375,22 @@ static void draw_free(void)
     ui_header(f, str(S_T_FREE));
     o[0] = 'O'; o[1] = 'C'; o[2] = 'T'; o[3] = ' ';
     int_text(play.oct, o + 4);
-    ui_text_right(232, 4, f, o, COL_DIM);
+    if (!sv.saved_until)                      /* 저장 알림이 떠 있는 동안은 옥타브 자리를 빌려 쓴다 */
+        ui_text_right(HDR_RX, 4, f, o, COL_DIM);
     {
-        int32_t x = 160;                  /* 켜져 있는 연주 보조 표시(왼쪽으로 쌓는다) */
-        if (pf.hold) {
+        int32_t lim = 8 + tt_width(f, str(S_T_FREE), tx_len(str(S_T_FREE))) + 8;       /* 제목 끝 */
+        int32_t x = HDR_RX - tt_width(f, o, tx_len(o)) - 8;        /* 켜져 있는 연주 보조 표시(왼쪽으로 쌓는다, 자리가 있을 때만) */
+        if (pf.hold && x - 52 >= lim) {
             x -= 52;
             ui_text(x, 4, f, "HOLD", COL_OK);
         }
-        if (pf.arp_on) {
+        if (pf.arp_on && x - 40 >= lim) {
             x -= 40;
             ui_text(x, 4, f, "ARP", COL_OK);
         }
         if (sv.saved_until) {
-            ui_text(100, 4, f, str(S_N_SAVED), COL_OK);
-        } else if (play.last >= 0 && x >= 100) {
+            ui_text_right(HDR_RX, 4, f, str(S_N_SAVED), COL_OK);
+        } else if (play.last >= 0 && x >= lim + 40) {
             note_name(play.last, t);
             ui_text_right(x, 4, f, t, COL_TXT);
         }
@@ -505,7 +507,10 @@ static void draw_chal(void)
         for (e = b; *e; e++)
             r[k++] = *e;
         r[k] = 0;
-        ui_text_right(232, 4, f, r, COL_DIM);
+        if (8 + tt_width(f, str(S_T_CHAL), tx_len(str(S_T_CHAL))) + 3 > HDR_RX - tt_width(f, r, (uint32_t)k))
+            ui_text_right(HDR_RX, 4, f, b, COL_DIM);          /* 제목이 길면(English) 라운드 글자 없이 숫자만 */
+        else
+            ui_text_right(HDR_RX, 4, f, r, COL_DIM);
     }
     if (ch.phase == 0) {
         ui_para_p(8, 34, f, str(S_P_CHAL), 224, 3, COL_TXT, LPITCH);

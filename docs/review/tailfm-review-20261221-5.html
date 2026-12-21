@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>꼬리FM 검토 보고서 5 (2026-12-21)</title>
+<style>
+  body { font-family: -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; max-width: 860px; margin: 2rem auto; padding: 0 1rem; line-height: 1.7; color: #222; }
+  h1 { border-bottom: 3px solid #ffb040; padding-bottom: .3rem; }
+  h2 { margin-top: 2.2rem; color: #7a4a00; }
+  table { border-collapse: collapse; width: 100%; margin: .8rem 0; }
+  th, td { border: 1px solid #ccc; padding: .45rem .6rem; vertical-align: top; text-align: left; }
+  th { background: #fff3dc; }
+  .ok { color: #1a7f3c; font-weight: 600; }
+  .warn { color: #b3263e; font-weight: 600; }
+  .box { background: #f6f6f6; border-left: 4px solid #ffb040; padding: .6rem 1rem; margin: 1rem 0; }
+  code { background: #eee; padding: 0 .25rem; border-radius: 3px; }
+  img { width: 150px; margin: 2px; border: 1px solid #ccc; }
+</style>
+</head>
+<body>
+<h1>꼬리FM 검토 보고서 5 — 오른쪽 위 배터리 %와 볼륨 팝업</h1>
+<p>2026-12-21 · "우측상단에 배터리 사용량(퍼센트)가 나오고, 볼륨을 조절할 때 몇 퍼센트인지 상단에 팝업으로 잠깐 뜨는 건 어떤가"라는 제안에 대한 작업입니다.</p>
+
+<div class="box">
+<b>한 줄 요약:</b> 좋은 제안이라 그대로 넣었어요. 모든 화면 오른쪽 위에 <b>배터리 %</b>가 나오고, <b>MASTER 손잡이를 돌리면</b> 위쪽에 "볼륨 74%"와 막대가 1.2초 떴다 사라져요. 시뮬레이터 시험은 모두 통과했어요(<span class="ok">실패 0</span>).
+<span class="warn">진짜 FM-1에는 아직 못 올렸어요.</span> 올리는 도구가 맥의 관리자 승인 창에 막혀서, 정해 둔 규칙대로 기다리지 않고 멈췄어요. 기기에는 이전 빌드가 그대로 있어요. <b>설치 승인 필요.</b>
+</div>
+
+<h2>1. 어떻게 보이나요</h2>
+<table>
+<tr><th></th><th>볼륨 팝업</th><th>배터리 5% 이하</th><th>충전 중</th></tr>
+<tr><td>한국어</td><td><img src="../screenshots/ko_31_volume.png"></td><td><img src="../screenshots/ko_32_lowbat.png"></td><td><img src="../screenshots/ko_33_charging.png"></td></tr>
+<tr><td>English</td><td><img src="../screenshots/en_31_volume.png"></td><td><img src="../screenshots/en_32_lowbat.png"></td><td><img src="../screenshots/en_33_charging.png"></td></tr>
+<tr><td>日本語</td><td><img src="../screenshots/ja_31_volume.png"></td><td><img src="../screenshots/ja_32_lowbat.png"></td><td><img src="../screenshots/ja_33_charging.png"></td></tr>
+</table>
+<ul>
+<li><b>배터리</b>: 5% 단위로 보여요. 충전 중이면 초록 번개, USB 전원이면 플러그, 15% 이하는 빨강, 5% 이하는 아래에 "저장하세요" 안내가 5초 떠요(계속 5% 이하면 1분마다). 값이 흔들리지 않게 평균을 내고 ±4%는 무시해요.</li>
+<li><b>볼륨 팝업</b>: 손잡이를 약 2% 넘게 돌려야 떠요(살짝 흔들리는 건 무시). 끝까지 돌리면 정확히 0%와 100%가 나와요. 화면 맨 위 한 줄만 가리고 실시간 그래프는 가리지 않아요.</li>
+</ul>
+
+<h2>2. 꼭 알아 두세요</h2>
+<ol>
+<li><span class="warn">배터리 %는 "추정치"예요.</span> 전압을 리튬이온 전지의 일반적인 방전 표로 바꿀 뿐이라, 소리를 크게 내는 중이거나 충전 중에는 어긋날 수 있어요. 더구나 이 기기의 전압 측정 회로 비율은 자료가 없어서 <b>"절반으로 나눈다"고 가정</b>했어요. 실제 값은 기기에서 읽어 봐야 알아요(아래 4번).</li>
+<li>방전 표의 <b>양 끝(만충 4.20V, 최저 3.0~3.3V)은 여러 자료로 확인</b>했지만, 가운데 값은 널리 쓰이는 표를 그대로 썼고 표 원본을 직접 열어 대조하진 못했어요. 출처와 한계는 <code>docs/decisions.md</code> D51에 적었어요.</li>
+<li><b>수업 화면의 "3/10" 글자는 없앴어요.</b> 오른쪽 위가 배터리 자리가 되어서 영어·일본어 긴 제목과 같이 들어가지 않았어요. 대신 머리 줄 아래에 가는 주황 막대가 단계에 따라 길어져요.</li>
+<li>팝업의 %는 <b>손잡이 위치</b>예요. 실제 소리 크기는 위치의 제곱으로 변해서, 50%에서는 소리가 1/4(−12dB)이에요. 소리 크기(dB)로 보이길 원하시면 알려 주세요.</li>
+</ol>
+
+<h2>3. 시험한 것 (시뮬레이터, 모두 통과)</h2>
+<table>
+<tr><th>항목</th><th>결과</th></tr>
+<tr><td>배터리 표시</td><td>원시값 650/620/600/560/575/585를 주입 → 100/80/60/5/15/경고없음 %. 충전 중·USB 전원·못 읽음 표시와 저장 권유 5초 확인(세 언어)</td></tr>
+<tr><td>볼륨 팝업</td><td>작은 흔들림엔 안 뜸 · 큰 움직임엔 뜸(74%) · 돌리면 따라감(79%) · 마지막 움직임 1.2초 뒤 사라짐 · 0%·100% · 자유 연주 화면에서도 뜸</td></tr>
+<tr><td>글자 폭</td><td>세 언어에서 제목·오른쪽 글·팝업·안내가 넘치지 않음을 단위 시험으로 단언</td></tr>
+<tr><td>시험 수</td><td>단위 4,302개(새 시험 power 59개·text 548개) · 스크립트 확인 3,090개 · 체감 시험 478개 × 3개 언어 — 실패 0</td></tr>
+<tr><td>펌웨어 크기</td><td>이미지 341,900 B(+2,160 B), RAM 78,220 B / 98,304 B</td></tr>
+<tr><td>기기 측정</td><td><span class="warn">못 했어요</span>(설치가 막힘): 배터리 원시값, 팝업, 그래프 프레임률, 소리 끊김</td></tr>
+</table>
+
+<h2>4. 기기에서 해 주실 것</h2>
+<div class="box"><b>먼저 설치가 필요해요:</b> 맥 화면 잠금을 풀고, M-Flasher가 USB에 접근하려고 띄우는 <b>관리자 승인 창을 승인</b>해 주세요. 그러면 제가 <code>docs/device-report.md</code> 8절 순서대로 올리고 측정할게요.</div>
+<ol>
+<li>MASTER를 끝까지 왼쪽·오른쪽으로 돌려서 <b>0%와 100%</b>가 나오는지(안 나오면 알려 주세요. 끝 값을 조정해요).</li>
+<li>손잡이를 가만히 둘 때 팝업이 <b>저절로 뜨지 않는지</b>.</li>
+<li>USB를 뽑은 상태의 배터리 %와, 꽂아서 충전할 때 번개가 나오는지. 그 % 가 실제 느낌(예: 거의 새로 충전했는데 100%에 가까운지)과 맞는지.</li>
+<li>영어·일본어 화면의 오른쪽 위 글자가 겹치지 않는지, 수업의 단계 막대가 보기 좋은지.</li>
+</ol>
+
+<h2>5. 결정이 필요한 것</h2>
+<ol>
+<li><b>기기 설치</b>(승인 창, D53).</li>
+<li>수업 단계 글자("3/10")를 막대로 바꾼 것을 유지할지(D51). 글자를 되살리려면 오른쪽 위 배터리를 작게 줄이거나 긴 제목을 줄여야 해요.</li>
+<li>팝업 %를 손잡이 위치로 둘지, 소리 크기(dB)로 바꿀지(D52).</li>
+</ol>
+
+<h2>6. 남은 일</h2>
+<ul>
+<li>기기 설치 후: 배터리 원시값 읽기(분압 가정 확인), 충전 레지스터가 실제로 맞는지, 팝업 확인, 프레임률·xrun 재측정.</li>
+<li>배터리를 다 쓰는 장시간 측정은 하지 않았어요(요청대로). %의 정확도를 높이려면 그런 측정이 한 번 필요해요.</li>
+</ul>
+</body>
+</html>

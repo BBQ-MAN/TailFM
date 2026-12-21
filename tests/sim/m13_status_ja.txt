@@ -1,0 +1,143 @@
+# M13(ja): 상단 줄의 배터리 %와 볼륨 팝업 — 주입한 배터리 값에 따른 표시, 손잡이 이동에 따른 팝업의 값·표시·사라짐
+listen
+wait 600
+turn SELECT 2
+tap SEL
+wait 100
+expect screen 1
+# --- 배터리 %: 기본(시뮬레이터 '가득' 620 = 4.0 V) ---
+wait 700
+expect batt_raw 620
+expect batt_pct 80
+expect batt_icon 0
+screen_has 80%
+shot m13_ja_menu.png
+# 주입: 원시값마다 표시 % (5 단위)
+batt 650 0 0
+wait 700
+expect batt_pct 100
+screen_has 100%
+batt 600 0 0
+wait 700
+expect batt_pct 60
+screen_has 60%
+batt 560 0 0
+wait 700
+expect batt_pct 5
+expect batt_warn 2
+screen_has 5%
+expect low_on 1
+screen_has 5%以下です
+shot m13_ja_low.png
+# 저장 권유는 5 초 뒤에 사라진다
+wait 5200
+expect low_on 0
+screen_not 5%以下です
+batt 575 0 0
+wait 700
+expect batt_pct 15
+expect batt_warn 1
+screen_has 15%
+expect low_on 0
+batt 585 0 0
+wait 700
+expect batt_warn 0
+# 충전 중: 번개와 %, 경고 없음(낮아도)
+batt 560 2 1
+wait 700
+expect batt_icon 1
+expect batt_warn 0
+expect low_on 0
+screen_has 5%
+shot m13_ja_charging.png
+# USB 로 전원만(5 V 있고 충전기 안 돎): 플러그와 %
+batt 650 1 1
+wait 700
+expect batt_icon 2
+screen_has 100%
+# USB 전원만이고 배터리를 못 읽음: 플러그만(글자 없음)
+batt 0 -1 1
+wait 700
+expect batt_icon 2
+expect batt_pct -1
+screen_not %
+# 배터리만 쓰는데 못 읽음
+batt 0 -1 0
+wait 700
+screen_has --%
+batt off
+wait 700
+expect batt_pct 80
+# 값이 튀어도 표시가 흔들리지 않는다: 같은 값 주위로 ±2 % 잡음
+batt 600 0 0
+wait 700
+expect batt_pct 60
+batt 601 0 0
+wait 700
+expect batt_pct 60
+batt off
+wait 700
+# --- 볼륨 팝업 ---
+master 2048
+wait 2000
+expect vol_on 0
+expect knob 2048
+# 작은 흔들림(문턱 82 아래)에는 안 뜬다
+master 2090
+wait 100
+expect vol_on 0
+master 2010
+wait 100
+expect vol_on 0
+screen_not 音量
+# 문턱을 넘으면 뜬다: 손잡이 3000 = 71 %
+master 3000
+wait 100
+expect vol_on 1
+expect vol_pct 74
+screen_has 音量 74%
+shot m13_ja_volume.png
+# 1.2 초 안에는 떠 있고, 계속 돌리면 값을 따라가며 시간이 늘어난다
+wait 900
+expect vol_on 1
+master 3200
+wait 100
+expect vol_pct 79
+screen_has 音量 79%
+wait 900
+expect vol_on 1
+# 마지막 움직임 1.2 초 뒤 사라진다
+wait 500
+expect vol_on 0
+screen_not 音量
+# 끝에서 0 과 100 이 정확히
+master 4096
+wait 200
+expect vol_pct 100
+screen_has 音量 100%
+wait 1500
+master 0
+wait 200
+expect vol_pct 0
+screen_has 音量 0%
+wait 1500
+expect vol_on 0
+# 수업 화면·자유 연주 화면에서도 같다
+tap HOME
+wait 50
+master 2048
+wait 1500
+turn SELECT 1
+tap SEL
+wait 100
+turn SELECT 1
+tap SEL
+wait 100
+expect screen 3
+master 1000
+wait 100
+expect vol_on 1
+screen_has 音量 24%
+wait 1500
+expect vol_on 0
+master pot

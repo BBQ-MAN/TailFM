@@ -3,6 +3,7 @@
 #include "fastmath.h"
 #include "tt_text.c"
 #include "perf.c"
+#include "power.c"
 #include "tt_strings.h"
 #include "ui_draw.c"
 #include "scope.c"
@@ -238,6 +239,7 @@ static void play_keys(int enable)
     play.keys = keys;
 }
 
+#include "status_ui.c"
 #include "lesson_ui.c"
 #include "free_ui.c"
 #include "groove_ui.c"
@@ -547,8 +549,11 @@ static void draw(void)
     case SC_GROOVE: draw_groove(); break;
     default: break;
     }
+    draw_status();
     if (ui.toast)
         draw_toast();
+    draw_lowbat();
+    draw_popup();
     cv_blit(0, 0);
     live_drawn();
 }
@@ -571,6 +576,7 @@ void app_frame(void)
     learn_frame();
     bt_frame();
     groove_frame();
+    status_frame();
     if (sv.saved_until && (int32_t)(plat_ms() - sv.saved_until) >= 0) {
         sv.saved_until = 0;
         ui.redraw = 1;
@@ -640,6 +646,15 @@ void app_log(void (*line)(const char *t))
     p = put_u(p, "full_n", full.n);
     p = put_u(p, "avg_us", full.n ? full.us_sum / full.n : 0);
     p = put_u(p, "max_us", full.us_max);
+    *p = 0;
+    line(b);
+    p = b;
+    p = put_u(p, "batt_raw", (uint32_t)bat.raw);
+    p = put_u(p, "pct", (uint32_t)(bat.shown < 0 ? 0 : bat.shown));
+    p = put_u(p, "chg", (uint32_t)(bat.chg + 1));
+    *p = 0;
+    line(b);
+    p = put_u(p, "knob", plat_master());
     *p = 0;
     line(b);
 }
@@ -806,6 +821,26 @@ int app_expect(const char *what, int *got)
 #endif
     else if (!nm_eq(what, "master"))
         *got = (int)audio_master_q12;
+    else if (!nm_eq(what, "knob"))             /* MASTER 손잡이 자리 0..4096(master 는 소리에 걸리는 이득) */
+        *got = (int)plat_master();
+    else if (!nm_eq(what, "vol_pct"))          /* 볼륨 팝업이 가리키는 % (떠 있지 않아도 마지막 값) */
+        *got = vol.pct;
+    else if (!nm_eq(what, "vol_on"))
+        *got = vol.on;
+    else if (!nm_eq(what, "batt_raw"))
+        *got = (int)bat.raw;
+    else if (!nm_eq(what, "batt_pct"))         /* 화면에 보이는 %(5 단위), -1 못 읽음 */
+        *got = bat.shown;
+    else if (!nm_eq(what, "batt_chg"))
+        *got = bat.chg;
+    else if (!nm_eq(what, "batt_usb"))
+        *got = bat.usb;
+    else if (!nm_eq(what, "batt_icon"))
+        *got = bt_view.icon;
+    else if (!nm_eq(what, "batt_warn"))
+        *got = bt_view.warn;
+    else if (!nm_eq(what, "low_on"))           /* 저장 권유가 떠 있다 */
+        *got = bat.low_until != 0;
     else if (!nm_eq(what, "lock"))           /* 해 보기 잠김 안내가 떠 있다 */
         *got = L.lock_until != 0;
     else if (what[0] && what[1] >= '1' && what[1] <= '4' && !what[2] && (what[0] == 'r' || what[0] == 'l'))   /* r1..r4, l1..l4: 고른 오퍼레이터의 엔벨로프 값 */
@@ -949,7 +984,19 @@ int app_host_cmd(const char *cmd, const char *a, const char *b, const char *c, c
 {
     const char *t;
     int want;
-    (void)a, (void)b, (void)c, (void)d;
+    (void)d;
+    if (!strcmp(cmd, "batt")) {              /* batt RAW [충전 [USB]]: 배터리 값을 주입한다(충전 -1 모름·0·1·2, USB 0·1). batt off: 풀기 */
+        bat.ovr = 0;
+        if (a && strcmp(a, "off")) {
+            bat.ovr = 1;
+            bat.ovr_raw = (int32_t)atoi(a);
+            bat.ovr_chg = b ? atoi(b) : 0;
+            bat.ovr_usb = c ? atoi(c) : 0;
+        }
+        bat.acc = 0, bat.shown = -1, bat.next = 0;
+        printf("  ok batt %s\n", a ? a : "");
+        return 1;
+    }
     if (!strcmp(cmd, "mark_hash")) {
         hash_mark = groove_hash();
         printf("  ok mark_hash %08x\n", (unsigned)hash_mark);
