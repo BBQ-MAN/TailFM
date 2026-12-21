@@ -36,7 +36,7 @@ id = "try_op3"
 type = "try"
 visual = "spectrum"
 preset = "bell"
-set = ["op3.level=62"]
+set = ["op3.level=72"]
 goal = [ { param = "op3.level", ge = 80 } ]
 knobs = { K1 = "op3.level" }
 
@@ -58,11 +58,17 @@ demo = "C5"
 demo_ms = 2500
 
 [[step]]
+id = "ring_why"
+type = "page"
+visual = "envelope"
+preset = "bell"
+
+[[step]]
 id = "try_decay"
 type = "try"
 visual = "envelope"
 preset = "bell"
-set = ["op1.r2=50"]
+set = ["op1.r2=40"]
 goal = [ { param = "op1.r2", le = 32 } ]
 knobs = { K1 = "op1.r2" }
 
@@ -80,6 +86,6 @@ id = "try_final"
 type = "try"
 visual = "spectrum"
 preset = "bell"
-set = ["op2.ratio=2", "op2.level=58", "op4.ratio=5"]
+set = ["op2.ratio=2", "op2.level=66", "op4.ratio=5"]
 goal = [ { param = "op2.ratio", eq = 3.5 }, { param = "op2.level", ge = 74 }, { param = "op4.ratio", eq = 7.0 } ]
 knobs = { K1 = "op2.ratio", K2 = "op2.level", K3 = "op4.ratio" }

@@ -50,7 +50,7 @@ id = "try_loud"
 type = "try"
 visual = "wave"
 preset = "sine"
-set = ["op1.level=75"]
+set = ["op1.level=85"]
 goal = [ { param = "op1.level", ge = 95 } ]
 knobs = { K1 = "op1.level" }
 

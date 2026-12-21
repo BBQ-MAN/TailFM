@@ -10,7 +10,7 @@ p = "The white keys have names. In order they are C D E F G A B, and then it sta
 p = "C is the white key just left of each group of two black keys. The pattern repeats."
 
 [try_c4]
-i = "Press the marked key, C4. The 4 is its group number."
+i = "Press the marked key, C4. The 4 numbers its pitch zone (octave)."
 
 [try_scale]
 i = "Play the white keys from C4 up to C5, one by one, in order."
@@ -25,7 +25,7 @@ p = "A black key is a semitone between two white keys. The one right of C is C# 
 i = "Press C4, C#4 and D4 in order. Each step goes up one semitone."
 
 [octave]
-p = "12 semitones up from C4 is C5. This gap between the same names is an octave."
+p = "12 semitones up from C4 is C5. This step is an octave: the frequency doubles exactly."
 
 [try_octave]
 i = "Press A3 and A4. A4's wave shakes twice as fast."

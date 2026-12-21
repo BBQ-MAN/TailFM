@@ -36,7 +36,7 @@ id = "try_level"
 type = "try"
 visual = "spectrum"
 preset = "organ"
-set = ["op3.level=66"]
+set = ["op3.level=78"]
 goal = [ { param = "op3.level", ge = 86 } ]
 knobs = { K1 = "op3.level" }
 
@@ -54,7 +54,7 @@ type = "try"
 visual = "envelope"
 vis_op = 2
 preset = "organ"
-set = ["op2.l3=75"]
+set = ["op2.l3=85"]
 goal = [ { param = "op2.l3", ge = 95 } ]
 knobs = { K1 = "op2.l3" }
 
@@ -72,6 +72,6 @@ id = "try_final"
 type = "try"
 visual = "spectrum"
 preset = "organ"
-set = ["op5.ratio=2", "op6.level=40"]
+set = ["op5.ratio=2", "op6.level=50"]
 goal = [ { param = "op5.ratio", eq = 4.0 }, { param = "op6.level", ge = 58 } ]
 knobs = { K1 = "op5.ratio", K2 = "op6.level" }

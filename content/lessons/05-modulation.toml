@@ -13,7 +13,7 @@ id = "try_depth"
 type = "try"
 visual = "spectrum"
 preset = "pair"
-set = ["op2.level=45"]
+set = ["op2.level=58"]
 goal = [ { param = "op2.level", ge = 68 } ]
 knobs = { K1 = "op2.level" }
 
@@ -33,12 +33,12 @@ preset = "pair"
 set = ["op2.level=70"]
 
 [[step]]
-id = "try_ratio3"
+id = "try_ratio2"
 type = "try"
 visual = "spectrum"
 preset = "pair"
 set = ["op2.level=70"]
-goal = [ { param = "op2.ratio", eq = 3.0 } ]
+goal = [ { param = "op2.ratio", eq = 2.0 } ]
 knobs = { K1 = "op2.ratio" }
 
 [[step]]
@@ -46,7 +46,7 @@ id = "whole"
 type = "page"
 visual = "spectrum"
 preset = "pair"
-set = ["op2.level=70", "op2.ratio=3"]
+set = ["op2.level=70", "op2.ratio=2"]
 demo = "A3"
 
 [[step]]
@@ -90,6 +90,6 @@ id = "try_final"
 type = "try"
 visual = "spectrum"
 preset = "pair"
-set = ["op2.level=40"]
-goal = [ { param = "op2.ratio", eq = 2.0 }, { param = "op2.level", ge = 65 } ]
+set = ["op2.level=55"]
+goal = [ { param = "op2.ratio", eq = 4.0 }, { param = "op2.level", ge = 65 } ]
 knobs = { K1 = "op2.ratio", K2 = "op2.level" }

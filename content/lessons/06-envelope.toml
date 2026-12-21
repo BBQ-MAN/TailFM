@@ -26,8 +26,9 @@ preset = "pluck"
 id = "hold"
 type = "page"
 visual = "envelope"
-preset = "pluck"
+preset = "pad"
 demo = "C4"
+demo_ms = 3000
 
 [[step]]
 id = "release"
@@ -40,7 +41,7 @@ id = "try_attack"
 type = "try"
 visual = "envelope"
 preset = "pad"
-set = ["op1.r1=40"]
+set = ["op1.r1=50"]
 goal = [ { param = "op1.r1", ge = 60 } ]
 knobs = { K1 = "op1.r1" }
 
@@ -49,7 +50,7 @@ id = "try_sustain"
 type = "try"
 visual = "envelope"
 preset = "pluck"
-set = ["op1.l2=85", "op1.l3=60"]
+set = ["op1.l2=85", "op1.l3=70"]
 goal = [ { param = "op1.l3", ge = 80 } ]
 knobs = { K1 = "op1.l3" }
 
@@ -58,6 +59,7 @@ id = "try_release"
 type = "try"
 visual = "envelope"
 preset = "pad"
+set = ["op1.r4=24"]
 goal = [ { param = "op1.r4", le = 15 } ]
 knobs = { K1 = "op1.r4" }
 

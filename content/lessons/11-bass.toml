@@ -28,7 +28,7 @@ id = "try_sub_level"
 type = "try"
 visual = "spectrum"
 preset = "bass"
-set = ["op5.level=62"]
+set = ["op5.level=74"]
 goal = [ { param = "op5.level", ge = 82 } ]
 knobs = { K1 = "op5.level" }
 
@@ -45,7 +45,7 @@ id = "try_punch_level"
 type = "try"
 visual = "wave"
 preset = "bass"
-set = ["op2.level=52"]
+set = ["op2.level=62"]
 goal = [ { param = "op2.level", ge = 70 } ]
 knobs = { K1 = "op2.level" }
 
@@ -55,7 +55,7 @@ type = "try"
 visual = "envelope"
 vis_op = 2
 preset = "bass"
-set = ["op2.l2=60"]
+set = ["op2.l2=50"]
 goal = [ { param = "op2.l2", le = 40 } ]
 knobs = { K1 = "op2.l2" }
 

@@ -13,7 +13,7 @@ p = "Modulator OP2 has a slow R1, so it grows after its carrier. The sound gets 
 i = "OP2's R1 is too fast. Lower it to 60 or less with K1."
 
 [try_layers]
-i = "Stack up: OP3 Level 88+ on K1, OP5 Level 78+ on K2."
+i = "Stack up: OP3 Level 88 or more (K1), OP5 Level 78 or more (K2)."
 
 [thick]
 p = "OP3 and OP5 have Detune +3 and -3. Sounds slightly apart stack up and sound thick."
@@ -22,7 +22,7 @@ p = "OP3 and OP5 have Detune +3 and -3. Sounds slightly apart stack up and sound
 i = "OP5 Detune is 0. Lower it to -3 with K1, then hold a key."
 
 [try_fb]
-i = "Raise Feedback to 3 or more with K1 to add a rough edge."
+i = "Feedback here acts on OP6. Raise it to 3 or more (K1)."
 
 [quiz_swell]
 q = "Which one gets brighter as it plays?"

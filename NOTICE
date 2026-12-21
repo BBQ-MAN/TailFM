@@ -1,0 +1,13 @@
+TailFM (꼬리FM)
+이 저장소의 우리 파일은 MPL-2.0 입니다(LICENSE).
+
+app/engine/fm_engine.c 의 알고리즘 표는 Google 의 music-synthesizer-for-android
+(https://github.com/google/music-synthesizer-for-android, 커밋 f67d41d)의 FmCore::algorithms 와 같은 데이터입니다.
+Copyright 2012 Google Inc. Apache License 2.0 (LICENSES/Apache-2.0.txt). 우리 쪽에서 표의 모양(비트 배치)은 같고
+계산 코드는 직접 썼습니다.
+
+화면 글꼴은 Noto Sans KR/JP(Copyright 2014-2021 Adobe, SIL Open Font License 1.1)에서 쓰는 글자만 뽑은 비트맵입니다.
+원문과 예약 글꼴 이름 안내: assets/fonts/OFL-NotoSans.txt
+
+플랫폼 층은 fm1-base 와 felucca-bsp(MPL-2.0)이고 JieLi AC79 SDK 의 일부 파일(Apache-2.0)이 설치 패키지에 들어갑니다.
+자세한 목록: THIRD_PARTY.md

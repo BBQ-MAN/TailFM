@@ -7,13 +7,16 @@ p = "An algorithm is how the 6 operators connect: who shakes whom, and who is he
 p = "Lines show who shakes whom. The bottom row are carriers, the ones you hear."
 
 [stack]
-p = "Algorithm 1: OP6 shakes OP5, OP5 shakes OP4, OP4 shakes OP3. Stacks sound bright."
+p = "Algorithm 1: OP6 shakes OP5, OP5 shakes OP4, OP4 shakes OP3. They are stacked."
+
+[stack_out]
+p = "Also, OP2 shakes OP1. The carriers are OP1 and OP3. Stacks sound rich and bright."
 
 [pairs]
 p = "Algorithm 5 is three pairs. In each pair, one shakes the other. So there are 3 carriers."
 
 [row]
-p = "In Algorithm 32, all 6 are carriers, side by side. Nothing shakes, so it is 6 sine waves added up."
+p = "In Algorithm 32, all 6 are carriers. None of them shakes another, so it is 6 sines added up."
 
 [try_algo5]
 i = "Turn the ALGO knob to Algorithm 5 and press a key."
@@ -28,4 +31,4 @@ i = "Use the ALGO knob to go back to Algorithm 1, the stack."
 q = "One is Algorithm 1 (stack), one is 32 (side by side). Which one is the stack?"
 a = "The first"
 b = "The second"
-why = "The first. Stacked, they shake each other: rich and bright. Side by side is a clean sum."
+why = "The first. Stacked, they shake each other, so it is rich and bright. Side by side is simpler."

@@ -31,7 +31,7 @@ type = "try"
 visual = "envelope"
 vis_op = 2
 preset = "brass"
-set = ["op3.level=0", "op5.level=0", "op2.r1=80"]
+set = ["op3.level=0", "op5.level=0", "op2.r1=70"]
 goal = [ { param = "op2.r1", le = 60 } ]
 knobs = { K1 = "op2.r1" }
 
@@ -40,7 +40,7 @@ id = "try_layers"
 type = "try"
 visual = "wave"
 preset = "brass"
-set = ["op3.level=70", "op5.level=62"]
+set = ["op3.level=80", "op5.level=70"]
 goal = [ { param = "op3.level", ge = 88 }, { param = "op5.level", ge = 78 } ]
 knobs = { K1 = "op3.level", K2 = "op5.level" }
 

@@ -16,13 +16,13 @@ p = "Press a key: it starts at L4, goes to L1 at R1, to L2 at R2, to L3 at R3, t
 p = "Let go: it moves to L4 at speed R4. The slower R4 is, the longer it rings after you let go."
 
 [try_attack]
-i = "Hold a key. Turn K1 to raise Rate R1. It grows faster."
+i = "Hold a key. Raise Rate R1 to 60 or more with K1."
 
 [try_sustain]
-i = "Hold a key. Raise Level L3 with K1. The sound stays on."
+i = "Hold a key. Raise Level L3 to 80 or more with K1."
 
 [try_release]
-i = "Lower Rate R4 with K1. It rings on after you let go."
+i = "Lower Rate R4 to 15 or less with K1, then let go of a key."
 
 [quiz_attack]
 q = "Which one gets loud right away?"

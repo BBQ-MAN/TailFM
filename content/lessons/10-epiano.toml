@@ -20,7 +20,7 @@ id = "try_body"
 type = "try"
 visual = "wave"
 preset = "epiano"
-set = ["op2.level=40"]
+set = ["op2.level=50"]
 goal = [ { param = "op2.level", ge = 58 } ]
 knobs = { K1 = "op2.level" }
 
@@ -45,7 +45,7 @@ id = "try_tine_level"
 type = "try"
 visual = "spectrum"
 preset = "epiano"
-set = ["op4.level=36"]
+set = ["op4.level=46"]
 goal = [ { param = "op4.level", ge = 54 } ]
 knobs = { K1 = "op4.level" }
 
@@ -63,7 +63,7 @@ type = "try"
 visual = "envelope"
 vis_op = 4
 preset = "epiano"
-set = ["op4.r2=55"]
+set = ["op4.r2=66"]
 goal = [ { param = "op4.r2", ge = 75 } ]
 knobs = { K1 = "op4.r2" }
 

@@ -10,13 +10,13 @@ p = "Two pairs of Algorithm 5. OP2 and OP1 make the punch. OP6 and OP5 make the 
 i = "OP5 Ratio is 2. Lower it to 0.5 with K1: one octave below."
 
 [try_sub_level]
-i = "Low support OP5 is quiet. Raise its Level to 82+ with K1."
+i = "Low support OP5 is quiet. Raise its Level to 82 or more (K1)."
 
 [punch]
 p = "The envelope of OP2 starts high and quickly drops to L2. So it is bright only at the start."
 
 [try_punch_level]
-i = "The punch is weak. Raise OP2's Level to 70+ with K1."
+i = "The punch is weak. Raise OP2's Level to 70 or more (K1)."
 
 [try_punch_env]
 i = "Lower OP2's Level L2 to 40 or less with K1."

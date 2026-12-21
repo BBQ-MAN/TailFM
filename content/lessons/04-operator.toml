@@ -49,7 +49,7 @@ id = "try_mod"
 type = "try"
 visual = "wave"
 preset = "pair"
-set = ["op2.level=40"]
+set = ["op2.level=52"]
 goal = [ { param = "op2.level", ge = 62 } ]
 knobs = { K1 = "op2.level" }
 

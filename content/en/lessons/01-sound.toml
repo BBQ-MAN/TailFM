@@ -7,22 +7,22 @@ p = "Sound is air shaking. The wavy line on the screen is that shaking."
 p = "This sound is a sine wave. It is the smoothest, simplest shake, so it sounds pure and round."
 
 [pitch]
-p = "Faster shaking sounds higher. Shakes per second is frequency (Hz). A4 is 440 Hz."
+p = "Faster shaking sounds higher. This sound shakes 440 times a second. We write that as 440 Hz."
 
 [try_lowhigh]
-i = "Press F3, the lowest key, then G5, the highest."
+i = "Press the far left key, then the far right one."
 
 [quiz_high]
 q = "Listen to both. Which sound is higher?"
 a = "The first"
 b = "The second"
-why = "The first was A4 and the second was A3. A4 shakes twice as fast, so it is higher."
+why = "The first shook 440 times a second, the second 220. Shaking twice as fast sounds higher."
 
 [loud]
 p = "Loudness is the width of the shaking, called amplitude. Wider waves sound louder."
 
 [try_loud]
-i = "Hold a key and turn K1 (Level) right. The wave grows."
+i = "Hold a key and turn K1 (Level) up to 95 or more."
 
 [quiz_loud]
 q = "Same pitch. Which sound is louder?"

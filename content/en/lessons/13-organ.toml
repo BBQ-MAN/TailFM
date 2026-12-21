@@ -19,7 +19,7 @@ i = "OP3, the 2x sound, is quiet. Raise its Level to 86 or more with K1."
 p = "An organ stays the same loudness while held: L1, L2, L3 are 99. Let go and it stops."
 
 [try_steady]
-i = "OP2 Level L3 is low, so it drops. Raise it to 95+ with K1."
+i = "OP2 Level L3 is low, so it drops. Raise it to 95 or more (K1)."
 
 [quiz_full]
 q = "Which one sounds brighter and fuller?"
@@ -28,4 +28,4 @@ b = "The second"
 why = "The first. In the second, OP4, OP5 and OP6 were off, so the high harmonics were gone."
 
 [try_final]
-i = "Last touch: OP5 Ratio to 4 on K1, OP6 Level to 58+ on K2."
+i = "Final touch: OP5 Ratio to 4 (K1), OP6 Level to 58 or more (K2)."

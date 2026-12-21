@@ -19,6 +19,12 @@ id = "stack"
 type = "page"
 visual = "algo"
 preset = "six"
+
+[[step]]
+id = "stack_out"
+type = "page"
+visual = "algo"
+preset = "six"
 demo = "A3"
 
 [[step]]
