@@ -1,0 +1,155 @@
+# 베이스: 낮은 음(C2 근처)의 단단한 어택과 묵직한 몸통. 값은 이 프로젝트가 직접 정했다.
+
+[finger]                            # 손가락으로 뜯는 전기 베이스: 둥글고 단단하다
+algo = 5
+[finger.op1]
+ratio = 1.0
+level = 99
+vsens = 2
+eg = [99, 50, 30, 65, 99, 94, 88, 0]
+[finger.op2]
+ratio = 1.0
+level = 90
+vsens = 4
+eg = [99, 60, 34, 65, 99, 80, 70, 0]
+[finger.op3]
+ratio = 0.5
+level = 80
+eg = [99, 50, 30, 65, 99, 94, 88, 0]
+[finger.op5]
+ratio = 2.0
+level = 72
+eg = [99, 70, 40, 65, 99, 50, 30, 0]
+[finger.op6]
+ratio = 1.0
+level = 70
+eg = [99, 70, 40, 65, 99, 50, 30, 0]
+
+[slap]                              # 때리는 베이스: "탁" 하고 튀는 밝은 어택
+algo = 5
+fb = 4
+[slap.op1]
+ratio = 1.0
+level = 99
+vsens = 2
+eg = [99, 46, 30, 65, 99, 88, 76, 0]
+[slap.op2]
+ratio = 1.0
+level = 97
+vsens = 6
+eg = [99, 66, 40, 65, 99, 66, 40, 0]
+[slap.op3]
+ratio = 1.0
+detune = 2
+level = 86
+eg = [99, 46, 30, 65, 99, 88, 76, 0]
+[slap.op4]
+ratio = 3.0
+level = 95
+vsens = 6
+eg = [99, 72, 40, 65, 99, 40, 0, 0]
+[slap.op5]
+ratio = 0.5
+level = 80
+eg = [99, 46, 30, 65, 99, 84, 60, 0]
+
+[saw]                               # 톱니파 신스 베이스: 피드백으로 만든 굵고 거친 소리
+algo = 1
+fb = 6
+[saw.op1]
+ratio = 1.0
+level = 99
+eg = [99, 60, 40, 70, 99, 94, 92, 0]
+[saw.op2]
+ratio = 1.0
+level = 94
+eg = [99, 50, 34, 70, 99, 78, 66, 0]
+[saw.op3]
+ratio = 1.0
+detune = 3
+level = 92
+eg = [99, 60, 40, 70, 99, 94, 92, 0]
+[saw.op4]
+ratio = 1.0
+level = 92
+eg = [99, 50, 34, 70, 99, 78, 66, 0]
+detune = 3
+[saw.op5]
+ratio = 1.0
+level = 88
+eg = [99, 99, 99, 70, 99, 99, 99, 0]
+[saw.op6]
+ratio = 1.0
+level = 84
+eg = [99, 99, 99, 70, 99, 99, 99, 0]
+
+[sub]                               # 서브 베이스: 거의 사인파, 귀보다 몸으로 느끼는 낮은 울림
+algo = 5
+[sub.op1]
+ratio = 1.0
+level = 99
+eg = [99, 40, 30, 70, 95, 88, 84, 0]
+[sub.op2]
+ratio = 1.0
+level = 60
+eg = [99, 60, 40, 70, 99, 60, 40, 0]
+[sub.op3]
+ratio = 2.0
+level = 70
+eg = [99, 60, 40, 70, 95, 66, 36, 0]
+
+[square]                            # 속 빈 네모파 베이스: 홀수 배음만 있어 퉁퉁 울린다
+algo = 1
+[square.op1]
+ratio = 1.0
+level = 99
+eg = [99, 50, 34, 70, 99, 90, 82, 0]
+[square.op2]
+ratio = 2.0
+level = 92
+eg = [99, 46, 30, 70, 99, 88, 80, 0]
+[square.op3]
+ratio = 3.0
+level = 72
+eg = [99, 50, 34, 70, 99, 80, 60, 0]
+
+[wood]                              # 콘트라베이스 느낌: 나무 몸통의 부드러운 "둥"
+algo = 5
+[wood.op1]
+ratio = 1.0
+level = 99
+vsens = 3
+eg = [99, 50, 26, 60, 99, 92, 0, 0]
+[wood.op2]
+ratio = 1.0
+level = 86
+vsens = 4
+eg = [99, 64, 40, 60, 99, 56, 0, 0]
+[wood.op3]
+ratio = 2.0
+level = 72
+eg = [99, 60, 38, 60, 99, 60, 0, 0]
+[wood.op4]
+ratio = 5.0
+level = 60
+eg = [99, 80, 50, 60, 99, 20, 0, 0]
+
+[pluck]                             # 짧게 끊는 신스 베이스: 변조가 빨리 줄어 "뚝" 하고 닫힌다
+algo = 1
+fb = 5
+[pluck.op1]
+ratio = 1.0
+level = 99
+eg = [99, 50, 40, 70, 99, 92, 86, 0]
+[pluck.op2]
+ratio = 1.0
+level = 99
+eg = [99, 66, 40, 70, 99, 70, 50, 0]
+[pluck.op3]
+ratio = 0.5
+level = 86
+eg = [99, 50, 40, 70, 99, 92, 86, 0]
+[pluck.op4]
+ratio = 0.5
+level = 80
+eg = [99, 72, 40, 70, 99, 40, 20, 0]

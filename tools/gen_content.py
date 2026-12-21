@@ -17,6 +17,7 @@ import sys
 import tomllib
 from pathlib import Path
 
+import gen_groove
 import gen_lessons
 
 from PIL import Image, ImageDraw, ImageFont
@@ -193,6 +194,11 @@ def main():
             if k in per[code]:
                 raise Fail(f"라이브러리 키 {k} 가 ui.toml 과 겹친다")
             per[code][k] = v
+    gex = gen_groove.load()
+    for m in langs:                      # 예제 패턴 이름은 ui.toml 의 m_gp_<id>
+        for e in gex:
+            if f"m_gp_{e['id']}" not in per[m['code']]:
+                raise Fail(f"{m['code']}/ui.toml: 예제 패턴 {e['id']} 의 이름 m_gp_{e['id']} 이 없다")
     keys, per = check_keys(langs, per)
     for c in gen_lessons.CATS:
         if f"n_cat_{c}" not in keys:
@@ -266,7 +272,8 @@ def main():
         lh = gen_lessons.c_tables(units, presets, ids).split("\n")
         (GEN / "lessons.json").write_text(json.dumps(gen_lessons.describe(units, presets, langs, plain), ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
         lbh = gen_lessons.lib_tables(lib, ids).split("\n")
-        for name, lines in (("tt_font.h", fh), ("tt_strings.h", sh), ("lessons.h", lh), ("library.h", lbh)):
+        gxh = gen_groove.tables(gex, ids).split("\n")
+        for name, lines in (("tt_font.h", fh), ("tt_strings.h", sh), ("lessons.h", lh), ("library.h", lbh), ("groove_ex.h", gxh)):
             p = GEN / name
             new = "\n".join(lines) + "\n"
             if not p.exists() or p.read_text(encoding="utf-8") != new:

@@ -38,7 +38,7 @@ wait 1500
 tap HOME
 wait 50
 expect screen 1
-turn SELECT 1
+turn SELECT 2
 tap SEL
 wait 100
 expect screen 9

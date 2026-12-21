@@ -1,0 +1,201 @@
+# 피아노: 어쿠스틱 건반. 망치가 줄을 때리는 빠른 어택과 점점 사라지는 감쇠. 값은 이 프로젝트가 직접 정했다.
+
+[grand]                             # 그랜드: 세 쌍(알고리즘 5). 변조가 먼저 줄어 소리가 차츰 어두워진다
+algo = 5
+fb = 2
+[grand.op1]
+ratio = 1.0
+level = 99
+vsens = 2
+eg = [99, 50, 24, 60, 99, 92, 0, 0]
+[grand.op2]
+ratio = 1.0
+level = 90
+vsens = 4
+eg = [99, 40, 28, 60, 99, 84, 0, 0]
+[grand.op3]
+ratio = 1.0
+detune = 2
+level = 90
+vsens = 2
+eg = [99, 50, 24, 60, 99, 92, 0, 0]
+[grand.op4]
+ratio = 3.0
+level = 80
+vsens = 5
+eg = [99, 60, 36, 60, 99, 60, 0, 0]
+[grand.op5]
+ratio = 2.0
+level = 82
+vsens = 2
+eg = [99, 55, 28, 60, 99, 86, 0, 0]
+[grand.op6]
+ratio = 1.0
+level = 76
+eg = [99, 55, 30, 60, 99, 70, 0, 0]
+
+[upright]                           # 업라이트: 더 어둡고 짧다, 두 줄이 조금 어긋나 살짝 떨린다
+algo = 5
+[upright.op1]
+ratio = 1.0
+level = 99
+vsens = 2
+eg = [99, 55, 26, 60, 99, 92, 0, 0]
+[upright.op2]
+ratio = 1.0
+level = 92
+vsens = 4
+eg = [99, 50, 30, 60, 99, 76, 0, 0]
+[upright.op3]
+ratio = 1.0
+detune = -4
+level = 88
+vsens = 2
+eg = [99, 55, 26, 60, 99, 92, 0, 0]
+[upright.op4]
+ratio = 1.0
+level = 88
+vsens = 4
+eg = [99, 55, 34, 60, 99, 66, 0, 0]
+detune = -4
+[upright.op5]
+ratio = 4.0
+level = 70
+eg = [99, 80, 50, 60, 99, 30, 0, 0]
+[upright.op6]
+ratio = 1.0
+level = 50
+eg = [99, 80, 50, 60, 99, 30, 0, 0]
+
+[bright]                            # 밝은 피아노: 높은 배음이 많고 또렷하다
+algo = 5
+fb = 3
+[bright.op1]
+ratio = 1.0
+level = 99
+eg = [99, 48, 24, 60, 99, 92, 0, 0]
+[bright.op2]
+ratio = 1.0
+level = 94
+vsens = 3
+eg = [99, 42, 30, 60, 99, 80, 0, 0]
+[bright.op3]
+ratio = 2.0
+level = 88
+eg = [99, 52, 26, 60, 99, 88, 0, 0]
+[bright.op4]
+ratio = 1.0
+level = 90
+vsens = 3
+eg = [99, 50, 34, 60, 99, 72, 0, 0]
+[bright.op5]
+ratio = 1.0
+detune = 1
+level = 90
+eg = [99, 48, 24, 60, 99, 92, 0, 0]
+[bright.op6]
+ratio = 5.0
+level = 66
+eg = [99, 75, 45, 60, 99, 40, 0, 0]
+
+[felt]                              # 부드러운 피아노: 천을 댄 망치처럼 둥글고 조용하다
+algo = 5
+[felt.op1]
+ratio = 1.0
+level = 99
+vsens = 3
+eg = [99, 40, 26, 55, 99, 92, 0, 0]
+[felt.op2]
+ratio = 1.0
+level = 80
+vsens = 4
+eg = [99, 50, 35, 55, 99, 70, 0, 0]
+[felt.op3]
+ratio = 2.0
+level = 88
+eg = [99, 45, 30, 55, 99, 86, 0, 0]
+[felt.op4]
+ratio = 1.0
+level = 60
+eg = [99, 60, 40, 55, 99, 50, 0, 0]
+
+[honky]                             # 낡은 술집 피아노: 두 줄이 크게 어긋나 와글와글 떨린다
+algo = 5
+fb = 1
+[honky.op1]
+ratio = 1.0
+detune = -6
+level = 99
+eg = [99, 52, 26, 60, 99, 92, 0, 0]
+[honky.op2]
+ratio = 1.0
+level = 90
+vsens = 4
+eg = [99, 50, 34, 60, 99, 74, 0, 0]
+detune = -6
+[honky.op3]
+ratio = 1.0
+detune = 6
+level = 92
+eg = [99, 52, 26, 60, 99, 92, 0, 0]
+[honky.op4]
+ratio = 2.0
+level = 90
+vsens = 4
+eg = [99, 50, 34, 60, 99, 74, 0, 0]
+[honky.op5]
+ratio = 2.0
+level = 84
+eg = [99, 60, 30, 60, 99, 84, 0, 0]
+[honky.op6]
+ratio = 3.0
+level = 62
+eg = [99, 60, 40, 60, 99, 50, 0, 0]
+
+[harpsi]                            # 하프시코드: 줄을 뜯는 건반. 가늘고 쨍한 소리
+algo = 3
+fb = 4
+[harpsi.op1]
+ratio = 1.0
+level = 99
+eg = [99, 46, 28, 70, 99, 90, 0, 0]
+[harpsi.op2]
+ratio = 3.0
+level = 76
+eg = [99, 46, 34, 70, 99, 78, 0, 0]
+[harpsi.op3]
+ratio = 1.0
+level = 74
+eg = [99, 46, 34, 70, 99, 70, 0, 0]
+[harpsi.op4]
+ratio = 2.0
+level = 90
+eg = [99, 46, 28, 70, 99, 90, 0, 0]
+[harpsi.op5]
+ratio = 1.0
+level = 82
+eg = [99, 46, 34, 70, 99, 78, 0, 0]
+[harpsi.op6]
+ratio = 4.0
+level = 70
+eg = [99, 46, 34, 70, 99, 70, 0, 0]
+
+[toy]                               # 장난감 피아노: 작은 쇠막대를 치는 높고 짧은 소리
+algo = 5
+transpose = 12
+[toy.op1]
+ratio = 1.0
+level = 99
+eg = [99, 60, 28, 65, 99, 88, 0, 0]
+[toy.op2]
+ratio = 4.0
+level = 74
+eg = [99, 62, 40, 65, 99, 50, 0, 0]
+[toy.op3]
+ratio = 3.0
+level = 82
+eg = [99, 70, 32, 65, 99, 70, 0, 0]
+[toy.op4]
+ratio = 1.0
+level = 60
+eg = [99, 70, 40, 65, 99, 40, 0, 0]

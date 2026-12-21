@@ -1,0 +1,255 @@
+# 그루브박스 예제 패턴(직접 작곡한 박자 틀). 이름은 박자의 종류만 쓴다(곡 이름 아님).
+#
+# 표기: 한 줄이 한 트랙, 칸(단계) 하나가 낱말 하나. 낱말은 공백이나 | 로 가른다.
+#   드럼: 레인마다 글자 칸 수 = 단계 수. x 침, X 악센트(세게), . 쉼. 레인 = kick snare hat ohat clap tom (공백 무시)
+#   음 트랙(bass chord lead): `.` 쉼, `음이름[/길이][!]` 예) C2  C2/2  G#3/4!  (길이는 단계 수, ! 는 악센트). C4 = 가운데 도(MIDI 60)
+#   chord 는 한 음 = 화음 하나(종류는 chord_type: none major minor seventh)
+#   patch_* = 음색 id (라이브러리의 <분류>_<이름>, 기본 음색은 basic:<이름>)
+
+[[pattern]]
+id = "pop"
+tempo = 118
+swing = 50
+steps = 16
+kit = 0
+chord_type = "major"
+patch_bass = "bass_finger"
+patch_chord = "epiano_tine"
+patch_lead = "lead_flute"
+kick  = "x.....x. ..x....."
+snare = "....x... ....x..."
+hat   = "x.x.x.x. x.x.x.x."
+bass  = "C2/2 . C2 . F2/2 . F2 . G2/2 . G2 . C2/2 . G1 ."
+chord = "C3/4 . . . F3/4 . . . G3/4 . . . C3/4 . . ."
+lead  = "E4/2 . G4 . A4/2 . C5 . B4/2 . G4 . E4/4 . . ."
+
+[[pattern]]
+id = "rock"
+tempo = 128
+swing = 50
+steps = 16
+kit = 0
+chord_type = "major"
+patch_bass = "bass_pluck"
+patch_chord = "organ_rock"
+patch_lead = "lead_saw"
+kick  = "x.....x. x......."
+snare = "....x... ....x..."
+hat   = "x.x.x.x. x.x.x.x."
+tom   = ".......... ..x.x."
+bass  = "A1 . A1 . A1 . A1 . D2 . D2 . E2 . E2 ."
+chord = "A2/4 . . . D3/4 . . . E3/4 . . . A2/4 . . ."
+lead  = ". . A4/2 . C5/2 . . . D5/2 . C5 . A4/4 . . ."
+
+[[pattern]]
+id = "house"
+tempo = 124
+swing = 50
+steps = 16
+kit = 0
+chord_type = "minor"
+patch_bass = "bass_sub"
+patch_chord = "organ_jazz"
+patch_lead = "bell_vibes"
+kick  = "x...x...x...x..."
+clap  = "....x.......x..."
+hat   = "x.x.x.x. x.x.x.x."
+ohat  = "..x...x. ..x...x."
+bass  = "A1 . A1 A1 . . A1 . A1 . A1 A1 . . A1 ."
+chord = ". . A3 . . . A3 . . . A3 . . . D3 ."
+lead  = ". . . . E4/2 . . . . . . . G4/2 . . ."
+
+[[pattern]]
+id = "techno"
+tempo = 132
+swing = 50
+steps = 16
+kit = 2
+chord_type = "minor"
+patch_bass = "bass_saw"
+patch_chord = "strings_dark"
+patch_lead = "lead_sync"
+kick  = "x...x...x...x..."
+clap  = "....x.......x..."
+hat   = ".x.x.x.x .x.x.x.x"
+ohat  = "..x...x. ..x...x."
+tom   = ".......... ..x..x"
+bass  = "E1 . E1 E1 . E1 . E1 E1 . E1 . G1 . G1 ."
+chord = "E3/8 . . . . . . . G3/8 . . . . . . ."
+lead  = ". . . . E4 . . . . . B3 . . . . ."
+
+[[pattern]]
+id = "hiphop"
+tempo = 90
+swing = 58
+steps = 16
+kit = 1
+chord_type = "minor"
+patch_bass = "bass_sub"
+patch_chord = "epiano_mellow"
+patch_lead = "pluck_nylon"
+kick  = "x.....x. ..x....."
+snare = "....x... ....x..."
+hat   = "x.x.x.x. x.x.x.xx"
+bass  = "A1/2 . . . A1 . . . C2/2 . . . D2/2 . E2 ."
+chord = "A2/8 . . . . . . . F2/8 . . . . . . ."
+lead  = ". . . . C4/2 . . . . . D4 . E4/3 . . ."
+
+[[pattern]]
+id = "trap"
+tempo = 140
+swing = 50
+steps = 16
+kit = 1
+chord_type = "minor"
+patch_bass = "bass_sub"
+patch_chord = "strings_glass"
+patch_lead = "bell_glock"
+kick  = "x......... x.x..."
+snare = "........x......."
+clap  = "........x......."
+hat   = "x.xxx.x. x.xxx.xx"
+ohat  = ".............x.."
+bass  = "F1/3 . . . . . . . F1/2 . F1/2 . . . . ."
+chord = "F2/8 . . . . . . . Ab2/8 . . . . . . ."
+lead  = ". . . . C5 . . . . . Bb4 . . . G4 ."
+
+[[pattern]]
+id = "lofi"
+tempo = 80
+swing = 62
+steps = 16
+kit = 1
+chord_type = "minor"
+patch_bass = "bass_wood"
+patch_chord = "epiano_mellow"
+patch_lead = "pluck_nylon"
+kick  = "x.......x.x....."
+snare = "....x.......x..."
+hat   = "x.x.x.x.x.x.x.x."
+bass  = "A1/3 . . . C2/2 . . . D2/3 . . . E2/2 . . ."
+chord = "A2/4 . . . D3/4 . . . E3/4 . . . A2/4 . . ."
+lead  = ". . E4 . . . C4/2 . . . D4 . E4/4 . . ."
+
+[[pattern]]
+id = "disco"
+tempo = 116
+swing = 50
+steps = 16
+kit = 0
+chord_type = "seventh"
+patch_bass = "bass_slap"
+patch_chord = "brass_stab"
+patch_lead = "lead_chime"
+kick  = "x...x...x...x..."
+snare = "....x.......x..."
+hat   = "x.x.x.x. x.x.x.x."
+ohat  = "..x...x. ..x...x."
+clap  = "....x.......x..."
+bass  = "C2 . C3 C2 . C3 C2 . F2 . F3 F2 . F3 G2 ."
+chord = ". . C3/2 . . . C3/2 . . . F3/2 . . . G3/2 ."
+lead  = "G4/2 . . E4 . . G4/2 . . A4/2 . . G4/4 . . ."
+
+[[pattern]]
+id = "funk"
+tempo = 100
+swing = 54
+steps = 16
+kit = 0
+chord_type = "seventh"
+patch_bass = "bass_slap"
+patch_chord = "pluck_funk"
+patch_lead = "brass_trumpet"
+kick  = "x..x..x. ..x..x.."
+snare = "....x..x .x..x..."
+hat   = "XxxxXxxx XxxxXxxx"
+bass  = "E1 . E1 E1 . . G1 . E1 . . A1 . . G1 ."
+chord = ". . E3 . . E3 . . . . E3 . . . A3 ."
+lead  = ". . . . . . . . B4/2 . A4 . G4/3 . . ."
+
+[[pattern]]
+id = "reggae"
+tempo = 76
+swing = 52
+steps = 16
+kit = 1
+chord_type = "minor"
+patch_bass = "bass_sub"
+patch_chord = "organ_perc"
+patch_lead = "lead_ocarina"
+kick  = "........ x......."
+snare = "........ x......."
+hat   = "x.x.x.x. x.x.x.x."
+tom   = ".......... ....x."
+bass  = "A1/3 . . . . . A1 . D2/3 . . . . . E2 ."
+chord = ". . A3 . . . A3 . . . D3 . . . D3 ."
+lead  = ". . . . E4/3 . . . . . . . C4/3 . . ."
+
+[[pattern]]
+id = "bossa"
+tempo = 110
+swing = 50
+steps = 16
+kit = 2
+chord_type = "seventh"
+patch_bass = "bass_finger"
+patch_chord = "piano_felt"
+patch_lead = "lead_flute"
+kick  = "x..x..x. .x..x..."
+snare = "x..x..x. ..x..x.."
+hat   = "x.x.x.x. x.x.x.x."
+bass  = "G1/3 . . . D2/2 . . . C2/3 . . . G1/2 . D2 ."
+chord = "G3/3 . . . . . G3 . C3/3 . . . . . C3 ."
+lead  = ". . B4 . D5/2 . C5 . . . A4/2 . B4/4 . . ."
+
+[[pattern]]
+id = "dnb"
+tempo = 172
+swing = 50
+steps = 16
+kit = 2
+chord_type = "minor"
+patch_bass = "bass_saw"
+patch_chord = "strings_sweep"
+patch_lead = "lead_square"
+kick  = "x.........x....."
+snare = "....x.......x..."
+hat   = "x.x.x.x. x.x.x.x."
+ohat  = ".......x ......x."
+bass  = "D1/4 . . . . . D1/2 . F1/3 . . . A1/2 . . ."
+chord = "D3/8 . . . . . . . F3/8 . . . . . . ."
+lead  = ". . . . A4 . . . . . F4 . . . D4 ."
+
+[[pattern]]
+id = "blues"
+tempo = 96
+swing = 66
+steps = 16
+kit = 0
+chord_type = "seventh"
+patch_bass = "bass_wood"
+patch_chord = "organ_full"
+patch_lead = "lead_buzz"
+kick  = "x.....x. x......."
+snare = "....x... ....x..."
+hat   = "x.x.x.x. x.x.x.x."
+bass  = "C2 . E2 . G2 . A2 . G2 . E2 . C2 . . ."
+chord = "C3/4 . . . . . . . F3/4 . . . G3/4 . . ."
+lead  = ". . Eb4 . E4 . . . G4/2 . . . C5/4 . . ."
+
+[[pattern]]
+id = "ballad"
+tempo = 72
+swing = 50
+steps = 32
+kit = 1
+chord_type = "major"
+patch_bass = "bass_finger"
+patch_chord = "piano_grand"
+patch_lead = "strings_solo"
+kick  = "x...............x.x............."
+snare = "........x...............x......."
+hat   = "x.x.x.x.x.x.x.x.x.x.x.x.x.x.x.x."
+bass  = "C2/6 . . . . . . . G1/6 . . . . . . . A1/6 . . . . . . . F1/6 . . . . . . ."
+chord = "C3/8 . . . . . . . G3/8 . . . . . . . F3/8 . . . . . . . C3/8 . . . . . . ."
+lead  = ". . . . E5/4 . . . D5/4 . . . . . . . C5/6 . . . . . . . . . . . . . . ."

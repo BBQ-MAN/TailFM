@@ -11,8 +11,13 @@
 #define APP_CANVAS_PX (240u * 240u)      /* 화면 전체를 한 번에 그린다(풀 RAM 115 KB) */
 
 /* 저장 공간: 설정+진도, 플랫폼의 패널 보정, 블루투스의 주소와 본딩(플랫폼이 쓴다) */
-enum { OBJ_SETTINGS, OBJ_PANEL, OBJ_BLE, OBJ_NOBJ };
-#define APP_STORE_MAP {0xFC000u, 0xDC000u, 0xDE000u}
+enum { OBJ_SETTINGS, OBJ_PANEL, OBJ_BLE, OBJ_USER, OBJ_GROOVE_A, OBJ_GROOVE_B, OBJ_GROOVE_S, OBJ_NOBJ };
+/* 새 개체(사용자 음색, 그루브 패턴 8+8, 그루브 설정)는 데이터 영역 0xD0000~0xD7FFF(개체마다 4 KiB 두 칸). 번호는 이 순서를 지킨다 */
+#define APP_STORE_MAP {0xFC000u, 0xDC000u, 0xDE000u, 0xD0000u, 0xD2000u, 0xD4000u, 0xD6000u}
+
+/* MIDI 클록 내보내기(그루브박스): 10 kHz 틱에서 때가 된 클록을 보낸다 */
+#define APP_TICK_FAST
+void app_tick_fast(void);
 
 /* 블루투스 MIDI(D7): 장치 찾기 화면(lib/btdev.h)과, 켜고 끈 설정을 부팅 때 따른다 */
 #define APP_BTDEV

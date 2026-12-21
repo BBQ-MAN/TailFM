@@ -2,6 +2,7 @@
 /* 꼬리FM(TailFM) 앱. 플랫폼(device/unity.c 또는 host/plat_host.c) 뒤에 포함되는 유니티 빌드의 한 조각이다. */
 #include "fastmath.h"
 #include "tt_text.c"
+#include "perf.c"
 #include "tt_strings.h"
 #include "ui_draw.c"
 #include "scope.c"
@@ -60,7 +61,7 @@ static int settings_save(void) { return plat_store_save(OBJ_SETTINGS, &set, size
 int tailfm_ble_on(void) { return !(set.bt & 1u); }
 
 /* ================================================================== 화면 상태 === */
-enum { SC_LANG, SC_MENU, SC_LEARN, SC_FREE, SC_SETTINGS, SC_RESET, SC_ABOUT, SC_STEP, SC_UDONE, SC_CHAL, SC_BT, SC_BTDEV, SC_BTINFO, SC_N };
+enum { SC_LANG, SC_MENU, SC_LEARN, SC_FREE, SC_SETTINGS, SC_RESET, SC_ABOUT, SC_STEP, SC_UDONE, SC_CHAL, SC_BT, SC_BTDEV, SC_BTINFO, SC_GROOVE, SC_N };
 static struct {
     uint8_t screen;
     uint8_t cur;                         /* 목록에서 고른 줄 */
@@ -125,43 +126,110 @@ void app_say(const char *a, const char *b)
         ann_say(a, b, ANN_NOW);
 }
 
+#include "preset.c"
+
+static void groove_load(void);            /* groove_ui.c */
+
 void app_init(void)
 {
     uint32_t i;
-    fm_engine_init(&eng);
+    audio_engines_init();
     fm_patch_init(&cur_patch);
     audio_set_patch(&cur_patch);
     for (i = 0; i < NKEYS; i++)
         play.held[i] = -1;
     play.last = -1;
     settings_load();
+    user_load();
+    groove_load();
 }
 
 static void learn_key(int note);          /* lesson_ui.c */
+
+/* 연주 보조(자유 연주 화면에서만 적용: 수업·소리 맞히기는 건반 그대로): 옮기기·세기 곡선·음계 고정·한 손가락 화음·홀드·아르페지오 */
+static struct {
+    int8_t transpose;                    /* -12..12 반음 */
+    uint8_t vcurve, scale, root;         /* 세기 곡선, 음계(0 없음), 기준음 0..11 */
+    uint8_t chord;                       /* 한 손가락 화음 PCH_* */
+    uint8_t hold;                        /* 홀드(서스테인): 건반을 떼도 음이 이어진다 */
+    uint8_t arp_on, amode, arate, aoct;  /* 아르페지오: 켬, 방식, 속도 0..7, 범위 1..4 */
+} pf = {0, 0, 0, 0, 0, 0, 0, 0, 3, 1};
+
+#define SUS_N 24
+static uint8_t sus_note[SUS_N];          /* 홀드로 이어지는 음(건반은 이미 뗐다) */
+static uint8_t sus_n;
+static uint8_t keyn[NKEYS];              /* 건반마다 눌러 낸 음 수(한 손가락 화음이면 3~4) */
+static uint8_t keynote[NKEYS][PERF_MAX_CHORD];
+
+static void sus_drop(int i)
+{
+    audio_note_off(sus_note[i]);
+    plat_midi_send(0x08u | 0x80u << 8 | (uint32_t)sus_note[i] << 16, TO_USB | TO_BLE);
+    sus_note[i] = sus_note[--sus_n];
+}
+static void sus_release_all(void)
+{
+    while (sus_n)
+        sus_drop(0);
+}
+static void sus_forget(uint8_t note)     /* 같은 음을 다시 치면 이어지던 것은 먼저 끊고 새로 친다 */
+{
+    uint8_t i;
+    for (i = 0; i < sus_n; i++)
+        if (sus_note[i] == note) {
+            sus_drop(i);
+            return;
+        }
+}
 
 /* 건반: 눌림·뗌을 소리와 USB-MIDI·블루투스 MIDI 로 보낸다. enable 0 이면 누르고 있던 것을 모두 놓는다 */
 static void play_keys(int enable)
 {
     uint32_t k, keys;
+    int fp = ui.screen == SC_FREE;       /* 연주 보조는 자유 연주에서만 */
     touch_poll();
     keys = enable ? touch_keys() : 0u;
+    if (!fp && sus_n)
+        sus_release_all();
     for (k = 0; k < NKEYS; k++) {
         uint32_t bit = 1u << k;
         if ((keys & bit) && !(play.keys & bit)) {
             uint32_t v = touch_vel(k);
             int32_t note = 53 + (int32_t)k + 12 * play.oct;
+            int notes[PERF_MAX_CHORD], n, i;
             if (v < 1u)
                 v = 1u;
+            if (fp) {
+                note = clamp(note + pf.transpose, 0, 127);
+                note = perf_snap(pf.scale, pf.root, (int)note);
+                v = (uint32_t)perf_vel(pf.vcurve, (int)v);
+                n = perf_chord(pf.chord, (int)note, notes);
+            } else {
+                notes[0] = (int)note;
+                n = 1;
+            }
+            keyn[k] = (uint8_t)n;
+            for (i = 0; i < n; i++) {
+                keynote[k][i] = (uint8_t)notes[i];
+                sus_forget((uint8_t)notes[i]);
+                audio_note_on((uint8_t)notes[i], (uint8_t)v);
+                plat_midi_send(0x09u | 0x90u << 8 | (uint32_t)notes[i] << 16 | v << 24, TO_USB | TO_BLE);
+            }
             play.held[k] = (int16_t)note;
             play.vel = (uint8_t)v;
             play.last = (int16_t)note;
-            audio_note_on((uint8_t)note, (uint8_t)v);
             if (ui.screen == SC_STEP)
                 learn_key(note);
-            plat_midi_send(0x09u | 0x90u << 8 | (uint32_t)note << 16 | v << 24, TO_USB | TO_BLE);
         } else if (!(keys & bit) && (play.keys & bit) && play.held[k] >= 0) {
-            audio_note_off((uint8_t)play.held[k]);
-            plat_midi_send(0x08u | 0x80u << 8 | (uint32_t)play.held[k] << 16, TO_USB | TO_BLE);
+            int i;
+            for (i = 0; i < keyn[k]; i++) {
+                if (pf.hold && fp && sus_n < SUS_N) {
+                    sus_note[sus_n++] = keynote[k][i];       /* 홀드: 놓지 않고 이어 둔다 */
+                } else {
+                    audio_note_off(keynote[k][i]);
+                    plat_midi_send(0x08u | 0x80u << 8 | (uint32_t)keynote[k][i] << 16, TO_USB | TO_BLE);
+                }
+            }
             play.held[k] = -1;
         }
     }
@@ -172,11 +240,12 @@ static void play_keys(int enable)
 
 #include "lesson_ui.c"
 #include "free_ui.c"
+#include "groove_ui.c"
 #include "bt_ui.c"
 
 /* ==================================================================== 입력 === */
-#define MENU_N 4
-static const uint8_t MENU_ID[MENU_N] = {S_M_LEARN, S_M_FREE, S_M_CHAL, S_M_SETTINGS};   /* (S_ 번호는 키 이름순이라 직접 적는다) */
+#define MENU_N 5
+static const uint16_t MENU_ID[MENU_N] = {S_M_LEARN, S_M_FREE, S_M_GROOVE, S_M_CHAL, S_M_SETTINGS};   /* (S_ 번호는 키 이름순이라 직접 적는다) */
 
 /* 지금 화면에서 쓰는 버튼(비트 = B_*). 버튼 LED·'쓰지 않는 버튼' 안내·시험이 모두 이 하나를 따른다.
  * 아래 안내 줄(ui.toml 의 h_*)에 이름이 나온 버튼은 모두 여기에 들어 있어야 한다(tests 가 대조) */
@@ -190,7 +259,16 @@ static uint32_t active_buttons(void)
         break;
     case SC_MENU: break;
     case SC_STEP: m |= learn_buttons(); break;
-    case SC_FREE: m |= 1u << B_HOME | 1u << B_OCTDN | 1u << B_OCTUP; break;
+    case SC_FREE:
+        m |= 1u << B_HOME | 1u << B_OCTDN | 1u << B_OCTUP | 1u << B_FX | 1u << B_GLO | 1u << B_SAVE | 1u << B_ARP | 1u << B_PLAY;
+        break;
+    case SC_GROOVE:
+        m |= 1u << B_HOME;
+        if (ge.page == GP_MAIN)
+            m |= 1u << B_PLAY | 1u << B_REC | 1u << B_ENV | 1u << B_LFO | 1u << B_GLO | 1u << B_EDIT | 1u << B_SAVE | 1u << B_SEQ | 1u << B_OCTDN | 1u << B_OCTUP;
+        else if (ge.page != GP_EX)
+            m |= 1u << B_GLO;
+        break;
     case SC_CHAL: m |= 1u << B_HOME | 1u << B_PLAY; break;
     default: m |= 1u << B_HOME; break;
     }
@@ -235,7 +313,7 @@ static void input(void)
 {
     uint32_t btn = plat_buttons(), pressed = btn & ~ui.btn;
     int32_t e = plat_enc(EN_SELECT), k;
-    int n = 0, was_free = ui.screen == SC_FREE;      /* 메뉴에서 SEL 로 들어온 같은 입력을 자유 연주가 또 받지 않게 */
+    int n = 0, was_free = ui.screen == SC_FREE, was_groove = ui.screen == SC_GROOVE;      /* 메뉴에서 SEL 로 들어온 같은 입력을 자유 연주가 또 받지 않게 */
     int32_t enc[NE];
     ui.btn = btn;
     for (k = 0; k < NB; k++)
@@ -308,6 +386,9 @@ static void input(void)
                 free_enter();
                 goto_screen(SC_FREE, 0);
             } else if (ui.cur == 2) {
+                groove_enter();
+                goto_screen(SC_GROOVE, 0);
+            } else if (ui.cur == 3) {
                 chal_enter();
                 goto_screen(SC_CHAL, 0);
             } else {
@@ -340,10 +421,25 @@ static void input(void)
         default: break;
         }
     }
+    if ((pressed & (1u << B_HOME)) && ui.screen == SC_FREE && fr.page >= PG_PLAY_A) {     /* 연주 설정·음색 고르기·저장 화면에서는 한 단계 뒤로 */
+        fr.page = PG_VAL;
+        ui.redraw = 1;
+        pressed &= ~(1u << B_HOME);
+    }
+    if ((pressed & (1u << B_HOME)) && ui.screen == SC_GROOVE) {
+        if (ge.page != GP_MAIN) {
+            ge.page = GP_MAIN;
+            ui.redraw = 1;
+        } else {
+            groove_leave();
+            goto_screen(SC_MENU, 2);
+        }
+        pressed &= ~(1u << B_HOME);
+    }
     if ((pressed & (1u << B_HOME)) && set.lang < TT_NLANG) {
         switch (ui.screen) {
         case SC_FREE:
-        case SC_SETTINGS: goto_screen(SC_MENU, ui.screen == SC_FREE ? 1 : 3); break;
+        case SC_SETTINGS: goto_screen(SC_MENU, ui.screen == SC_FREE ? 1 : 4); break;
         case SC_LANG: goto_screen(ui.lang_from_settings ? SC_SETTINGS : SC_MENU, 0); break;
         case SC_RESET: goto_screen(SC_SETTINGS, 2); break;
         case SC_ABOUT: goto_screen(SC_SETTINGS, 3); break;
@@ -357,9 +453,21 @@ static void input(void)
         if (pressed & (1u << B_OCTUP))
             play.oct = (int8_t)clamp(play.oct + 1, -2, 2), ui.redraw = 1;
     }
-    play_keys(ui.screen == SC_FREE || ui.screen == SC_STEP || ui.screen == SC_CHAL);
+    if (ui.screen == SC_GROOVE && was_groove) {
+        groove_input(pressed, e, enc);
+        if (ui.screen == SC_GROOVE) {
+            if (pressed & (1u << B_OCTDN))
+                play.oct = (int8_t)clamp(play.oct - 1, -2, 2), ui.redraw = 1;
+            if (pressed & (1u << B_OCTUP))
+                play.oct = (int8_t)clamp(play.oct + 1, -2, 2), ui.redraw = 1;
+            groove_keys();
+        }
+    } else {
+        play_keys(ui.screen == SC_FREE || ui.screen == SC_STEP || ui.screen == SC_CHAL);
+    }
+    perf_sync();
     plat_glow(1);
-    plat_leds(active_buttons(), play.keys | (ui.screen == SC_STEP ? lesson_leds(&L.l) : 0u));
+    plat_leds(active_buttons(), ui.screen == SC_GROOVE ? groove_leds() : play.keys | (ui.screen == SC_STEP ? lesson_leds(&L.l) : 0u));
 }
 
 void app_input_only(void) { input(); }
@@ -392,7 +500,7 @@ static void draw_menu(void)
 
 static void draw_settings(void)
 {
-    static const uint8_t ID[4] = {S_M_SET_LANG, S_M_SET_BT, S_M_SET_RESET, S_M_SET_ABOUT};
+    static const uint16_t ID[4] = {S_M_SET_LANG, S_M_SET_BT, S_M_SET_RESET, S_M_SET_ABOUT};
     int i, f = cur_font();
     ui_header(f, str(S_T_SETTINGS));
     for (i = 0; i < 4; i++)
@@ -436,6 +544,7 @@ static void draw(void)
     case SC_BT: draw_bt(); break;
     case SC_BTDEV: draw_btdev(); break;
     case SC_BTINFO: draw_bt_info(); break;
+    case SC_GROOVE: draw_groove(); break;
     default: break;
     }
     if (ui.toast)
@@ -461,6 +570,11 @@ void app_frame(void)
     input();
     learn_frame();
     bt_frame();
+    groove_frame();
+    if (sv.saved_until && (int32_t)(plat_ms() - sv.saved_until) >= 0) {
+        sv.saved_until = 0;
+        ui.redraw = 1;
+    }
     if (ui.toast && (int32_t)(plat_ms() - ui.toast_until) >= 0) {
         ui.toast = 0;
         ui.redraw = 1;
@@ -549,6 +663,8 @@ static int nm_pre(const char *a, const char *b, int n)
     return 0;
 }
 
+static uint32_t hash_mark;                   /* host 의 mark_hash 명령이 적어 둔 패턴 지문(저장 → 재시작 뒤 같은지 비교) */
+
 int app_expect(const char *what, int *got)
 {
     if (!nm_eq(what, "lang"))
@@ -587,6 +703,77 @@ int app_expect(const char *what, int *got)
         *got = dbg_btn[what[4] ? 10 + what[4] - '0' : what[3] - '0'];
     else if ((what[0] == 'c' || what[0] == 'q') && what[1] >= '0' && what[1] <= '9' && what[2] == '.' && what[3] >= '0' && what[3] <= '6' && !what[4])   /* c<종류>.<오퍼레이터>: 자유 연주의 값, q: 수업의 값 */
         *got = lesson_param_get(what[0] == 'c' ? &cur_patch : &L.l.patch, LP_PID(what[1] - '0', what[3] - '0'));
+    else if (!nm_eq(what, "g_run"))              /* 그루브박스: 재생 중, 방금 친 단계, 패턴, 트랙, 화면, 고른 칸 … */
+        *got = grv.running;
+    else if (!nm_eq(what, "g_step"))
+        *got = grv.played;
+    else if (!nm_eq(what, "g_pat"))
+        *got = grv.cur;
+    else if (!nm_eq(what, "g_track"))
+        *got = ge.track;
+    else if (!nm_eq(what, "g_page"))
+        *got = ge.page;
+    else if (!nm_eq(what, "g_cursor"))
+        *got = ge.cur;
+    else if (!nm_eq(what, "g_len"))
+        *got = gp()->len;
+    else if (!nm_eq(what, "g_bpm"))
+        *got = gp()->tempo;
+    else if (!nm_eq(what, "g_swing"))
+        *got = gp()->swing;
+    else if (!nm_eq(what, "g_mute"))
+        *got = grv.mute;
+    else if (!nm_eq(what, "g_solo"))
+        *got = grv.solo;
+    else if (!nm_eq(what, "g_chain"))
+        *got = grv.chain_on;
+    else if (!nm_eq(what, "g_rec"))
+        *got = ge.rec;
+    else if (!nm_eq(what, "g_ext"))
+        *got = grv.ext_run;
+    else if (!nm_eq(what, "g_clock"))
+        *got = grv.clock_src == CLK_EXT ? 2 : grv.clock_out;
+    else if (!nm_eq(what, "g_hash"))
+        *got = (int)(groove_hash() & 0x7FFFFFFFu);
+    else if (!nm_eq(what, "g_lane"))
+        *got = ge.lane;
+    else if (!nm_eq(what, "g_hash_mark"))
+        *got = groove_hash() == hash_mark;
+    else if (what[0] == 'g' && (what[1] == 's' || what[1] == 'n') && what[2] >= '0' && what[2] <= '3' && what[3] == '.' && what[4] >= '0' && what[4] <= '9' && (!what[5] || (what[5] >= '0' && what[5] <= '9' && !what[6])))
+    {                                            /* gs<트랙>.<칸>: 그 칸이 켜졌나, gn: 그 칸의 음(드럼은 레인 비트) */
+        int tr = what[2] - '0', st = what[4] - '0';
+        const gpat_t *gq = &grv.pat[grv.cur];
+        if (what[5])
+            st = st * 10 + what[5] - '0';
+        if (st >= GV_MAXSTEP)
+            return 0;
+        if (what[1] == 's')
+            *got = tr == 0 ? (gq->drum[st] & GV_LANE_MASK) != 0 : gq->n[tr - 1][st].len != 0;
+        else
+            *got = tr == 0 ? gq->drum[st] & GV_LANE_MASK : gq->n[tr - 1][st].note;
+    }
+    else if (!nm_eq(what, "pf_hold"))
+        *got = pf.hold;
+    else if (!nm_eq(what, "pf_arp"))
+        *got = arp.on;
+    else if (!nm_eq(what, "pf_trans"))
+        *got = pf.transpose;
+    else if (!nm_eq(what, "pf_scale"))
+        *got = pf.scale;
+    else if (!nm_eq(what, "pf_vc"))
+        *got = pf.vcurve;
+    else if (!nm_eq(what, "pf_chord"))
+        *got = pf.chord;
+    else if (!nm_eq(what, "pf_page"))
+        *got = fr.page;
+    else if (!nm_eq(what, "user_n")) {
+        int u;
+        *got = 0;
+        for (u = 0; u < USER_N; u++)
+            *got += usr.s[u].used;
+    }
+    else if (!nm_eq(what, "preset_n"))
+        *got = PRESET_N;
     else if (!nm_eq(what, "cpu"))             /* 오디오 부하 %, 끊김(xrun), 그리는 시간(µs): 실기기 측정(device_run.py) */
         *got = (int)plat_cpu_pct();
     else if (!nm_eq(what, "xrun"))
@@ -685,6 +872,10 @@ int app_sysex(const uint8_t *p, uint32_t n)
         fm_patch_init(&cur_patch);               /* 처음 켠 것처럼: 자유 연주·도전·옥타브도 처음 값으로 */
         fr.preset = fr.op = fr.page = 0;
         play.oct = 0;
+        if (ui.screen == SC_GROOVE)
+            groove_leave();
+        pf.transpose = 0; pf.vcurve = pf.scale = pf.root = pf.chord = pf.hold = pf.arp_on = pf.amode = 0; pf.arate = 3; pf.aoct = 1;
+        sus_release_all();
         ch.phase = ch.round = ch.score = 0;
         seq_stop();
         audio_all_off();
@@ -699,6 +890,8 @@ int app_sysex(const uint8_t *p, uint32_t n)
     case 3:
         if (n < 5u)
             break;
+        if (ui.screen == SC_GROOVE)
+            groove_leave();
         seq_stop();
         audio_all_off();
         audio_set_patch(&cur_patch);
@@ -757,6 +950,11 @@ int app_host_cmd(const char *cmd, const char *a, const char *b, const char *c, c
     const char *t;
     int want;
     (void)a, (void)b, (void)c, (void)d;
+    if (!strcmp(cmd, "mark_hash")) {
+        hash_mark = groove_hash();
+        printf("  ok mark_hash %08x\n", (unsigned)hash_mark);
+        return 1;
+    }
     if (!strcmp(cmd, "screen_dump")) {
         printf("screen[%d]:\n%s", ui.screen, scr_log);
         return 1;

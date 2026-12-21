@@ -1,14 +1,21 @@
 /* SPDX-License-Identifier: MPL-2.0 */
 #include "groove.h"
-#include <string.h>
 
 #define FP 16
+
+/* (기기에는 libc 가 없다) */
+static void zero(void *p, unsigned n)
+{
+    uint8_t *b = (uint8_t *)p;
+    while (n--)
+        *b++ = 0;
+}
 #define INF ((int64_t)1 << 60)
 
 int64_t groove_step_fp(int bpm) { return (((int64_t)GV_SR * 15) << FP) / bpm; }   /* 60/bpm/4 초 */
 
 void groove_pat_clear(gpat_t *p) {
-    memset(p, 0, sizeof *p);
+    zero(p, sizeof *p);
     p->len = 16; p->tempo = 120; p->swing = 50; p->chord_type = CH_NONE;
     p->patch[0] = 0; p->patch[1] = 0; p->patch[2] = 0; p->origin = 0xFF;
 }
@@ -25,7 +32,7 @@ int groove_pat_valid(const gpat_t *p) {
 
 void groove_init(groove_t *g) {
     int i;
-    memset(g, 0, sizeof *g);
+    zero(g, sizeof *g);
     for (i = 0; i < GV_NPAT; i++) groove_pat_clear(&g->pat[i]);
     g->pending = -1; g->played = -1; g->rec_len = 1; g->chain_len = 1;
     g->step_cd = g->tick_cd = INF;

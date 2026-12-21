@@ -1,0 +1,138 @@
+# 드럼용: 손가락으로 치는 타악기. 어택이 아주 빠르고 금방 사라진다. 값은 이 프로젝트가 직접 정했다.
+
+[kick]                              # 킥: 낮게 "쿵" 하는 큰북
+algo = 5
+transpose = -17
+[kick.op1]
+ratio = 1.0
+level = 99
+eg = [99, 60, 34, 70, 99, 90, 0, 0]
+[kick.op2]
+ratio = 1.0
+level = 86
+eg = [99, 80, 50, 70, 99, 40, 0, 0]
+[kick.op3]
+ratio = 4.0
+level = 80
+eg = [99, 90, 60, 70, 99, 0, 0, 0]
+[kick.op4]
+ratio = 7.13
+level = 90
+eg = [99, 90, 60, 70, 99, 0, 0, 0]
+
+[tom]                               # 탐탐: 통 울림이 있는 "둥"
+algo = 5
+transpose = -7
+[tom.op1]
+ratio = 1.0
+level = 99
+eg = [99, 50, 34, 70, 99, 92, 0, 0]
+[tom.op2]
+ratio = 1.5
+level = 74
+eg = [99, 70, 44, 70, 99, 50, 0, 0]
+[tom.op3]
+ratio = 1.6
+level = 84
+eg = [99, 50, 34, 70, 99, 92, 0, 0]
+
+[snare]                             # 스네어: 북 몸통 + "착" 하는 잡음
+algo = 3
+fb = 7
+[snare.op1]
+ratio = 1.0
+level = 96
+eg = [99, 56, 36, 70, 99, 88, 0, 0]
+[snare.op2]
+ratio = 1.6
+level = 70
+eg = [99, 70, 44, 70, 99, 50, 0, 0]
+[snare.op4]
+ratio = 3.0
+level = 99
+eg = [99, 50, 34, 70, 99, 90, 0, 0]
+[snare.op5]
+ratio = 13.37
+level = 99
+eg = [99, 99, 99, 70, 99, 99, 99, 0]
+[snare.op6]
+ratio = 7.71
+level = 99
+eg = [99, 99, 99, 70, 99, 99, 99, 0]
+
+[hat]                               # 하이햇: 높고 짧게 "칙" 하는 쇳소리 잡음
+algo = 1
+fb = 6
+transpose = 12
+[hat.op3]
+ratio = 4.0
+level = 99
+eg = [99, 56, 36, 70, 99, 86, 0, 0]
+[hat.op4]
+ratio = 13.37
+level = 95
+eg = [99, 99, 99, 70, 99, 99, 99, 0]
+[hat.op5]
+ratio = 7.71
+level = 95
+eg = [99, 99, 99, 70, 99, 99, 99, 0]
+[hat.op6]
+ratio = 3.0
+level = 95
+eg = [99, 99, 99, 70, 99, 99, 99, 0]
+
+[rim]                               # 림샷: 북 테두리를 "딱" 치는 짧고 단단한 소리
+algo = 5
+transpose = 7
+[rim.op1]
+ratio = 1.0
+level = 99
+eg = [99, 56, 32, 70, 99, 90, 0, 0]
+[rim.op2]
+ratio = 2.41
+level = 88
+eg = [99, 70, 44, 70, 99, 50, 0, 0]
+[rim.op3]
+ratio = 3.37
+level = 92
+eg = [99, 56, 32, 70, 99, 90, 0, 0]
+
+[cowbell]                           # 카우벨: "깡깡" 하는 쇠 방울
+algo = 5
+transpose = 17
+[cowbell.op1]
+ratio = 1.0
+level = 99
+eg = [99, 50, 34, 70, 99, 88, 0, 0]
+[cowbell.op2]
+ratio = 2.0
+level = 80
+eg = [99, 56, 36, 70, 99, 76, 0, 0]
+[cowbell.op3]
+ratio = 1.48
+level = 96
+eg = [99, 50, 34, 70, 99, 88, 0, 0]
+[cowbell.op4]
+ratio = 2.96
+level = 80
+eg = [99, 56, 36, 70, 99, 76, 0, 0]
+
+[clap]                              # 손뼉: 가운데 높이의 "짝" 하는 잡음
+algo = 1
+fb = 7
+[clap.op3]
+ratio = 8.0
+level = 99
+eg = [99, 52, 34, 70, 99, 88, 0, 0]
+[clap.op4]
+ratio = 5.7
+level = 88
+eg = [99, 99, 99, 70, 99, 99, 99, 0]
+[clap.op5]
+ratio = 3.3
+level = 88
+eg = [99, 99, 99, 70, 99, 99, 99, 0]
+[clap.op6]
+ratio = 1.13
+level = 88
+eg = [99, 99, 99, 70, 99, 99, 99, 0]

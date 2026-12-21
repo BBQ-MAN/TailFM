@@ -1,0 +1,180 @@
+# 플럭: 줄을 짧게 뜯는 소리. 빠른 어택과 빠른 감쇠. 값은 이 프로젝트가 직접 정했다.
+
+[nylon]                             # 나일론 줄 기타: 부드럽고 따뜻하게 "팅"
+algo = 5
+[nylon.op1]
+ratio = 1.0
+level = 99
+vsens = 2
+eg = [99, 44, 30, 60, 99, 88, 0, 0]
+[nylon.op2]
+ratio = 1.0
+level = 92
+vsens = 4
+eg = [99, 70, 40, 60, 99, 60, 0, 0]
+[nylon.op3]
+ratio = 3.0
+level = 76
+eg = [99, 44, 30, 60, 99, 88, 0, 0]
+[nylon.op4]
+ratio = 1.0
+level = 76
+eg = [99, 66, 40, 60, 99, 56, 0, 0]
+
+[steel]                             # 쇠줄 기타: 밝고 쨍하게 울린다
+algo = 5
+fb = 3
+[steel.op1]
+ratio = 1.0
+level = 99
+eg = [99, 44, 32, 60, 99, 84, 0, 0]
+[steel.op2]
+ratio = 3.0
+level = 86
+vsens = 3
+eg = [99, 52, 36, 60, 99, 70, 0, 0]
+[steel.op3]
+ratio = 2.0
+detune = 0
+level = 88
+eg = [99, 44, 32, 60, 99, 84, 0, 0]
+[steel.op4]
+ratio = 1.0
+level = 90
+vsens = 3
+eg = [99, 56, 36, 60, 99, 66, 0, 0]
+[steel.op5]
+ratio = 4.0
+level = 74
+eg = [99, 56, 40, 60, 99, 60, 0, 0]
+[steel.op6]
+ratio = 1.0
+level = 76
+eg = [99, 60, 40, 60, 99, 50, 0, 0]
+
+[harp]                              # 하프: 맑고 둥글게 퍼지는 뜯는 소리
+algo = 5
+[harp.op1]
+ratio = 1.0
+level = 99
+eg = [99, 40, 30, 50, 99, 84, 0, 0]
+[harp.op2]
+ratio = 1.0
+level = 76
+eg = [99, 50, 34, 50, 99, 66, 0, 0]
+[harp.op3]
+ratio = 2.0
+level = 78
+eg = [99, 46, 32, 50, 99, 78, 0, 0]
+[harp.op5]
+ratio = 0.5
+level = 74
+eg = [99, 40, 30, 50, 99, 80, 0, 0]
+
+[synth]                             # 신스 플럭: 톱니파가 "뿅" 하고 빨리 닫힌다
+algo = 1
+fb = 6
+[synth.op1]
+ratio = 1.0
+level = 99
+eg = [99, 48, 30, 65, 99, 86, 0, 0]
+[synth.op2]
+ratio = 1.0
+level = 99
+eg = [99, 66, 40, 65, 99, 66, 0, 0]
+[synth.op3]
+ratio = 1.0
+detune = 5
+level = 84
+eg = [99, 48, 30, 65, 99, 86, 0, 0]
+[synth.op4]
+ratio = 1.0
+level = 96
+eg = [99, 66, 40, 65, 99, 66, 0, 0]
+detune = 5
+[synth.op5]
+ratio = 1.0
+level = 90
+eg = [99, 66, 40, 65, 99, 66, 0, 0]
+[synth.op6]
+ratio = 1.0
+level = 88
+eg = [99, 66, 40, 65, 99, 66, 0, 0]
+
+[twang]                             # 튕기는 줄: 밴조처럼 가늘고 탁 튀는 소리
+algo = 3
+fb = 5
+[twang.op1]
+ratio = 1.0
+level = 99
+eg = [99, 50, 32, 65, 99, 86, 0, 0]
+[twang.op2]
+ratio = 2.0
+level = 92
+eg = [99, 60, 40, 65, 99, 66, 0, 0]
+[twang.op3]
+ratio = 3.0
+level = 86
+eg = [99, 64, 40, 65, 99, 56, 0, 0]
+[twang.op4]
+ratio = 1.0
+level = 86
+eg = [99, 50, 32, 65, 99, 86, 0, 0]
+[twang.op5]
+ratio = 5.0
+level = 80
+eg = [99, 64, 40, 65, 99, 56, 0, 0]
+[twang.op6]
+ratio = 1.0
+level = 84
+eg = [99, 64, 40, 65, 99, 56, 0, 0]
+
+[pizz]                              # 피치카토: 현을 손가락으로 "똑" 뜯는 짧은 소리
+algo = 5
+[pizz.op1]
+ratio = 1.0
+level = 99
+eg = [99, 52, 32, 60, 99, 88, 0, 0]
+[pizz.op2]
+ratio = 1.0
+level = 80
+eg = [99, 66, 44, 60, 99, 56, 0, 0]
+[pizz.op3]
+ratio = 1.0
+detune = -3
+level = 86
+eg = [99, 52, 32, 60, 99, 88, 0, 0]
+[pizz.op4]
+ratio = 2.0
+level = 74
+eg = [99, 70, 44, 60, 99, 50, 0, 0]
+
+[funk]                              # 펑키 건반: 짧게 톡톡 튀는 건반 줄
+algo = 3
+fb = 4
+[funk.op1]
+ratio = 1.0
+level = 99
+eg = [99, 46, 32, 75, 99, 86, 0, 0]
+[funk.op2]
+ratio = 1.0
+level = 94
+vsens = 4
+eg = [99, 56, 40, 75, 99, 72, 0, 0]
+[funk.op3]
+ratio = 3.0
+level = 86
+vsens = 4
+eg = [99, 60, 40, 75, 99, 64, 0, 0]
+[funk.op4]
+ratio = 2.0
+level = 92
+eg = [99, 46, 32, 75, 99, 86, 0, 0]
+[funk.op5]
+ratio = 5.0
+level = 84
+eg = [99, 60, 40, 75, 99, 60, 0, 0]
+[funk.op6]
+ratio = 1.0
+level = 80
+eg = [99, 60, 40, 75, 99, 60, 0, 0]

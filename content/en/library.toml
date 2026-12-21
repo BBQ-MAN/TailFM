@@ -1,0 +1,309 @@
+# Sound library names (n) and descriptions (d). Key = sound id (<category>_<table name> in content/library/<category>.toml).
+
+[piano_grand]
+n = "Grand Piano"
+d = "Full, rich concert piano"
+
+[piano_upright]
+n = "Upright Piano"
+d = "Warm, shorter home piano"
+
+[piano_bright]
+n = "Bright Piano"
+d = "Clear highs that cut through"
+
+[piano_felt]
+n = "Soft Piano"
+d = "Round, quiet felt-hammer tone"
+
+[piano_honky]
+n = "Honky-Tonk Piano"
+d = "Detuned strings that wobble"
+
+[piano_harpsi]
+n = "Harpsichord"
+d = "Old plucked keyboard, bright"
+
+[piano_toy]
+n = "Toy Piano"
+d = "Tiny metal bars, high and cute"
+
+[epiano_tine]
+n = "Electric Piano"
+d = "Round body with a clear ding"
+
+[epiano_mellow]
+n = "Mellow E.Piano"
+d = "Gentle and round, little bite"
+
+[epiano_bellish]
+n = "Bell E.Piano"
+d = "Highs sparkle like a bell"
+
+[epiano_reed]
+n = "Reed E.Piano"
+d = "Warm and gritty reed tone"
+
+[epiano_glass]
+n = "Glass E.Piano"
+d = "Clear, cool metallic tone"
+
+[epiano_punch]
+n = "Punchy E.Piano"
+d = "Hit hard and it barks"
+
+[epiano_chorus]
+n = "Chorus E.Piano"
+d = "Wide, swirling detuned layers"
+
+[bell_church]
+n = "Big Bell"
+d = "Deep bell that hums for long"
+
+[bell_tube]
+n = "Tube Chime"
+d = "Clear chime of a metal tube"
+
+[bell_glock]
+n = "Glockenspiel"
+d = "High, sparkly little metal bars"
+
+[bell_vibes]
+n = "Vibraphone"
+d = "Soft metal bars, gently ringing"
+
+[bell_marimba]
+n = "Marimba"
+d = "Round knock on a wooden bar"
+
+[bell_thumb]
+n = "Thumb Piano"
+d = "Small, clear metal tongues"
+
+[bell_crystal]
+n = "Crystal Bell"
+d = "Cold sparkle up high, long ring"
+
+[organ_full]
+n = "Full Organ"
+d = "All drawbars out, big and wide"
+
+[organ_perc]
+n = "Percussive Organ"
+d = "A short high click on each key"
+
+[organ_jazz]
+n = "Jazz Organ"
+d = "Soft tone built on low drawbars"
+
+[organ_rock]
+n = "Rock Organ"
+d = "Gritty, crunchy feedback tone"
+
+[organ_pipe]
+n = "Pipe Organ"
+d = "Grand, like a big church"
+
+[organ_rotary]
+n = "Rotary Organ"
+d = "Swirls like a spinning speaker"
+
+[organ_reed]
+n = "Reed Organ"
+d = "Nasal reeds with a slight wobble"
+
+[bass_finger]
+n = "Finger Bass"
+d = "Round, solid fingered bass"
+
+[bass_slap]
+n = "Slap Bass"
+d = "Bright snap from slapped strings"
+
+[bass_saw]
+n = "Saw Bass"
+d = "Thick, rough synth bass"
+
+[bass_sub]
+n = "Sub Bass"
+d = "Near-sine, felt more than heard"
+
+[bass_square]
+n = "Square Bass"
+d = "Hollow, bouncy odd harmonics"
+
+[bass_wood]
+n = "Upright Bass"
+d = "Soft thump of a wooden body"
+
+[bass_pluck]
+n = "Short Synth Bass"
+d = "Closes fast for a tight thud"
+
+[brass_section]
+n = "Brass Section"
+d = "Many horns, thick and bright"
+
+[brass_trumpet]
+n = "Trumpet"
+d = "Clear, bright solo horn"
+
+[brass_horn]
+n = "French Horn"
+d = "Round and soft, swells slowly"
+
+[brass_low]
+n = "Low Brass"
+d = "Octave down, thick and heavy"
+
+[brass_stab]
+n = "Brass Stab"
+d = "A hard blast that settles down"
+
+[brass_synth]
+n = "Synth Brass"
+d = "Thick tone that opens up slowly"
+
+[brass_mute]
+n = "Muted Trumpet"
+d = "Narrow, nasal and thin"
+
+[strings_ensemble]
+n = "String Ensemble"
+d = "Many bowed strings together"
+
+[strings_warm]
+n = "Warm Pad"
+d = "Soft background, slowly swells"
+
+[strings_choir]
+n = "Choir"
+d = "A round \"aah\" like human voices"
+
+[strings_glass]
+n = "Glass Pad"
+d = "Clear shimmer spreading up high"
+
+[strings_solo]
+n = "Solo Strings"
+d = "A single singing bowed string"
+
+[strings_dark]
+n = "Dark Pad"
+d = "Low layer an octave down"
+
+[strings_sweep]
+n = "Opening Pad"
+d = "Gets brighter while you hold it"
+
+[lead_saw]
+n = "Saw Lead"
+d = "Bright, edgy solo sound"
+
+[lead_square]
+n = "Square Lead"
+d = "Hollow, clear solo sound"
+
+[lead_sync]
+n = "Sharp Lead"
+d = "Piercing high harmonics"
+
+[lead_flute]
+n = "Flute"
+d = "Soft, pure tone an octave up"
+
+[lead_buzz]
+n = "Buzz Lead"
+d = "Rough and buzzing like a bee"
+
+[lead_chime]
+n = "Chime Lead"
+d = "Sparkly solo with a metal edge"
+
+[lead_ocarina]
+n = "Ocarina"
+d = "Round, thin clay flute, octave up"
+
+[pluck_nylon]
+n = "Nylon Guitar"
+d = "Soft, warm plucked string"
+
+[pluck_steel]
+n = "Steel-String Guitar"
+d = "Bright, ringing steel strings"
+
+[pluck_harp]
+n = "Harp"
+d = "Clear, round plucked strings"
+
+[pluck_synth]
+n = "Synth Pluck"
+d = "Quick synth blip, closes fast"
+
+[pluck_twang]
+n = "Banjo"
+d = "Thin, snappy twang"
+
+[pluck_pizz]
+n = "Pizzicato"
+d = "Strings plucked with a finger"
+
+[pluck_funk]
+n = "Funky Keys"
+d = "Short, bouncy, funky strings"
+
+[fx_wind]
+n = "Wind"
+d = "Slowly rising rush of noise"
+
+[fx_metal]
+n = "Metal Hit"
+d = "Cold clang of struck sheet metal"
+
+[fx_robot]
+n = "Robot"
+d = "Humming machine voice"
+
+[fx_space]
+n = "Outer Space"
+d = "Strange, slowly swelling sound"
+
+[fx_drop]
+n = "Water Drop"
+d = "A short, round drip"
+
+[fx_static]
+n = "Static"
+d = "Rough noise like a broken radio"
+
+[fx_ghost]
+n = "Ghost"
+d = "Thin, wavering whistle up high"
+
+[drum_kick]
+n = "Kick"
+d = "Low boom of a bass drum"
+
+[drum_tom]
+n = "Tom"
+d = "Hollow drum thud"
+
+[drum_snare]
+n = "Snare"
+d = "Drum body plus a crisp noise"
+
+[drum_hat]
+n = "Hi-Hat"
+d = "High, short metallic tick"
+
+[drum_rim]
+n = "Rimshot"
+d = "Hard crack on the drum rim"
+
+[drum_cowbell]
+n = "Cowbell"
+d = "Clanky metal bell"
+
+[drum_clap]
+n = "Clap"
+d = "Mid-range hand clap noise"

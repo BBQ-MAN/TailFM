@@ -3,8 +3,8 @@ name = "TAILFM"
 id_prefix = "FM-1_64"          # 패키지 이름표: 개발 빌드 FM-1_6400, 릴리스 FM-1_64XXYYZZ
 usb_manufacturer = "TailFM"
 usb_product = "TailFM FM-1"
-o2 = ["engine/fm_engine.c"]    # 소리 계산은 따로 -O2 로 컴파일
-include = ["engine", "text", "lesson", "gen"]
+o2 = ["engine/fm_engine.c", "engine/drum.c", "groove/groove.c"]    # 소리 계산은 따로 -O2 로 컴파일
+include = ["engine", "groove", "play", "text", "lesson", "gen"]
 words = "words.tsv"
 # 블루투스 MIDI 만 켠다(D7). 자체 스택이라 JieLi 라이브러리·SDK 가 필요 없다.
 # 와이파이와 블루투스 오디오(A2DP)는 켜지 않는다.

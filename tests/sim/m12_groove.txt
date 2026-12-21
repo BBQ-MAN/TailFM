@@ -1,0 +1,503 @@
+# M3(3회차): 그루브박스 — 박자(±2 ms)·스윙·뮤트/솔로·예제 14개·저장 후 재시작·MIDI 클록 보내기/받기(m12_groove.post 가 WAV 를 잰다)
+listen
+wait 600
+turn SELECT 1
+tap SEL
+wait 100
+turn SELECT 2
+tap SEL
+wait 200
+expect screen 13
+expect g_pat 0
+expect g_bpm 118
+expect g_len 16
+expect gs0.0 1
+expect gs0.1 0
+screen_has Groovebox
+screen_has Pop
+shot m12_main.png
+tap EDIT
+wait 50
+expect g_page 3
+shot m12_examples.png
+tap HOME
+wait 50
+expect g_page 0
+tap GLO
+wait 50
+expect g_page 1
+shot m12_set_a.png
+tap GLO
+wait 50
+expect g_page 2
+shot m12_set_b.png
+tap GLO
+wait 50
+expect g_page 0
+# --- A. 박자: 16칸 모두 하이햇, 120 BPM ---
+turn ALGO 15
+wait 50
+expect g_pat 15
+turn SELECT -1
+expect g_track 0
+turn K1 2
+expect g_lane 2
+key 0 down 100
+wait 20
+key 0 up
+wait 20
+key 1 down 100
+wait 20
+key 1 up
+wait 20
+key 2 down 100
+wait 20
+key 2 up
+wait 20
+key 3 down 100
+wait 20
+key 3 up
+wait 20
+key 4 down 100
+wait 20
+key 4 up
+wait 20
+key 5 down 100
+wait 20
+key 5 up
+wait 20
+key 6 down 100
+wait 20
+key 6 up
+wait 20
+key 7 down 100
+wait 20
+key 7 up
+wait 20
+key 8 down 100
+wait 20
+key 8 up
+wait 20
+key 9 down 100
+wait 20
+key 9 up
+wait 20
+key 10 down 100
+wait 20
+key 10 up
+wait 20
+key 11 down 100
+wait 20
+key 11 up
+wait 20
+key 12 down 100
+wait 20
+key 12 up
+wait 20
+key 13 down 100
+wait 20
+key 13 up
+wait 20
+key 14 down 100
+wait 20
+key 14 up
+wait 20
+key 15 down 100
+wait 20
+key 15 up
+wait 20
+expect gs0.0 1
+expect gs0.15 1
+expect g_bpm 120
+wait 100
+wav g_timing.wav
+tap PLAY
+wait 3300
+tap PLAY
+wavstop
+wait 50
+expect g_run 0
+wait 500
+# --- B. 스윙 66%(꼬리가 짧은 드럼 세트로: 하이햇 꼬리가 다음 소리 전에 끝나야 시작점이 보인다) ---
+turn PRESET 2
+tap GLO
+turn K2 16
+wait 50
+expect g_swing 66
+tap HOME
+wait 50
+wav g_swing.wav
+tap PLAY
+wait 3300
+tap PLAY
+wavstop
+wait 600
+# --- C. 뮤트·솔로: 패턴 15(번호 14): 하이햇 8칸 + 베이스 C2 4칸 ---
+turn ALGO -1
+wait 50
+expect g_pat 14
+key 0 down 100
+wait 20
+key 0 up
+wait 20
+key 2 down 100
+wait 20
+key 2 up
+wait 20
+key 4 down 100
+wait 20
+key 4 up
+wait 20
+key 6 down 100
+wait 20
+key 6 up
+wait 20
+key 8 down 100
+wait 20
+key 8 up
+wait 20
+key 10 down 100
+wait 20
+key 10 up
+wait 20
+key 12 down 100
+wait 20
+key 12 up
+wait 20
+key 14 down 100
+wait 20
+key 14 up
+wait 20
+turn SELECT 1
+expect g_track 1
+key 0 down 100
+wait 20
+key 0 up
+wait 20
+key 4 down 100
+wait 20
+key 4 up
+wait 20
+key 8 down 100
+wait 20
+key 8 up
+wait 20
+key 12 down 100
+wait 20
+key 12 up
+wait 20
+expect gs1.0 1
+expect gn1.0 36
+shot m12_edit.png
+wait 100
+wav g_all.wav
+tap PLAY
+wait 3300
+expect g_run 1
+tap PLAY
+wavstop
+wait 600
+tap ENV
+wait 50
+expect g_mute 2
+wav g_mute_bass.wav
+tap PLAY
+wait 3300
+tap PLAY
+wavstop
+wait 600
+tap ENV
+expect g_mute 0
+turn SELECT -1
+tap LFO
+wait 50
+expect g_solo 1
+wav g_solo_drum.wav
+tap PLAY
+wait 3300
+tap PLAY
+wavstop
+wait 600
+tap LFO
+expect g_solo 0
+# --- D. 예제 14개: 불러와서 3.8초씩 재생해 소리가 난다 ---
+tap EDIT
+wait 40
+turn SELECT -20
+turn SELECT 0
+wait 30
+tap SEL
+wait 100
+expect g_page 0
+expect g_bpm 118
+wav ex01.wav
+tap PLAY
+wait 1500
+shot m12_ex01.png
+wait 2300
+tap PLAY
+wavstop
+wait 700
+tap EDIT
+wait 40
+turn SELECT -20
+turn SELECT 1
+wait 30
+tap SEL
+wait 100
+expect g_page 0
+expect g_bpm 128
+wav ex02.wav
+tap PLAY
+wait 3800
+tap PLAY
+wavstop
+wait 700
+tap EDIT
+wait 40
+turn SELECT -20
+turn SELECT 2
+wait 30
+tap SEL
+wait 100
+expect g_page 0
+expect g_bpm 124
+wav ex03.wav
+tap PLAY
+wait 3800
+tap PLAY
+wavstop
+wait 700
+tap EDIT
+wait 40
+turn SELECT -20
+turn SELECT 3
+wait 30
+tap SEL
+wait 100
+expect g_page 0
+expect g_bpm 132
+wav ex04.wav
+tap PLAY
+wait 3800
+tap PLAY
+wavstop
+wait 700
+tap EDIT
+wait 40
+turn SELECT -20
+turn SELECT 4
+wait 30
+tap SEL
+wait 100
+expect g_page 0
+expect g_bpm 90
+wav ex05.wav
+tap PLAY
+wait 3800
+tap PLAY
+wavstop
+wait 700
+tap EDIT
+wait 40
+turn SELECT -20
+turn SELECT 5
+wait 30
+tap SEL
+wait 100
+expect g_page 0
+expect g_bpm 140
+wav ex06.wav
+tap PLAY
+wait 3800
+tap PLAY
+wavstop
+wait 700
+tap EDIT
+wait 40
+turn SELECT -20
+turn SELECT 6
+wait 30
+tap SEL
+wait 100
+expect g_page 0
+expect g_bpm 80
+wav ex07.wav
+tap PLAY
+wait 3800
+tap PLAY
+wavstop
+wait 700
+tap EDIT
+wait 40
+turn SELECT -20
+turn SELECT 7
+wait 30
+tap SEL
+wait 100
+expect g_page 0
+expect g_bpm 116
+wav ex08.wav
+tap PLAY
+wait 3800
+tap PLAY
+wavstop
+wait 700
+tap EDIT
+wait 40
+turn SELECT -20
+turn SELECT 8
+wait 30
+tap SEL
+wait 100
+expect g_page 0
+expect g_bpm 100
+wav ex09.wav
+tap PLAY
+wait 3800
+tap PLAY
+wavstop
+wait 700
+tap EDIT
+wait 40
+turn SELECT -20
+turn SELECT 9
+wait 30
+tap SEL
+wait 100
+expect g_page 0
+expect g_bpm 76
+wav ex10.wav
+tap PLAY
+wait 3800
+tap PLAY
+wavstop
+wait 700
+tap EDIT
+wait 40
+turn SELECT -20
+turn SELECT 10
+wait 30
+tap SEL
+wait 100
+expect g_page 0
+expect g_bpm 110
+wav ex11.wav
+tap PLAY
+wait 3800
+tap PLAY
+wavstop
+wait 700
+tap EDIT
+wait 40
+turn SELECT -20
+turn SELECT 11
+wait 30
+tap SEL
+wait 100
+expect g_page 0
+expect g_bpm 172
+wav ex12.wav
+tap PLAY
+wait 1500
+shot m12_ex12.png
+wait 2300
+tap PLAY
+wavstop
+wait 700
+tap EDIT
+wait 40
+turn SELECT -20
+turn SELECT 12
+wait 30
+tap SEL
+wait 100
+expect g_page 0
+expect g_bpm 96
+wav ex13.wav
+tap PLAY
+wait 3800
+tap PLAY
+wavstop
+wait 700
+tap EDIT
+wait 40
+turn SELECT -20
+turn SELECT 13
+wait 30
+tap SEL
+wait 100
+expect g_page 0
+expect g_bpm 72
+wav ex14.wav
+tap PLAY
+wait 3800
+tap PLAY
+wavstop
+wait 700
+# --- E. 저장 → 재시작 → 같은 패턴 ---
+turn SELECT 0
+key 3 down 100
+wait 20
+key 3 up
+wait 50
+tap SAVE
+wait 300
+shot m12_saved.png
+mark_hash
+reboot
+wait 800
+expect g_hash_mark 1
+expect g_pat 14
+expect g_len 32
+expect g_bpm 72
+# --- F. MIDI 클록 보내기: 120 BPM 으로 2 초 = 4박 x 24 ---
+turn SELECT 2
+tap SEL
+wait 200
+expect screen 13
+turn K4 48
+expect g_bpm 120
+tap GLO
+turn K4 1
+wait 50
+expect g_clock 1
+screen_has Int + send
+shot m12_clock.png
+tap HOME
+wait 50
+out
+tap PLAY
+wait 2000
+tap PLAY
+wait 200
+expect_out USB FA
+expect_out USB FC
+# (버튼 지연까지 약 2.08초 = 96틱 + 시작 틱 몇 개: 시뮬레이터는 결정적이라 같은 값이 나온다. 간격 균일성은 단위 시험 groove_test 가 잰다)
+expect clocks_out 100
+# --- G. MIDI 클록 받기: 바깥 시계(21 ms 간격 ≒ 119 BPM)로 16분 하이햇이 따라간다 ---
+turn ALGO 1
+wait 50
+expect g_pat 15
+tap GLO
+turn K2 -16
+wait 50
+expect g_swing 50
+turn K4 1
+wait 50
+expect g_clock 2
+tap HOME
+wait 50
+tap PLAY
+wait 100
+expect g_run 0
+midi USB FA
+wait 30
+expect g_ext 1
+wav g_ext.wav
+clock 100 21
+wavstop
+midi USB FC
+wait 100
+expect g_run 0
+expect g_ext 0

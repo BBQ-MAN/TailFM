@@ -1,0 +1,156 @@
+# 종·말렛: 정수가 아닌 비율이 만드는 쇳소리·나무 소리. 값은 이 프로젝트가 직접 정했다.
+
+[church]                            # 큰 종: 낮게 웅웅 울리며 오래 남는다
+algo = 5
+[church.op1]
+ratio = 1.0
+level = 99
+eg = [99, 30, 22, 40, 99, 80, 0, 0]
+[church.op2]
+ratio = 3.5
+level = 80
+eg = [99, 36, 26, 40, 99, 70, 0, 0]
+[church.op3]
+ratio = 0.5
+level = 92
+eg = [99, 26, 20, 40, 99, 85, 0, 0]
+[church.op4]
+ratio = 1.41
+level = 76
+eg = [99, 30, 24, 40, 99, 70, 0, 0]
+[church.op5]
+ratio = 2.0
+detune = 3
+level = 84
+eg = [99, 40, 28, 40, 99, 70, 0, 0]
+[church.op6]
+ratio = 5.19
+level = 70
+eg = [99, 50, 34, 40, 99, 50, 0, 0]
+
+[tube]                              # 관 종: 긴 쇠관을 치는 맑은 차임
+algo = 5
+[tube.op1]
+ratio = 1.0
+level = 99
+eg = [99, 34, 24, 45, 99, 80, 0, 0]
+[tube.op2]
+ratio = 3.5
+level = 82
+eg = [99, 34, 26, 45, 99, 74, 0, 0]
+[tube.op3]
+ratio = 2.0
+level = 90
+eg = [99, 36, 26, 45, 99, 78, 0, 0]
+[tube.op4]
+ratio = 5.5
+level = 74
+eg = [99, 48, 32, 45, 99, 50, 0, 0]
+
+[glock]                             # 철금: 작은 쇠막대, 높고 반짝인다
+algo = 5
+transpose = 12
+[glock.op1]
+ratio = 1.0
+level = 99
+eg = [99, 40, 28, 50, 99, 76, 0, 0]
+[glock.op2]
+ratio = 3.5
+level = 78
+eg = [99, 50, 32, 50, 99, 60, 0, 0]
+[glock.op3]
+ratio = 2.76
+level = 99
+eg = [99, 46, 30, 50, 99, 70, 0, 0]
+[glock.op4]
+ratio = 1.0
+level = 50
+eg = [99, 60, 40, 50, 99, 40, 0, 0]
+
+[vibes]                             # 비브라폰 느낌: 부드러운 쇠막대, 은은하게 울린다
+algo = 5
+[vibes.op1]
+ratio = 1.0
+level = 99
+eg = [99, 34, 26, 45, 99, 82, 0, 0]
+[vibes.op2]
+ratio = 1.0
+level = 60
+eg = [99, 50, 30, 45, 99, 60, 0, 0]
+[vibes.op3]
+ratio = 6.5
+level = 80
+eg = [99, 50, 30, 45, 99, 70, 0, 0]
+[vibes.op4]
+ratio = 1.0
+level = 54
+eg = [99, 60, 40, 45, 99, 40, 0, 0]
+[vibes.op5]
+ratio = 3.5
+level = 99
+eg = [99, 34, 26, 45, 99, 82, 0, 0]
+
+[marimba]                           # 마림바 느낌: 나무 막대를 "똑" 치는 짧고 둥근 소리
+algo = 5
+[marimba.op1]
+ratio = 1.0
+level = 99
+eg = [99, 46, 30, 55, 99, 86, 0, 0]
+[marimba.op2]
+ratio = 3.5
+level = 80
+eg = [99, 50, 36, 55, 99, 60, 0, 0]
+[marimba.op3]
+ratio = 2.5
+level = 92
+eg = [99, 50, 32, 55, 99, 80, 0, 0]
+[marimba.op5]
+ratio = 1.0
+level = 76
+eg = [99, 60, 40, 55, 99, 50, 0, 0]
+
+[thumb]                             # 엄지 피아노: 쇠 혀를 튕기는 작고 맑은 소리
+algo = 5
+[thumb.op1]
+ratio = 1.0
+level = 99
+eg = [99, 46, 32, 55, 99, 74, 0, 0]
+[thumb.op2]
+ratio = 5.5
+level = 74
+eg = [99, 66, 40, 55, 99, 40, 0, 0]
+[thumb.op3]
+ratio = 3.5
+level = 99
+eg = [99, 46, 32, 55, 99, 74, 0, 0]
+[thumb.op4]
+ratio = 1.0
+level = 40
+eg = [99, 60, 40, 55, 99, 40, 0, 0]
+
+[crystal]                           # 유리 종: 높은 쪽에서 차갑게 반짝이며 오래 남는다
+algo = 7
+[crystal.op1]
+ratio = 1.0
+level = 99
+eg = [99, 30, 20, 40, 99, 80, 0, 0]
+[crystal.op2]
+ratio = 7.13
+level = 70
+eg = [99, 34, 24, 40, 99, 70, 0, 0]
+[crystal.op3]
+ratio = 2.5
+level = 96
+eg = [99, 32, 22, 40, 99, 76, 0, 0]
+[crystal.op4]
+ratio = 4.57
+level = 74
+eg = [99, 36, 24, 40, 99, 66, 0, 0]
+[crystal.op5]
+ratio = 3.11
+level = 70
+eg = [99, 40, 26, 40, 99, 60, 0, 0]
+[crystal.op6]
+ratio = 1.0
+level = 60
+eg = [99, 40, 26, 40, 99, 60, 0, 0]

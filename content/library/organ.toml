@@ -1,0 +1,180 @@
+# 오르간: 여러 높이의 사인파(배음 막대)를 더한다. 누르는 동안 그대로 유지된다. 값은 이 프로젝트가 직접 정했다.
+
+[full]                              # 모든 막대를 연 꽉 찬 오르간: 낮은 소리부터 높은 소리까지
+algo = 32
+[full.op1]
+ratio = 0.5
+level = 92
+eg = [99, 99, 99, 80, 96, 96, 96, 0]
+[full.op2]
+ratio = 1.0
+level = 99
+eg = [99, 99, 99, 80, 96, 96, 96, 0]
+[full.op3]
+ratio = 1.5
+level = 88
+eg = [99, 99, 99, 80, 96, 96, 96, 0]
+[full.op4]
+ratio = 2.0
+level = 92
+eg = [99, 99, 99, 80, 96, 96, 96, 0]
+[full.op5]
+ratio = 4.0
+level = 88
+eg = [99, 99, 99, 80, 96, 96, 96, 0]
+[full.op6]
+ratio = 8.0
+level = 84
+eg = [99, 99, 99, 80, 96, 96, 96, 0]
+
+[perc]                              # 퍼커션 오르간: 누를 때 높은 "톡"이 짧게 붙는다
+algo = 32
+[perc.op1]
+ratio = 1.0
+level = 99
+eg = [99, 99, 99, 80, 95, 95, 95, 0]
+[perc.op2]
+ratio = 0.5
+level = 90
+eg = [99, 99, 99, 80, 95, 95, 95, 0]
+[perc.op3]
+ratio = 3.0
+level = 96
+eg = [99, 50, 99, 80, 95, 0, 0, 0]
+[perc.op4]
+ratio = 2.0
+level = 80
+eg = [99, 99, 99, 80, 95, 95, 95, 0]
+
+[jazz]                              # 재즈 오르간: 낮은 두 막대와 살짝 어긋난 높은 막대, 부드럽게 흔들린다
+algo = 32
+[jazz.op1]
+ratio = 0.5
+level = 96
+eg = [99, 99, 99, 75, 93, 93, 93, 0]
+[jazz.op2]
+ratio = 1.0
+level = 99
+eg = [99, 99, 99, 75, 93, 93, 93, 0]
+[jazz.op3]
+ratio = 1.5
+level = 94
+eg = [99, 99, 99, 75, 93, 93, 93, 0]
+[jazz.op4]
+ratio = 1.0
+detune = 4
+level = 78
+eg = [99, 99, 99, 75, 93, 93, 93, 0]
+
+[rock]                              # 거친 오르간: 피드백을 걸어 지글지글 찌그러진 소리
+algo = 5
+fb = 3
+[rock.op1]
+ratio = 1.0
+level = 99
+eg = [99, 99, 99, 80, 89, 89, 89, 0]
+[rock.op2]
+ratio = 1.0
+level = 82
+eg = [99, 99, 99, 80, 99, 99, 99, 0]
+[rock.op3]
+ratio = 2.0
+level = 90
+eg = [99, 99, 99, 80, 89, 89, 89, 0]
+[rock.op4]
+ratio = 1.0
+level = 78
+eg = [99, 99, 99, 80, 99, 99, 99, 0]
+[rock.op5]
+ratio = 0.5
+level = 92
+eg = [99, 99, 99, 80, 89, 89, 89, 0]
+[rock.op6]
+ratio = 0.5
+level = 99
+eg = [99, 99, 99, 80, 99, 99, 99, 0]
+
+[pipe]                              # 파이프 오르간: 넓은 성당처럼 웅장하고 천천히 퍼진다
+algo = 32
+[pipe.op1]
+ratio = 0.5
+level = 99
+eg = [90, 99, 99, 55, 94, 94, 94, 0]
+[pipe.op2]
+ratio = 1.0
+level = 96
+eg = [90, 99, 99, 55, 94, 94, 94, 0]
+[pipe.op3]
+ratio = 2.0
+level = 90
+eg = [90, 99, 99, 55, 94, 94, 94, 0]
+[pipe.op4]
+ratio = 3.0
+level = 82
+eg = [90, 99, 99, 55, 94, 94, 94, 0]
+[pipe.op5]
+ratio = 4.0
+level = 84
+eg = [90, 99, 99, 55, 94, 94, 94, 0]
+[pipe.op6]
+ratio = 0.5
+detune = 3
+level = 76
+eg = [90, 99, 99, 55, 94, 94, 94, 0]
+
+[rotary]                            # 회전 스피커 느낌: 같은 막대를 조금씩 어긋나게 겹쳐 빙글빙글 출렁인다
+algo = 32
+[rotary.op1]
+ratio = 1.0
+detune = -3
+level = 99
+eg = [99, 99, 99, 80, 93, 93, 93, 0]
+[rotary.op2]
+ratio = 1.0
+detune = 4
+level = 76
+eg = [99, 99, 99, 80, 93, 93, 93, 0]
+[rotary.op3]
+ratio = 2.0
+detune = -5
+level = 92
+eg = [99, 99, 99, 80, 93, 93, 93, 0]
+[rotary.op4]
+ratio = 2.0
+detune = 5
+level = 72
+eg = [99, 99, 99, 80, 93, 93, 93, 0]
+[rotary.op5]
+ratio = 3.0
+detune = 7
+level = 86
+eg = [99, 99, 99, 80, 93, 93, 93, 0]
+
+[reed]                              # 리드 오르간(손풍금): 얇은 떨판처럼 콧소리가 나며 살짝 떨린다
+algo = 5
+fb = 3
+[reed.op1]
+ratio = 1.0
+level = 99
+eg = [90, 99, 99, 75, 91, 91, 91, 0]
+[reed.op2]
+ratio = 2.0
+level = 84
+eg = [90, 99, 99, 75, 99, 99, 99, 0]
+[reed.op3]
+ratio = 1.0
+detune = 5
+level = 96
+eg = [90, 99, 99, 75, 91, 91, 91, 0]
+[reed.op4]
+ratio = 2.0
+level = 82
+eg = [90, 99, 99, 75, 99, 99, 99, 0]
+[reed.op5]
+ratio = 2.0
+level = 80
+eg = [90, 99, 99, 75, 91, 91, 91, 0]
+[reed.op6]
+ratio = 3.0
+level = 76
+eg = [90, 99, 99, 75, 99, 99, 99, 0]

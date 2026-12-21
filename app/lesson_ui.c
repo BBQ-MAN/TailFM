@@ -434,7 +434,7 @@ static void vis_draw_panel(int f, uint32_t hl)
 }
 
 /* ---- 값 글자 ---- */
-static const uint8_t KIND_NAME[K_N] = {S_N_ALGO, S_N_FB, S_N_TRANS, S_N_RATIO, S_N_LEVEL, S_N_DETUNE, S_N_VSENS,
+static const uint16_t KIND_NAME[K_N] = {S_N_ALGO, S_N_FB, S_N_TRANS, S_N_RATIO, S_N_LEVEL, S_N_DETUNE, S_N_VSENS,
                                        S_N_R1, S_N_R2, S_N_R3, S_N_R4, S_N_L1, S_N_L2, S_N_L3, S_N_L4};
 
 static void value_fmt(int pid, int v, char *b)

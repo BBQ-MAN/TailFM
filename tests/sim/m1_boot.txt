@@ -36,7 +36,7 @@ expect lang 1
 expect screen 1
 screen_has Learn
 # 메뉴 -> 설정 -> 언어 바꾸기 -> 日本語
-turn SELECT 3
+turn SELECT 4
 wait 50
 tap SEL
 wait 50

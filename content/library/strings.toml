@@ -1,0 +1,195 @@
+# 현·패드: 천천히 커지는 어택과 여러 소리를 살짝 어긋나게 겹친 두터움. 값은 이 프로젝트가 직접 정했다.
+
+[ensemble]                          # 현악 합주: 활로 긋는 여러 줄이 함께 울린다
+algo = 1
+fb = 5
+[ensemble.op1]
+ratio = 1.0
+level = 99
+eg = [62, 70, 99, 52, 99, 96, 94, 0]
+[ensemble.op2]
+ratio = 1.0
+detune = 0
+level = 86
+eg = [56, 60, 99, 52, 99, 94, 92, 0]
+[ensemble.op3]
+ratio = 1.0
+detune = -4
+level = 86
+eg = [62, 70, 99, 52, 99, 96, 94, 0]
+[ensemble.op4]
+ratio = 1.0
+detune = -4
+level = 82
+eg = [56, 60, 99, 52, 99, 94, 92, 0]
+[ensemble.op5]
+ratio = 1.0
+level = 80
+eg = [56, 60, 99, 52, 99, 94, 92, 0]
+[ensemble.op6]
+ratio = 1.0
+detune = -3
+level = 78
+eg = [56, 60, 99, 52, 99, 94, 92, 0]
+
+[warm]                              # 따뜻한 패드: 거의 사인파 두 겹, 천천히 부드럽게 커진다
+algo = 5
+[warm.op1]
+ratio = 1.0
+level = 99
+eg = [62, 60, 99, 45, 99, 97, 96, 0]
+[warm.op2]
+ratio = 1.0
+level = 70
+eg = [56, 60, 99, 45, 99, 94, 92, 0]
+[warm.op3]
+ratio = 0.5
+level = 88
+eg = [62, 60, 99, 45, 99, 97, 96, 0]
+[warm.op5]
+ratio = 2.0
+detune = 2
+level = 76
+eg = [62, 60, 99, 45, 99, 97, 96, 0]
+
+[choir]                             # 합창 "아~": 사람 목소리처럼 둥근 울림
+algo = 5
+[choir.op1]
+ratio = 1.0
+level = 99
+eg = [60, 60, 99, 50, 99, 97, 96, 0]
+[choir.op2]
+ratio = 1.0
+detune = 0
+level = 72
+eg = [56, 60, 99, 50, 99, 94, 92, 0]
+[choir.op3]
+ratio = 3.0
+level = 90
+eg = [60, 60, 99, 50, 99, 97, 96, 0]
+[choir.op4]
+ratio = 1.0
+detune = 0
+level = 70
+eg = [56, 60, 99, 50, 99, 94, 92, 0]
+[choir.op5]
+ratio = 5.0
+level = 80
+eg = [60, 60, 99, 50, 99, 97, 96, 0]
+[choir.op6]
+ratio = 1.0
+level = 64
+eg = [56, 60, 99, 50, 99, 94, 92, 0]
+
+[glass]                             # 유리 패드: 높은 쪽이 반짝이며 맑게 퍼진다
+algo = 5
+[glass.op1]
+ratio = 1.0
+level = 99
+eg = [62, 60, 99, 48, 99, 97, 96, 0]
+[glass.op2]
+ratio = 4.0
+level = 72
+eg = [50, 60, 99, 48, 99, 94, 92, 0]
+[glass.op3]
+ratio = 2.0
+detune = 3
+level = 90
+eg = [62, 60, 99, 48, 99, 97, 96, 0]
+[glass.op4]
+ratio = 6.0
+level = 70
+eg = [50, 60, 99, 48, 99, 94, 92, 0]
+[glass.op5]
+ratio = 4.0
+detune = -3
+level = 82
+eg = [62, 60, 99, 48, 99, 97, 96, 0]
+
+[solo]                              # 독주 현: 첼로처럼 한 줄이 활로 노래한다
+algo = 3
+fb = 4
+[solo.op1]
+ratio = 1.0
+level = 99
+eg = [70, 70, 99, 58, 93, 91, 90, 0]
+[solo.op2]
+ratio = 1.0
+level = 90
+eg = [64, 60, 99, 58, 99, 94, 92, 0]
+[solo.op3]
+ratio = 2.0
+level = 80
+eg = [64, 60, 99, 58, 99, 92, 90, 0]
+[solo.op4]
+ratio = 1.0
+level = 84
+eg = [70, 70, 99, 58, 93, 91, 90, 0]
+[solo.op5]
+ratio = 3.0
+level = 80
+eg = [64, 60, 99, 58, 99, 92, 90, 0]
+[solo.op6]
+ratio = 1.0
+level = 76
+eg = [64, 60, 99, 58, 99, 92, 90, 0]
+
+[dark]                              # 어두운 패드: 한 옥타브 아래에서 낮게 깔린다
+algo = 5
+fb = 3
+transpose = -12
+[dark.op1]
+ratio = 1.0
+level = 99
+eg = [62, 60, 99, 45, 99, 97, 96, 0]
+[dark.op2]
+ratio = 1.0
+level = 82
+eg = [48, 60, 99, 45, 99, 94, 92, 0]
+[dark.op3]
+ratio = 1.0
+detune = 5
+level = 84
+eg = [62, 60, 99, 45, 99, 97, 96, 0]
+[dark.op4]
+ratio = 2.0
+level = 76
+eg = [48, 60, 99, 45, 99, 94, 92, 0]
+[dark.op5]
+ratio = 2.0
+level = 78
+eg = [62, 60, 99, 45, 99, 97, 96, 0]
+[dark.op6]
+ratio = 1.0
+level = 76
+eg = [48, 60, 99, 45, 99, 94, 92, 0]
+
+[sweep]                             # 열리는 패드: 누르고 있으면 점점 밝아진다
+algo = 1
+fb = 4
+[sweep.op1]
+ratio = 1.0
+level = 99
+eg = [64, 60, 99, 48, 99, 97, 96, 0]
+[sweep.op2]
+ratio = 1.0
+detune = 0
+level = 96
+eg = [48, 99, 99, 48, 99, 99, 99, 0]
+[sweep.op3]
+ratio = 1.0
+detune = -3
+level = 84
+eg = [64, 60, 99, 48, 99, 97, 96, 0]
+[sweep.op4]
+ratio = 2.0
+level = 92
+eg = [46, 99, 99, 48, 99, 99, 99, 0]
+[sweep.op5]
+ratio = 1.0
+level = 76
+eg = [48, 99, 99, 48, 99, 99, 99, 0]
+[sweep.op6]
+ratio = 1.0
+level = 70
+eg = [48, 99, 99, 48, 99, 99, 99, 0]

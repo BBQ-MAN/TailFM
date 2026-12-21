@@ -1,0 +1,191 @@
+# 전자 피아노: 쇠막대(소리굽쇠)를 망치로 치는 건반. 둥근 몸통 + 짧게 "땅" 하는 높은 변조. 값은 이 프로젝트가 직접 정했다.
+
+[tine]                              # 기본: 둥근 몸통과 맑은 "땅"
+algo = 5
+[tine.op1]
+ratio = 1.0
+level = 99
+vsens = 2
+eg = [99, 36, 22, 55, 99, 82, 0, 0]
+[tine.op2]
+ratio = 1.0
+level = 80
+vsens = 5
+eg = [99, 40, 26, 55, 99, 70, 0, 0]
+[tine.op3]
+ratio = 1.0
+detune = 2
+level = 90
+vsens = 2
+eg = [99, 36, 22, 55, 99, 82, 0, 0]
+[tine.op4]
+ratio = 14.0
+level = 78
+vsens = 6
+eg = [99, 62, 50, 55, 99, 30, 0, 0]
+
+[mellow]                            # 부드럽게: 변조를 낮춰 동그란 소리
+algo = 5
+[mellow.op1]
+ratio = 1.0
+level = 99
+vsens = 3
+eg = [99, 30, 20, 50, 99, 85, 0, 0]
+[mellow.op2]
+ratio = 1.0
+level = 64
+vsens = 5
+eg = [99, 34, 24, 50, 99, 75, 0, 0]
+[mellow.op3]
+ratio = 2.0
+level = 70
+eg = [99, 40, 24, 50, 99, 70, 0, 0]
+[mellow.op4]
+ratio = 1.0
+level = 55
+eg = [99, 50, 30, 50, 99, 50, 0, 0]
+
+[bellish]                           # 종소리 섞인 전자 피아노: 높은 쪽이 반짝인다
+algo = 5
+[bellish.op1]
+ratio = 1.0
+level = 99
+eg = [99, 34, 22, 55, 99, 82, 0, 0]
+[bellish.op2]
+ratio = 1.0
+level = 70
+vsens = 4
+eg = [99, 40, 26, 55, 99, 66, 0, 0]
+[bellish.op3]
+ratio = 4.0
+level = 80
+eg = [99, 46, 30, 55, 99, 70, 0, 0]
+[bellish.op4]
+ratio = 1.0
+level = 76
+vsens = 4
+eg = [99, 50, 30, 55, 99, 56, 0, 0]
+[bellish.op5]
+ratio = 1.0
+detune = -3
+level = 88
+eg = [99, 34, 22, 55, 99, 82, 0, 0]
+[bellish.op6]
+ratio = 7.0
+level = 62
+eg = [99, 62, 44, 55, 99, 30, 0, 0]
+
+[reed]                              # 리드 전자 피아노: 떨판을 치는 듯한 거칠고 따뜻한 소리
+algo = 5
+fb = 4
+[reed.op1]
+ratio = 1.0
+level = 99
+vsens = 2
+eg = [99, 44, 26, 60, 99, 80, 0, 0]
+[reed.op2]
+ratio = 1.0
+level = 82
+vsens = 5
+eg = [99, 52, 30, 60, 99, 62, 0, 0]
+[reed.op3]
+ratio = 3.0
+level = 72
+eg = [99, 50, 30, 60, 99, 66, 0, 0]
+[reed.op4]
+ratio = 2.0
+level = 70
+eg = [99, 55, 34, 60, 99, 50, 0, 0]
+[reed.op5]
+ratio = 1.0
+detune = 2
+level = 86
+eg = [99, 44, 26, 60, 99, 80, 0, 0]
+[reed.op6]
+ratio = 1.0
+level = 70
+eg = [99, 52, 30, 60, 99, 60, 0, 0]
+detune = 2
+
+[glass]                             # 유리 전자 피아노: 맑고 높은 금속성
+algo = 5
+[glass.op1]
+ratio = 1.0
+level = 99
+eg = [99, 32, 20, 55, 99, 80, 0, 0]
+[glass.op2]
+ratio = 5.0
+level = 66
+vsens = 4
+eg = [99, 44, 28, 55, 99, 60, 0, 0]
+[glass.op3]
+ratio = 2.0
+level = 84
+eg = [99, 40, 22, 55, 99, 76, 0, 0]
+[glass.op4]
+ratio = 9.0
+level = 62
+eg = [99, 56, 40, 55, 99, 40, 0, 0]
+
+[punch]                             # 펀치: 세게 치면 "깡" 하고 튀어나오는 소리
+algo = 5
+fb = 5
+[punch.op1]
+ratio = 1.0
+level = 99
+eg = [99, 40, 24, 60, 99, 80, 0, 0]
+[punch.op2]
+ratio = 1.0
+level = 86
+vsens = 6
+eg = [99, 66, 30, 60, 99, 50, 0, 0]
+[punch.op3]
+ratio = 1.0
+detune = -2
+level = 92
+eg = [99, 40, 24, 60, 99, 80, 0, 0]
+[punch.op4]
+ratio = 3.0
+level = 82
+vsens = 6
+eg = [99, 72, 40, 60, 99, 30, 0, 0]
+[punch.op5]
+ratio = 2.0
+level = 74
+eg = [99, 44, 26, 60, 99, 76, 0, 0]
+[punch.op6]
+ratio = 1.0
+level = 60
+eg = [99, 60, 34, 60, 99, 50, 0, 0]
+
+[chorus]                            # 코러스: 두 소리를 크게 어긋나게 해 넓게 출렁인다
+algo = 5
+[chorus.op1]
+ratio = 1.0
+detune = -5
+level = 99
+eg = [99, 34, 22, 55, 99, 82, 0, 0]
+[chorus.op2]
+ratio = 1.0
+level = 84
+vsens = 5
+eg = [99, 40, 26, 55, 99, 66, 0, 0]
+detune = -5
+[chorus.op3]
+ratio = 1.0
+detune = 5
+level = 94
+eg = [99, 34, 22, 55, 99, 82, 0, 0]
+[chorus.op4]
+ratio = 14.0
+level = 70
+vsens = 5
+eg = [99, 62, 50, 55, 99, 30, 0, 0]
+[chorus.op5]
+ratio = 2.0
+level = 80
+eg = [99, 34, 22, 55, 99, 80, 0, 0]
+[chorus.op6]
+ratio = 1.0
+level = 76
+eg = [99, 40, 26, 55, 99, 60, 0, 0]

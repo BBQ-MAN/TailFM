@@ -1,0 +1,159 @@
+# 효과음: 평범하지 않은 질감. 큰 피드백, 정수가 아닌 높은 비율, 느리게 바뀌는 엔벨로프. 값은 이 프로젝트가 직접 정했다.
+
+[wind]                              # 바람: 쏴아 하는 잡음이 천천히 불어온다
+algo = 1
+fb = 7
+[wind.op3]
+ratio = 1.0
+level = 99
+eg = [60, 60, 99, 40, 99, 96, 94, 0]
+[wind.op4]
+ratio = 5.7
+level = 99
+eg = [99, 99, 99, 40, 99, 99, 99, 0]
+[wind.op5]
+ratio = 3.3
+level = 99
+eg = [99, 99, 99, 40, 99, 99, 99, 0]
+[wind.op6]
+ratio = 11.3
+level = 99
+eg = [99, 99, 99, 40, 99, 99, 99, 0]
+
+[metal]                             # 쇳덩이: 철판을 두드린 듯 차갑게 "쨍" 울린다
+algo = 7
+fb = 5
+[metal.op1]
+ratio = 1.0
+level = 99
+eg = [99, 40, 28, 45, 99, 80, 0, 0]
+[metal.op2]
+ratio = 2.73
+level = 92
+eg = [99, 40, 28, 45, 99, 76, 0, 0]
+[metal.op3]
+ratio = 1.41
+level = 96
+eg = [99, 40, 28, 45, 99, 80, 0, 0]
+[metal.op4]
+ratio = 4.17
+level = 90
+eg = [99, 46, 30, 45, 99, 70, 0, 0]
+[metal.op5]
+ratio = 6.93
+level = 84
+eg = [99, 50, 30, 45, 99, 66, 0, 0]
+[metal.op6]
+ratio = 3.11
+level = 80
+eg = [99, 50, 30, 45, 99, 66, 0, 0]
+
+[robot]                             # 로봇 목소리: 웅웅거리며 기계처럼 떨린다
+algo = 5
+fb = 5
+[robot.op1]
+ratio = 1.0
+level = 99
+eg = [99, 80, 99, 70, 93, 91, 90, 0]
+[robot.op2]
+ratio = 1.73
+level = 90
+eg = [99, 80, 99, 70, 99, 97, 96, 0]
+[robot.op3]
+ratio = 0.5
+level = 90
+eg = [99, 80, 99, 70, 93, 91, 90, 0]
+[robot.op4]
+ratio = 1.27
+level = 86
+eg = [99, 80, 99, 70, 99, 97, 96, 0]
+
+[space]                             # 우주: 아주 천천히 차오르는 낯선 울림
+algo = 5
+[space.op1]
+ratio = 1.0
+level = 99
+eg = [62, 50, 99, 35, 99, 97, 96, 0]
+[space.op2]
+ratio = 1.41
+level = 80
+eg = [50, 40, 99, 35, 99, 94, 92, 0]
+[space.op3]
+ratio = 2.83
+detune = 3
+level = 90
+eg = [62, 50, 99, 35, 99, 97, 96, 0]
+[space.op4]
+ratio = 0.71
+level = 78
+eg = [50, 40, 99, 35, 99, 94, 92, 0]
+[space.op5]
+ratio = 1.0
+detune = -6
+level = 80
+eg = [62, 50, 99, 35, 99, 97, 96, 0]
+
+[drop]                              # 물방울: "똑" 하고 떨어지는 짧고 동그란 소리
+algo = 5
+transpose = 12
+[drop.op1]
+ratio = 1.0
+level = 99
+eg = [99, 50, 34, 60, 99, 84, 0, 0]
+[drop.op2]
+ratio = 0.71
+level = 92
+eg = [99, 60, 40, 60, 99, 70, 0, 0]
+[drop.op3]
+ratio = 2.5
+level = 90
+eg = [99, 50, 34, 60, 99, 84, 0, 0]
+
+[static]                            # 지직거림: 고장 난 라디오처럼 높고 거친 잡음
+algo = 1
+fb = 7
+[static.op1]
+ratio = 8.0
+level = 86
+eg = [99, 99, 99, 50, 90, 90, 90, 0]
+[static.op2]
+ratio = 0.5
+level = 99
+eg = [99, 99, 99, 50, 99, 99, 99, 0]
+[static.op3]
+ratio = 4.0
+level = 99
+eg = [99, 99, 99, 50, 90, 90, 90, 0]
+[static.op4]
+ratio = 13.37
+level = 96
+eg = [99, 99, 99, 50, 99, 99, 99, 0]
+[static.op5]
+ratio = 7.71
+level = 96
+eg = [99, 99, 99, 50, 99, 99, 99, 0]
+[static.op6]
+ratio = 3.0
+level = 96
+eg = [99, 99, 99, 50, 99, 99, 99, 0]
+
+[ghost]                             # 유령: 두 옥타브 위에서 가늘게 떨리며 맴돈다
+algo = 5
+transpose = 24
+[ghost.op1]
+ratio = 1.0
+level = 99
+eg = [62, 50, 99, 35, 99, 97, 96, 0]
+[ghost.op2]
+ratio = 1.5
+level = 72
+eg = [55, 50, 99, 35, 99, 94, 92, 0]
+[ghost.op3]
+ratio = 1.0
+detune = 7
+level = 92
+eg = [62, 50, 99, 35, 99, 97, 96, 0]
+[ghost.op5]
+ratio = 2.5
+level = 82
+eg = [62, 50, 99, 35, 99, 97, 96, 0]

@@ -205,7 +205,7 @@ def free_and_chal():
     L += ["tap SEL", "wait 80"] + probe("env_r", ["turn K1 -30"])           # 엔벨로프 화면(SEL): R1..R4, L1..L4
     L += ["tap SEL", "wait 80"] + probe("env_l", ["turn K3 -40"])
     L += ["tap SEL", "wait 80", "turn PRESET -1", "wait 80", "key 14 down 100", "wait 600", "shot free_scope_on.png", "key 14 up", "wait 3000", "shot free_scope_off.png"]   # 소리 그림 쪽(물결+스펙트럼)
-    L += ["tap HOME", "wait 80", "expect screen 1", "turn SELECT 1", "wait 30", "tap SEL", "wait 100", "expect screen 9"]   # 소리 맞히기
+    L += ["tap HOME", "wait 80", "expect screen 1", "turn SELECT 2", "wait 30", "tap SEL", "wait 100", "expect screen 9"]   # 소리 맞히기
     for name, turn in [("ch_k1", ["turn K1 6"]), ("ch_k2", ["turn K2 -20"]), ("ch_k3", ["turn K3 4"])]:
         L += probe(name, turn)
     L += ["tap HOME", "wait 60"]

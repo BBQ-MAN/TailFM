@@ -1,0 +1,5 @@
+#!/bin/sh
+# 시뮬레이터가 남긴 WAV 를 재서 연주 보조 기능(옮기기·음계 고정·세기 곡선·화음·홀드·아르페지오)을 확인한다
+cd "$(dirname "$0")/../.."
+.venv/bin/python tools/wav_check.py play "$1" | tail -1
+.venv/bin/python tools/wav_check.py play "$1" > "$1/play_check.txt" || { cat "$1/play_check.txt"; exit 1; }

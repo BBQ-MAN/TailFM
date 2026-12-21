@@ -1,0 +1,5 @@
+#!/bin/sh
+# 시뮬레이터가 남긴 WAV 를 재서 그루브박스를 확인한다: 박자 오차·스윙·뮤트/솔로·예제 14개
+cd "$(dirname "$0")/../.."
+.venv/bin/python tools/wav_check.py groove "$1" > "$1/groove_check.txt" || { cat "$1/groove_check.txt"; exit 1; }
+tail -1 "$1/groove_check.txt"

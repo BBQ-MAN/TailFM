@@ -118,8 +118,8 @@ static void draw_bt_info(void)
 
 static void draw_bt(void)
 {
-    static const uint8_t PC[3] = {S_M_BT_PC_OFF, S_M_BT_PC_WAIT, S_M_BT_PC_ON};
-    static const uint8_t KB[3] = {S_M_BT_KB_NONE, S_M_BT_KB_BUSY, S_M_BT_KB_ON};
+    static const uint16_t PC[3] = {S_M_BT_PC_OFF, S_M_BT_PC_WAIT, S_M_BT_PC_ON};
+    static const uint16_t KB[3] = {S_M_BT_KB_NONE, S_M_BT_KB_BUSY, S_M_BT_KB_ON};
     int f = cur_font();
     ui_header(f, str(S_T_BT));
     ui_list_row(44, f, str(bt_on() ? S_M_BT_ON : S_M_BT_OFF), ui.cur == 0);
