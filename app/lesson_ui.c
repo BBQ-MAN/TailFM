@@ -200,6 +200,41 @@ static void vis_spec(int f, int base, int num, int den, int labels)
 
 static void vis_draw_spectrum(int f) { vis_spec(f, VIS_Y + 62, 1, 1, 1); }
 
+/* 배음 막대(3단원): 가로축이 주파수가 아니라 "누른 음의 몇 배"다. 1배·2배·…·8배가 같은 폭으로 갈라져 서서, 3배 배음이 따로 솟는 것이 보인다.
+ * 기준 음은 가장 최근에 울린 소리(놓은 뒤에도 기억한다). 잔상 기둥·주황 선은 스펙트럼 그림과 같다 */
+static float harm_f0;
+static void vis_draw_harm(int f)
+{
+    uint8_t sp[SCOPE_HARM];
+    int i, base = VIS_Y + 62;
+    uint32_t now = plat_ms(), dt = now - sp_t;
+    int32_t drop;
+    float nf = fm_last_freq(&eng);
+    static const char *const LB[SCOPE_HARM] = {"1x", "2x", "3x", "4x", "5x", "6x", "7x", "8x"};
+    if (nf > 0.0f)
+        harm_f0 = nf;
+    if (dt > 2000u)
+        spec_hold_clear();
+    drop = (int32_t)(dt > 200u ? 200u : dt) * (SCOPE_BAR_MAX * 16) / 1500;
+    sp_t = now;
+    scope_harmonics(&scope, harm_f0, sp);
+    for (i = 0; i < SCOPE_HARM; i++) {
+        int h = sp[i], hp, x = 8 + i * 28 + 5;
+        sp_pk[i] = sp_pk[i] > drop ? sp_pk[i] - drop : 0;
+        if (sp[i] * 16 > sp_pk[i])
+            sp_pk[i] = sp[i] * 16;
+        hp = sp_pk[i] / 16;
+        if (hp >= 1)
+            cv_rect(x, base - hp, 18, hp, COL_GHOST);
+        if (h)
+            cv_rect(x, base - h, 18, h, COL_BLUE);
+        if (hp >= 1)
+            cv_rect(x, base - hp, 18, 1, COL_ACC);
+        ui_text(8 + i * 28 + 8, base + 2, f, LB[i], COL_DIM);
+    }
+    cv_rect(8, base + 1, 224, 1, COL_LINE);
+}
+
 /* 자유 연주의 소리 그림 쪽: 위에 물결(반 높이), 아래에 스펙트럼(0.6 높이) */
 static void vis_draw_scope2(int f)
 {

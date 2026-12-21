@@ -23,4 +23,6 @@ typedef struct {
 void scope_push(scope_t *s, const int32_t *lr, uint32_t frames);      /* 오디오 인터럽트: 인터리브 스테레오 24비트 */
 int scope_wave(const scope_t *s, int8_t out[SCOPE_WAVE_W]);           /* 상승 0 교차에서 시작하는 파형. 소리가 없으면 0(평평한 선) */
 int scope_quiet(const scope_t *s);                                    /* 고리 버퍼 전체가 조용하면 1: 그림을 더 새로 그릴 필요가 없다 */
+#define SCOPE_HARM 8                     /* 배음 그림의 막대 수: 1배~8배 */
+int scope_harmonics(scope_t *s, float f0, uint8_t out[SCOPE_HARM]);   /* 같은 푸리에 변환에서 f0 의 1~8배 자리의 세기(막대 높이, 스펙트럼과 같은 눈금). f0 = 0 이면 0 */
 int scope_spectrum(scope_t *s, uint8_t out[SCOPE_BARS]);              /* 한(Hann) 창 1024점 푸리에 변환. 지난번 이후 가장 센 순간을 떠서 짧은 소리(땅·퉁)도 놓치지 않는다. 소리가 없으면 0 */

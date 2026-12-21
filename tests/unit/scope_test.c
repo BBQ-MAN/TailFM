@@ -32,6 +32,44 @@ static int rising_zero(const int8_t *w)
     return c;
 }
 
+
+static void feed_odd(double f0, int frames)       /* f0 의 1·3·5 배 사인(0.1 씩): 홀수 배음만 있는 소리 */
+{
+    int32_t blk[2 * 64];
+    int i, k, done = 0;
+    while (done < frames) {
+        int n = frames - done < 64 ? frames - done : 64;
+        for (i = 0; i < n; i++) {
+            double v = 0;
+            for (k = 1; k <= 5; k += 2)
+                v += 0.1 * sin(6.283185307179586 * f0 * k * (double)(done + i) / 44100.0);
+            blk[2 * i] = blk[2 * i + 1] = (int32_t)(v * 8388607.0);
+        }
+        scope_push(&sc, blk, (uint32_t)n);
+        done += n;
+    }
+}
+
+static void test_harmonics(void)
+{
+    uint8_t hb[SCOPE_HARM];
+    static const double F0[] = {110.0, 220.0, 440.0};
+    int j, i;
+    memset(&sc, 0, sizeof sc);
+    CHECK_EQ(scope_harmonics(&sc, 220.0f, hb), 0);          /* 소리가 없으면 막대 없음 */
+    for (j = 0; j < 3; j++) {
+        feed_odd(F0[j], 4000);
+        CHECK_EQ(scope_harmonics(&sc, (float)F0[j], hb), 1);
+        printf("배음 막대(기준 %.0f Hz): %d %d %d %d %d %d %d %d\n", F0[j], hb[0], hb[1], hb[2], hb[3], hb[4], hb[5], hb[6], hb[7]);
+        for (i = 0; i < SCOPE_HARM; i += 1)
+            if (i % 2 == 0 && i <= 4)
+                CHECK(hb[i] >= 25);                         /* 1·3·5 배는 솟는다 */
+            else
+                CHECK(hb[i] + (j == 0 ? 8 : 20) <= hb[0]);   /* 2·4·6·7·8 배는 뚜렷이 낮다: 막대가 갈라져 보인다(110 Hz 는 창의 폭 때문에 덜 갈라진다) */
+    }
+    CHECK_EQ(scope_harmonics(&sc, 0.0f, hb), 0);
+}
+
 int main(void)
 {
     int8_t w[SCOPE_WAVE_W], w2[SCOPE_WAVE_W];
@@ -113,5 +151,6 @@ int main(void)
     feed(440.0, 0.0, 3000, 0.0);
     CHECK_EQ(scope_wave(&sc, w), 0);
     CHECK_EQ(scope_quiet(&sc), 1);
+    test_harmonics();
     return t_done("scope_test");
 }

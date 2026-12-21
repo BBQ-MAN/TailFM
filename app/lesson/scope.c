@@ -83,7 +83,8 @@ static float tc(uint32_t k)
     return k <= FN / 4u ? tq[k] : -tq[FN / 2u - k];
 }
 
-int scope_spectrum(scope_t *s, uint8_t out[SCOPE_BARS])
+/* 가장 센 순간의 1024점 창을 푸리에 변환해 fre·fim 에 둔다. 소리가 없으면 0 */
+static int run_fft(scope_t *s)
 {
     int16_t *x = xs;
     uint32_t i, k, len, w = s->w, end = w;
@@ -97,8 +98,6 @@ int scope_spectrum(scope_t *s, uint8_t out[SCOPE_BARS])
     s->pk_e = 0;
     peak = snapshot_at(s, x, FN, end);
     static uint8_t ready;
-    for (i = 0; i < SCOPE_BARS; i++)
-        out[i] = 0;
     if (peak < SCOPE_SILENT)
         return 0;
     if (!ready) {
@@ -126,13 +125,53 @@ int scope_spectrum(scope_t *s, uint8_t out[SCOPE_BARS])
                 fim[i + k] += ti;
             }
     }
+    return 1;
+}
+
+static float bin_db(uint32_t k)          /* 막대 높이로 쓰는 dB(0 dB = 출력 0.35) */
+{
+    float pw = (fre[k] * fre[k] + fim[k] * fim[k]) * (1.0f / (256.0f * 0.35f * 32768.0f * 256.0f * 0.35f * 32768.0f));
+    return 3.0103f * fm_log2f(pw + 1e-12f);
+}
+
+static int db_to_h(float db)
+{
+    int h = (int)((db + 60.0f) * ((float)SCOPE_BAR_MAX / 60.0f));
+    return h < 0 ? 0 : h > SCOPE_BAR_MAX ? SCOPE_BAR_MAX : h;
+}
+
+int scope_spectrum(scope_t *s, uint8_t out[SCOPE_BARS])
+{
+    uint32_t i, k;
+    for (i = 0; i < SCOPE_BARS; i++)
+        out[i] = 0;
+    if (!run_fft(s))
+        return 0;
     for (k = 1; k < 128u; k++) {         /* 0~5.5 kHz */
-        float pw = (fre[k] * fre[k] + fim[k] * fim[k]) * (1.0f / (256.0f * 0.35f * 32768.0f * 256.0f * 0.35f * 32768.0f));
-        float db = 3.0103f * fm_log2f(pw + 1e-12f);
-        int h = (int)((db + 60.0f) * ((float)SCOPE_BAR_MAX / 60.0f)), bar = (int)(k * SCOPE_BARS / 128u);
-        h = h < 0 ? 0 : h > SCOPE_BAR_MAX ? SCOPE_BAR_MAX : h;
+        int h = db_to_h(bin_db(k)), bar = (int)(k * SCOPE_BARS / 128u);
         if (h > out[bar])
             out[bar] = (uint8_t)h;
+    }
+    return 1;
+}
+
+int scope_harmonics(scope_t *s, float f0, uint8_t out[SCOPE_HARM])
+{
+    uint32_t i;
+    for (i = 0; i < SCOPE_HARM; i++)
+        out[i] = 0;
+    if (f0 < 20.0f || !run_fft(s))
+        return 0;
+    for (i = 0; i < SCOPE_HARM; i++) {   /* h 배음 자리에서 가장 센 칸 */
+        float c = f0 * (float)(i + 1u) * (1024.0f / 44100.0f);
+        int k0 = (int)(c + 0.5f), k, h = 0, wd = f0 >= 200.0f ? 1 : 0;   /* 낮은 음은 이웃 배음이 가까워 가운데 한 칸만 본다 */
+        for (k = k0 - wd; k <= k0 + wd; k++)
+            if (k >= 1 && k < (int)(FN / 2u)) {
+                int v = db_to_h(bin_db((uint32_t)k));
+                if (v > h)
+                    h = v;
+            }
+        out[i] = (uint8_t)h;
     }
     return 1;
 }

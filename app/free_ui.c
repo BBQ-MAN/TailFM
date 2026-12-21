@@ -268,6 +268,7 @@ static int live_draw(int f)
         case VIS_KEYS: if (!dry) vis_draw_keys(); return 1;
         case VIS_WAVE: if (!dry) vis_draw_wave(); return 1;
         case VIS_SPECTRUM: if (!dry) vis_draw_spectrum(f); return 1;
+        case VIS_HARMONICS: if (!dry) vis_draw_harm(f); return 1;
         case VIS_ENVELOPE: if (!dry) vis_draw_env(f); return 1;
         case VIS_ALGO: if (!dry) vis_draw_algo(f, &L.l.patch, s->hl); return 1;
         default: return 0;

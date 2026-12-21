@@ -10,10 +10,10 @@ p = "Here is the sine wave again. Its wave is smooth. It is just one single shak
 p = "The first sound had a bumpy wave. Small sounds shaking 2x, 3x faster were mixed in."
 
 [spectrum]
-p = "Those small sounds are called harmonics. In the spectrum, each bar is one sound."
+p = "Those small sounds are called harmonics. The bars show 1x, 2x, 3x ... of the note, left to right."
 
 [sine_bar]
-p = "A sine wave has just one bar. It has no harmonics at all. Bars further right are higher."
+p = "A sine wave has just the 1x bar. It has no harmonics at all: the simplest sound."
 
 [try_add2]
 i = "Hold a key. Raise the 2x harmonic to 88 or more with K1."

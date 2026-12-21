@@ -74,6 +74,7 @@ SAME_EXEMPT = {
 }
 # 연속한 두 설명 쪽의 그림이 같아도 되는 쌍(이유)
 SILENT_OK = {"u04_quiet": "연주 음이 없는 오퍼레이터(변조기)만 켠 시범: 소리가 안 나는 것이 약속이다"}
+HARM_COLS = {"u03_try_add2": (2,), "u03_try_add3": (3,), "u03_try_add45": (4, 5)}      # 배음 단계에서 키운 배음의 배수
 SAME_PIC_OK = {
     ("u09_ring", "u09_ring_why"): "같은 종소리의 엔벨로프를 보며 설명만 이어진다. 점은 소리를 따라 다르게 움직인다",
     ("u01_shake", "u01_sine"): "둘 다 같은 사인파의 물결을 보여 준다. 글이 가리키는 것(떨림 / 사인파라는 이름)만 다르다",
@@ -391,11 +392,14 @@ def png_metrics(path):
                         trace.setdefault(x, []).append(y)
                         if 8 <= x < 232:
                             bars[(x - 8) // 4] += 1
+    hcols = [0] * 8                      # 배음 그림(1배~8배, 폭 28 점마다 18 점 폭의 막대): 칸마다 파란 점이 가장 많은 세로줄의 점 수 = 막대 높이
+    for i in range(8):
+        hcols[i] = max((len(trace.get(8 + i * 28 + 5 + dx, [])) for dx in range(18)), default=0)
     ys = [sum(v) / len(v) for x, v in sorted(trace.items()) if 8 <= x < 232]
     amp = (max(ys) - min(ys)) if ys else 0
     cyc = sum(1 for i in range(1, len(ys)) if ys[i - 1] > 70.0 and ys[i] <= 70.0)
     return {"blue": cnt["blue"], "ok": cnt["ok"], "acc": cnt["acc"], "amp": amp, "cycles": cyc,
-            "peak_bar": max(range(56), key=lambda i: bars[i]) if any(bars) else -1, "peak_h": max(bars)}
+            "peak_bar": max(range(56), key=lambda i: bars[i]) if any(bars) else -1, "peak_h": max(bars), "hcols": hcols}
 
 
 def scope2_metrics(path):
@@ -441,6 +445,8 @@ def _alive(vis, m):
         return m["amp"] >= T["wave_amp_px"]
     if vis == "spectrum":
         return m["peak_h"] >= 8
+    if vis == "harmonics":
+        return max(m["hcols"]) >= 8
     if vis == "envelope":
         return m["ok"] >= 15
     if vis == "algo":
@@ -449,7 +455,7 @@ def _alive(vis, m):
 
 
 def _alive_detail(vis, m):
-    return {"wave": f"물결 폭 {m['amp']:.0f} 점", "spectrum": f"막대 높이 {m['peak_h']} 점", "envelope": f"점 {m['ok']} 개",
+    return {"wave": f"물결 폭 {m['amp']:.0f} 점", "spectrum": f"막대 높이 {m['peak_h']} 점", "harmonics": f"배음 막대 높이 {m['hcols']}", "envelope": f"점 {m['ok']} 개",
             "algo": f"막대 {m['ok']} 점"}.get(vis, "(해당 없음)")
 
 
@@ -514,6 +520,9 @@ def check_all(out, md=None):
                 if vis == "spectrum" and rec["preset"] == "sine":
                     fz = f0(x, r, t0 + 0.2)
                     R.add(tag, "스펙트럼의 가장 높은 막대 = 소리 높이", abs(p1["peak_bar"] - fz / 98.4) <= 1.6, f"막대 {p1['peak_bar']} / 기대 {fz / 98.4:.1f} (측정 {fz:.0f} Hz)")
+                if vis == "harmonics" and rec["preset"] == "sine":
+                    hc = p1["hcols"]
+                    R.add(tag, "배음 그림: 사인파는 1배 막대 하나뿐", hc[0] >= 8 and max(hc[1:]) <= 4, f"막대 높이(1배~8배) {hc}")
         elif mode == "page_still":
             pic = out / f["1"]
             if vis == "panel":
@@ -524,7 +533,7 @@ def check_all(out, md=None):
             t0 = onset(x, r)
             R.add(tag, "건반을 누르면 소리가 난다", t0 is not None, f"처음 소리 {t0}")
             pb, pa = png_metrics(out / f["before_png"]), png_metrics(out / f["after_png"])
-            if vis in ("wave", "spectrum"):
+            if vis in ("wave", "spectrum", "harmonics"):
                 R.add(tag, "누르기 전엔 조용한 그림, 누르는 동안 움직이는 그림", not _alive(vis, pb) and _alive(vis, pa),
                       f"전 {_alive_detail(vis, pb)} / 후 {_alive_detail(vis, pa)}")
         elif mode == "try_ui":
@@ -552,6 +561,11 @@ def check_all(out, md=None):
                 R.add(tag, "시범 음에 그림이 움직인다", _alive(vis, pb), _alive_detail(vis, pb))
             if vis == "panel":
                 R.add(tag, "기기 그림에 표시가 있다", pb["acc"] >= 15, f"주황 점 {pb['acc']}")
+            if tag in HARM_COLS:                 # 키운 배음이 자기 자리(N배) 막대로 따로 솟고, 막대 사이에 틈이 있다(배음이 왼쪽 끝에 몰려 안 보이던 결함)
+                pa = png_metrics(out / f["after_png"])
+                want = HARM_COLS[tag]
+                hc = pa["hcols"]
+                R.add(tag, "키운 배음이 자기 배수 자리에 따로 솟는다", all(hc[c - 1] >= 8 for c in want) and hc[0] >= 8, f"막대 높이(1배~8배) {hc}, 기대 {want}배")
         elif mode == "quiz":
             x, r = load_wav(out / f["wav"])
             t0, a, b = quiz_sides(x, r)
@@ -702,6 +716,8 @@ def make_doc(units):
                         crit += f"; 물결 수 = 높이 x 12 ms (±{T['wave_cycles_tol']:g})"
                     if vis == "spectrum" and st["preset"] == "sine":
                         crit += "; 가장 높은 막대 = 소리 높이"
+                    if vis == "harmonics" and st["preset"] == "sine":
+                        crit += "; 1배 막대 하나뿐"
                     rows.append((tag, "설명", f"{what}을 들려주고 그림이 그것을 보여 준다", "PLAY 로 시범을 녹음하고 소리가 나는 동안 화면 사진을 찍는다",
                                  crit + "; 앞 쪽과 그림이 같지 않음"))
                 else:

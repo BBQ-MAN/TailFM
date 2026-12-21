@@ -6,7 +6,7 @@
 #include "fm_engine.h"
 
 enum { ST_PAGE, ST_TRY, ST_QUIZ };
-enum { VIS_NONE, VIS_WAVE, VIS_SPECTRUM, VIS_ENVELOPE, VIS_KEYS, VIS_ALGO, VIS_PANEL };
+enum { VIS_NONE, VIS_WAVE, VIS_SPECTRUM, VIS_ENVELOPE, VIS_KEYS, VIS_ALGO, VIS_PANEL, VIS_HARMONICS };
 enum { GK_KEY, GK_ANY, GK_KEYS, GK_EQ, GK_GE, GK_LE, GK_BTN, GK_ENC, GK_MASTER };   /* BTN: 버튼(v = B_*), ENC: 노브·다이얼(v = EN_*), MASTER: MASTER 다이얼을 돌렸다 */
 /* 기기 그림(VIS_PANEL)의 부품 번호: hl 의 비트. 버튼은 PC_BTN0 + B_* */
 enum { PC_MASTER, PC_SELECT, PC_PRESETS, PC_ALGO, PC_K1, PC_K2, PC_K3, PC_K4, PC_BTN0, PC_KEYS = PC_BTN0 + 14, PC_N };

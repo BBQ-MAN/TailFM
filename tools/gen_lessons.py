@@ -14,7 +14,7 @@ RANGE = {"algo": (1, 32, 1), "fb": (0, 7, 1), "trans": (-24, 24, 1), "ratio": (5
          "detune": (-7, 7, 1), "vsens": (0, 7, 1), **{f"r{i}": (0, 99, 1) for i in range(1, 5)}, **{f"l{i}": (0, 99, 1) for i in range(1, 5)}}
 GLOBAL_KINDS = {"algo", "fb", "trans"}
 KNOBS = ["K1", "K2", "K3", "K4", "ALGO", "PRESET"]          # plat.h 의 EN_K1..EN_K4, EN_ALGO, EN_PRESET 순서가 아니라 이름으로 C 에 넘긴다
-VISUALS = ["none", "wave", "spectrum", "envelope", "keys", "algo", "panel"]
+VISUALS = ["none", "wave", "spectrum", "envelope", "keys", "algo", "panel", "harmonics"]
 # 기기 그림의 부품(hl 이름 -> 번호). 기기에 적힌 이름대로(fm1-base 의 기기 그림, base/web/fm1panel.js)
 PANEL = ["MASTER", "SELECT", "PRESETS", "ALGORITHM", "K1", "K2", "K3", "K4",
          "FX", "SEL", "ENV", "LFO", "EDIT", "GLO", "HOME", "SAVE", "ARP", "SEQ", "PLAY", "REC", "OCT-", "OCT+", "KEYS"]

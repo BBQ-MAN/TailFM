@@ -79,7 +79,7 @@ demo = "A3"                 # (선택) 이 단계에 들어올 때와 PLAY 를 �
   - 틀리면 다시 고를 수 있다. 맞으면 `why`가 나온다.
 
 ### 그림 `visual`
-- `wave` 지금 소리의 파형(약 2주기) · `spectrum` 막대 스펙트럼(0~5.5 kHz) · `envelope` 오퍼레이터의 엔벨로프 곡선(`vis_op = 2`로 번호 지정, 기본 1) · `keys` 건반 그림 · `algo` 알고리즘 도표 · `none`.
+- `wave` 지금 소리의 파형(약 2주기) · `spectrum` 막대 스펙트럼(0~5.5 kHz) · `envelope` 오퍼레이터의 엔벨로프 곡선(`vis_op = 2`로 번호 지정, 기본 1) · `keys` 건반 그림 · `algo` 알고리즘 도표 · `harmonics` 누른 음 기준 1배·2배·…·8배 배음 막대(가로축이 주파수가 아니라 배수, 3단원) · `none`.
 - 그림은 **try 단계에서는 사용자가 노브를 돌리는 대로 바뀐다.** 변화를 눈으로 보여 줄 때 `wave`·`spectrum`·`algo`·`envelope`를 쓴다.
 
 ## 4. 수업 문장 `content/<언어>/lessons/NN-이름.toml`
