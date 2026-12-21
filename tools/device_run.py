@@ -38,7 +38,7 @@ SKIPPED = {"screen_has", "screen_not", "midi", "ble", "reboot"}
 SX = [0x7D, 0x54, 0x46]            # 시험용 SysEx(app/app.c app_sysex)
 SC_LEARN, SC_FREE, SC_STEP, SC_UDONE, SC_CHAL = 2, 3, 7, 8, 9          # 앱의 화면 번호(app.c enum)
 TO_MENU, TO_LIST, TO_FREE, TO_CHAL = 0, 1, 2, 3                          # 시험용 SysEx 3 번의 목적지(화면 번호와 다르다)
-MASTER_DEFAULT = 3000      # 시험 동안 MASTER(0..4096). 손잡이의 실제 위치는 작게 돌려져 있을 수 있어 녹음이 안 들릴 수 있다
+MASTER_DEFAULT = 2000      # 시험 동안 MASTER(0..4096)를 원격으로 고정하는 값(스피커로 듣기에 불쾌하지 않은 크기). 끝나면 반드시 손잡이로 돌려준다(close)
 
 
 def parse(path):
@@ -327,6 +327,7 @@ class Device:
 
     def close(self):
         self.wavstop()
+        self._safe("run", ["release-all"])                           # 원격 MASTER 고정을 풀어 손잡이가 다시 먹게 한다(예외로 빠져도 close 는 finally 에서 불린다)
         if self.mirror_ok:
             self.stop = True
             self.th.join(1)
@@ -517,6 +518,7 @@ def main(argv=None):
     ap.add_argument("--perf-only", action="store_true")
     ap.add_argument("--master", type=int, default=MASTER_DEFAULT, help="시험 동안의 MASTER 값 0..4096")
     a = ap.parse_args(argv)
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit(143))      # 끝내라는 신호에도 finally(MASTER 풀기)가 돌게 한다
     cmds = parse(a.script)
     real = [(n, w) for n, w in cmds if not w[0].startswith("#@")]
     count = Counter(w[0] for _, w in real)

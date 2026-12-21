@@ -38,6 +38,8 @@ if tests/unit/run.sh > build/unit.log 2>&1; then cat build/unit.log; else cat bu
 live_ms=$(sed -n 's/^#define LIVE_MS \([0-9]*\).*/\1/p' app/free_ui.c)
 if [ -z "$live_ms" ] || [ "$live_ms" -gt 32 ]; then echo "LIVE_MS=$live_ms: 32 이하여야 한다(D34)"; FAIL=1; else echo "그래프 새로 고침 LIVE_MS $live_ms ms (두 프레임 간격 이하)"; fi
 
+.venv/bin/python tests/tools/test_device_master.py || FAIL=1          # 시험 도구가 끝날 때 MASTER 고정을 푸는지(3회차 피드백 2)
+
 step "시뮬레이터 스크립트 테스트"
 HOST=app/build/host/tailfm_host
 run_sim() {
