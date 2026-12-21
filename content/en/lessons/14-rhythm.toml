@@ -1,0 +1,28 @@
+title = "Rhythm and beat"
+
+[beat]
+p = "A beat is a steady pulse.\nCount \"one, two, three, four\":\neach count is one beat."
+
+[try_beat]
+i = "Press four different keys at an even pace to tap four beats."
+
+[tempo]
+p = "Speed is BPM, beats per minute. At 120 BPM a beat is 0.5 s. KNOB4 sets the tempo."
+
+[steps]
+p = "A bar has 16 steps, 4 per beat. The 16 keys are step buttons; the leftmost is step 1."
+
+[try_heads]
+i = "Press the 4 lit keys (steps 1, 5, 9, 13) in order."
+
+[swing]
+p = "Swing delays every second step so the beat bounces. Set it on the GLO screen."
+
+[open]
+p = "Press HOME to reach the menu, turn SELECT to \"Groovebox\" and press SEL to open it."
+
+[try_play]
+i = "Press PLAY/STOP. The beat starts and stops."
+
+[wrap]
+p = "You know beats, tempo and 16 steps! Next, make your first beat."

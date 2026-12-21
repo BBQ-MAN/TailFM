@@ -1,0 +1,34 @@
+title = "Make your first beat"
+
+[intro]
+p = "A basic beat has kick (boom), snare (clap) and hi-hat (tss). The drum track comes first."
+
+[try_pattern]
+i = "Turn the ALGORITHM knob to pick an empty pattern."
+
+[kick]
+p = "Kick goes on steps 1 and 9. Press the 1st and 9th keys: the step turns on or off."
+
+[try_kick]
+i = "Press the two lit keys to place the kick."
+
+[try_lane]
+i = "Turn KNOB1 to switch the sound to snare."
+
+[try_snare]
+i = "The snare goes on steps 5 and 13. Press the two lit keys."
+
+[hat]
+p = "Hi-hat works the same: pick it with KNOB1 and turn on every other step."
+
+[try_play]
+i = "Press PLAY/STOP to hear your beat."
+
+[try_rec]
+i = "Press REC, then play from the 16th key."
+
+[try_save]
+i = "Press SAVE to store it. It stays after power off."
+
+[wrap]
+p = "Your first beat is done! Stack bass, chord and lead by switching tracks with SELECT."

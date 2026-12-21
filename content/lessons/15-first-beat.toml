@@ -1,0 +1,88 @@
+# 15단원: 내 첫 비트 만들기. 그루브박스의 드럼 트랙에 킥·스네어·하이햇을 올리고 재생·녹음·저장한다. 건반 1~16번째 = F3~A4.
+id = "u15"
+
+[[step]]
+id = "intro"
+type = "page"
+visual = "panel"
+preset = "sine"
+hl = ["KEYS"]
+
+[[step]]
+id = "try_pattern"
+type = "try"
+visual = "panel"
+preset = "sine"
+hl = ["ALGORITHM"]
+goal = [ { turn = "ALGORITHM" } ]
+
+[[step]]
+id = "kick"
+type = "page"
+visual = "panel"
+preset = "sine"
+hl = ["KEYS"]
+mark = ["F3", "C#4"]
+
+[[step]]
+id = "try_kick"
+type = "try"
+visual = "panel"
+preset = "sine"
+hl = ["KEYS"]
+mark = ["F3", "C#4"]
+goal = [ { key = "F3" }, { key = "C#4" } ]
+
+[[step]]
+id = "try_lane"
+type = "try"
+visual = "panel"
+preset = "sine"
+hl = ["K1"]
+goal = [ { turn = "K1" } ]
+
+[[step]]
+id = "try_snare"
+type = "try"
+visual = "panel"
+preset = "sine"
+hl = ["KEYS"]
+mark = ["A3", "F4"]
+goal = [ { key = "A3" }, { key = "F4" } ]
+
+[[step]]
+id = "hat"
+type = "page"
+visual = "panel"
+preset = "sine"
+hl = ["KEYS"]
+
+[[step]]
+id = "try_play"
+type = "try"
+visual = "panel"
+preset = "sine"
+hl = ["PLAY"]
+goal = [ { button = "PLAY" } ]
+
+[[step]]
+id = "try_rec"
+type = "try"
+visual = "panel"
+preset = "sine"
+hl = ["REC"]
+goal = [ { button = "REC" } ]
+
+[[step]]
+id = "try_save"
+type = "try"
+visual = "panel"
+preset = "sine"
+hl = ["SAVE"]
+goal = [ { button = "SAVE" } ]
+
+[[step]]
+id = "wrap"
+type = "page"
+visual = "panel"
+preset = "sine"

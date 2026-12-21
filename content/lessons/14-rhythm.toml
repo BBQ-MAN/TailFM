@@ -1,0 +1,69 @@
+# 14단원: 리듬과 박자(그루브박스 첫걸음). 박·빠르기(BPM)·16칸, 그루브박스를 여는 길. 건반 16개 = 칸 버튼(F3부터), 박의 머리 = 1·5·9·13번째 건반(F3, A3, C#4, F4).
+id = "u14"
+
+[[step]]
+id = "beat"
+type = "page"
+visual = "panel"
+preset = "sine"
+hl = ["KEYS"]
+demo = "A3"
+
+[[step]]
+id = "try_beat"
+type = "try"
+visual = "panel"
+preset = "sine"
+hl = ["KEYS"]
+goal = [ { keys = 4 } ]
+
+[[step]]
+id = "tempo"
+type = "page"
+visual = "panel"
+preset = "sine"
+hl = ["K4"]
+
+[[step]]
+id = "steps"
+type = "page"
+visual = "panel"
+preset = "sine"
+hl = ["KEYS"]
+
+[[step]]
+id = "try_heads"
+type = "try"
+visual = "panel"
+preset = "sine"
+hl = ["KEYS"]
+mark = ["F3", "A3", "C#4", "F4"]
+goal = [ { key = "F3" }, { key = "A3" }, { key = "C#4" }, { key = "F4" } ]
+
+[[step]]
+id = "swing"
+type = "page"
+visual = "panel"
+preset = "sine"
+hl = ["GLO"]
+
+[[step]]
+id = "open"
+type = "page"
+visual = "panel"
+preset = "sine"
+hl = ["HOME", "SELECT", "SEL"]
+
+[[step]]
+id = "try_play"
+type = "try"
+visual = "panel"
+preset = "sine"
+hl = ["PLAY"]
+goal = [ { button = "PLAY" } ]
+
+[[step]]
+id = "wrap"
+type = "page"
+visual = "panel"
+preset = "sine"
