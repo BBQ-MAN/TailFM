@@ -159,7 +159,7 @@ static void input(void)
 {
     uint32_t btn = plat_buttons(), pressed = btn & ~ui.btn;
     int32_t e = plat_enc(EN_SELECT), k;
-    int n = 0;
+    int n = 0, was_free = ui.screen == SC_FREE;      /* 메뉴에서 SEL 로 들어온 같은 입력을 자유 연주가 또 받지 않게 */
     int32_t enc[NE];
     ui.btn = btn;
     for (k = 0; k < NE; k++)             /* 노브의 움직임을 모아 두고(쓰지 않는 것도 비운다) */
@@ -246,8 +246,8 @@ static void input(void)
         default: break;
         }
     }
-    if (ui.screen == SC_FREE) {
-        free_input(e, enc);
+    if (ui.screen == SC_FREE && was_free) {
+        free_input(pressed, e, enc);
         if (pressed & (1u << B_OCTDN))
             play.oct = (int8_t)clamp(play.oct - 1, -2, 2), ui.redraw = 1;
         if (pressed & (1u << B_OCTUP))
@@ -255,7 +255,7 @@ static void input(void)
     }
     play_keys(ui.screen == SC_FREE || ui.screen == SC_STEP || ui.screen == SC_CHAL);
     plat_glow(1);
-    plat_leds((ui.screen == SC_MENU || ui.screen == SC_SETTINGS || ui.screen == SC_LEARN || ui.screen == SC_STEP || ui.screen == SC_CHAL ? 1u << B_SEL : 0u) |
+    plat_leds((ui.screen == SC_MENU || ui.screen == SC_SETTINGS || ui.screen == SC_LEARN || ui.screen == SC_STEP || ui.screen == SC_CHAL || ui.screen == SC_FREE ? 1u << B_SEL : 0u) |
                   (ui.screen == SC_STEP || ui.screen == SC_CHAL ? 1u << B_PLAY : 0u) |
                   (ui.screen != SC_MENU && ui.screen != SC_LANG ? 1u << B_HOME : 0u) |
                   (ui.screen == SC_FREE ? (1u << B_OCTDN | 1u << B_OCTUP) : 0u),
@@ -390,6 +390,12 @@ int app_expect(const char *what, int *got)
         *got = ch.score > 0;
     else if (!strcmp(what, "preset"))
         *got = fr.preset;
+    else if (!strcmp(what, "fr_page"))
+        *got = fr.page;
+    else if (!strcmp(what, "fr_op"))
+        *got = fr.op;
+    else if (what[0] && what[1] >= '1' && what[1] <= '4' && !what[2] && (what[0] == 'r' || what[0] == 'l'))   /* r1..r4, l1..l4: 고른 오퍼레이터의 엔벨로프 값 */
+        *got = what[0] == 'r' ? cur_patch.op[fr.op].eg.r[what[1] - '1'] : cur_patch.op[fr.op].eg.l[what[1] - '1'];
     else if (!strcmp(what, "algo"))
         *got = cur_patch.algo + 1;
     else if (!strcmp(what, "unit"))

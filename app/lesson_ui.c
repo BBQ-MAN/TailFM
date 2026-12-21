@@ -200,9 +200,9 @@ static void vis_draw_spectrum(int f)
         ui_text(8 + (i + 1) * 1000 * 224 / 5512 - 6, VIS_Y + 64, f, LB[i], COL_DIM);
 }
 
-static void vis_draw_env(int f)
+/* 한 오퍼레이터의 엔벨로프 모양. mode 0: 구간 이름표 R1~R4(수업), 1: 점 이름표 L1~L4(자유 연주의 레벨 편집) */
+static void vis_draw_env_op(int f, const fm_op_t *o, int mode)
 {
-    const fm_op_t *o = &L.l.patch.op[lesson_cur(&L.l)->vis_op];
     float lv[5], w[5], tot = 0.0f, sc, x;
     int i, y[5], px[5], bot = VIS_Y + 56;
     lv[0] = o->eg.l[3];
@@ -241,6 +241,16 @@ static void vis_draw_env(int f)
         int xr = px[4] + (int)(w[3] * sc);
         cv_line(px[4], y[3], xr < 228 ? xr : 228, y[4], COL_ACC);
     }
+    if (mode == 1) {                     /* 점 이름표 L1..L4: 점 위에, 위가 모자라면 아래에 */
+        for (i = 0; i < 4; i++) {
+            char t[4] = {'L', (char)('1' + i), 0, 0};
+            int j = i < 3 ? i + 1 : 4, ty = y[j] - 19;
+            if (ty < VIS_Y)
+                ty = y[j] + 3;
+            ui_text_center(px[j], ty, f, t, COL_DIM);
+        }
+        return;
+    }
     for (i = 0; i < 4; i++) {            /* 구간 이름표 R1..R3, R4 */
         char t[4] = {'R', (char)('1' + i), 0, 0};
         int wseg = i < 3 ? px[i + 1] - px[i] : (int)(w[3] * sc);
@@ -251,6 +261,8 @@ static void vis_draw_env(int f)
 }
 
 #include "algo_layout.c"
+
+static void vis_draw_env(int f) { vis_draw_env_op(f, &L.l.patch.op[lesson_cur(&L.l)->vis_op], 0); }
 
 static void vis_draw_algo(int f, const fm_patch_t *pt, int hl)
 {

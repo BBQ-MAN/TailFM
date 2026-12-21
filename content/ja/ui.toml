@@ -23,7 +23,8 @@ h_about = "HOME もどる"
 p_soon = "この部分はもうすぐできます。"
 t_learn = "まなぶ"
 t_free = "じゆうに弾く"
-h_free = "PRESET 音色 · ALGO · SELECT OP"
+h_free = "SELECT OP · SELでエンベロープ"
+h_free_env = "SELECT OP · SELで次の画面"
 
 # 음색 이름(presets.toml 의 이름마다 하나)
 n_p_sine = "サイン波"

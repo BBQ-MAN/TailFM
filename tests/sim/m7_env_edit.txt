@@ -1,0 +1,88 @@
+# M7: 자유 연주의 엔벨로프 편집(D17): SEL 로 화면을 넘기고 K1~K4 로 오퍼레이터별 R1~R4·L1~L4 를 바꾸며, 바꾼 모양이 소리에 반영된다
+listen
+wait 600
+turn SELECT 0
+turn SELECT 1
+tap SEL
+wait 100
+turn SELECT 1
+tap SEL
+wait 100
+expect screen 3
+expect fr_page 0
+screen_has SEL envelope edit
+# 사인파 음색(알고리즘 32)의 오퍼레이터 1: 기본 R=99, L=99/99/99/0
+tap SEL
+wait 50
+expect fr_page 1
+screen_has Rate R1
+screen_has SEL next page
+expect r1 99
+expect r4 99
+turn K1 -49
+turn K4 -9
+wait 50
+expect r1 50
+expect r4 90
+# 느린 어택(R1=50): 처음 0.2 초는 작고 1.2 초 뒤에는 커진다
+wav env_slow.wav
+key 5 down 100
+wait 1700
+key 5 up
+wait 600
+wavstop
+# R 을 되돌리고 레벨 화면: L2·L3 를 40 으로 -> 어택 뒤 곧 작아진다
+turn K1 49
+turn K4 9
+tap SEL
+wait 50
+expect fr_page 2
+screen_has Level L2
+expect l2 99
+turn K2 -59
+turn K3 -59
+wait 50
+expect l2 40
+expect l3 40
+expect l1 99
+wav env_sus.wav
+key 5 down 100
+wait 1700
+key 5 up
+wait 600
+wavstop
+# 오퍼레이터를 바꾸면 그 오퍼레이터의 값을 편집한다(오퍼레이터 2 는 따로)
+turn SELECT 1
+wait 30
+expect fr_op 1
+expect l2 99
+turn K1 -10
+wait 30
+expect l1 89
+turn SELECT -1
+wait 30
+expect fr_op 0
+expect l1 99
+expect l2 40
+# 범위 끝: 0 아래·99 위로는 안 간다
+turn K4 -200
+wait 30
+expect l4 0
+turn K1 500
+wait 30
+expect l1 99
+# 한 바퀴 돌아 값 화면, HOME 으로 나갔다 들어오면 값 화면부터
+tap SEL
+wait 50
+expect fr_page 0
+tap SEL
+wait 50
+expect fr_page 1
+tap HOME
+wait 100
+expect screen 1
+turn SELECT 0
+tap SEL
+wait 100
+expect screen 3
+expect fr_page 0

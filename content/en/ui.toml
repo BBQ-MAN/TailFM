@@ -23,7 +23,8 @@ h_about = "HOME back"
 p_soon = "This part is coming soon."
 t_learn = "Learn"
 t_free = "Free play"
-h_free = "PRESET · ALGO · SELECT: op"
+h_free = "SELECT op · SEL envelope edit"
+h_free_env = "SELECT op · SEL next page"
 
 # 음색 이름(presets.toml 의 이름마다 하나)
 n_p_sine = "Sine wave"

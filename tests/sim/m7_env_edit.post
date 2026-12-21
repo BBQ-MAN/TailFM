@@ -1,0 +1,3 @@
+#!/bin/sh
+# 시뮬레이터가 남긴 WAV 로 엔벨로프 편집이 소리에 반영됐는지 확인한다
+python3 "$(dirname "$0")/../../tools/wav_env.py" "$1/env_slow.wav" "$1/env_sus.wav"

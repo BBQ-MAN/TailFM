@@ -4,6 +4,7 @@
 
 static struct {
     uint8_t preset, op;                  /* 고른 음색 번호, 편집 중인 오퍼레이터 0..5 */
+    uint8_t page;                        /* 0 값(비율·레벨·디튠·피드백), 1 엔벨로프 속도 R1~R4, 2 엔벨로프 레벨 L1~L4(D17) */
 } fr;
 static struct {
     fm_patch_t target, mine;
@@ -17,13 +18,19 @@ static struct {
 /* ---- 자유 연주 ---- */
 static void free_enter(void)
 {
+    fr.page = 0;
     seq_cur = &cur_patch;
     audio_set_patch(&cur_patch);
 }
 
-static void free_input(int32_t sel_turn, const int32_t *enc)
+static void free_input(uint32_t pressed, int32_t sel_turn, const int32_t *enc)
 {
-    int ch_ = 0, d;
+    static const uint8_t KR[4] = {EN_K1, EN_K2, EN_K3, EN_K4};
+    int ch_ = 0, d, i;
+    if (pressed & (1u << B_SEL)) {        /* SEL: 값 → 엔벨로프 속도 → 엔벨로프 레벨 → 값 */
+        fr.page = (uint8_t)((fr.page + 1) % 3);
+        ui.redraw = 1;
+    }
     if (sel_turn) {
         int op = clamp((int32_t)fr.op + sel_turn, 0, 5);
         if (op != fr.op) {
@@ -37,10 +44,15 @@ static void free_input(int32_t sel_turn, const int32_t *enc)
         ch_ = 1;
     }
     ch_ |= lesson_param_nudge(&cur_patch, LP_PID(K_ALGO, 0), (int)enc[EN_ALGO]);
-    ch_ |= lesson_param_nudge(&cur_patch, LP_PID(K_RATIO, fr.op), (int)enc[EN_K1]);
-    ch_ |= lesson_param_nudge(&cur_patch, LP_PID(K_LEVEL, fr.op), (int)enc[EN_K2]);
-    ch_ |= lesson_param_nudge(&cur_patch, LP_PID(K_DETUNE, fr.op), (int)enc[EN_K3]);
-    ch_ |= lesson_param_nudge(&cur_patch, LP_PID(K_FB, 0), (int)enc[EN_K4]);
+    if (fr.page == 0) {
+        ch_ |= lesson_param_nudge(&cur_patch, LP_PID(K_RATIO, fr.op), (int)enc[EN_K1]);
+        ch_ |= lesson_param_nudge(&cur_patch, LP_PID(K_LEVEL, fr.op), (int)enc[EN_K2]);
+        ch_ |= lesson_param_nudge(&cur_patch, LP_PID(K_DETUNE, fr.op), (int)enc[EN_K3]);
+        ch_ |= lesson_param_nudge(&cur_patch, LP_PID(K_FB, 0), (int)enc[EN_K4]);
+    } else {                              /* 엔벨로프: K1~K4 = R1~R4 또는 L1~L4 */
+        for (i = 0; i < 4; i++)
+            ch_ |= lesson_param_nudge(&cur_patch, LP_PID((fr.page == 1 ? K_R1 : K_L1) + i, fr.op), (int)enc[KR[i]]);
+    }
     if (ch_) {
         audio_set_patch(&cur_patch);
         ui.redraw = 1;
@@ -69,16 +81,29 @@ static void draw_free(void)
         note_name(play.last, t);
         ui_text_right(160, 4, f, t, COL_TXT);
     }
-    vis_draw_algo(f, &cur_patch, fr.op);
     ui_text(8, 112, f, str(lesson_preset_name(fr.preset)), COL_ACC);
-    a[0] = 'A'; a[1] = 'L'; a[2] = 'G'; a[3] = 'O'; a[4] = ' ';
-    int_text(cur_patch.algo + 1, a + 5);
-    ui_text_right(232, 112, f, a, COL_DIM);
-    param_row(136, f, "K1", &cur_patch, LP_PID(K_RATIO, fr.op), COL_TXT);
-    param_row(154, f, "K2", &cur_patch, LP_PID(K_LEVEL, fr.op), COL_TXT);
-    param_row(172, f, "K3", &cur_patch, LP_PID(K_DETUNE, fr.op), COL_TXT);
-    param_row(190, f, "K4", &cur_patch, LP_PID(K_FB, 0), COL_TXT);
-    ui_footer(f, str(S_H_FREE));
+    if (fr.page == 0) {
+        vis_draw_algo(f, &cur_patch, fr.op);
+        a[0] = 'A'; a[1] = 'L'; a[2] = 'G'; a[3] = 'O'; a[4] = ' ';
+        int_text(cur_patch.algo + 1, a + 5);
+        ui_text_right(232, 112, f, a, COL_DIM);
+        param_row(136, f, "K1", &cur_patch, LP_PID(K_RATIO, fr.op), COL_TXT);
+        param_row(154, f, "K2", &cur_patch, LP_PID(K_LEVEL, fr.op), COL_TXT);
+        param_row(172, f, "K3", &cur_patch, LP_PID(K_DETUNE, fr.op), COL_TXT);
+        param_row(190, f, "K4", &cur_patch, LP_PID(K_FB, 0), COL_TXT);
+        ui_footer(f, str(S_H_FREE));
+        return;
+    }
+    vis_draw_env_op(f, &cur_patch.op[fr.op], fr.page == 2);      /* 고른 오퍼레이터의 엔벨로프 모양 */
+    a[0] = 'O'; a[1] = 'P'; a[2] = (char)('1' + fr.op); a[3] = 0;
+    ui_text_right(232, 112, f, a, COL_ACC);
+    {
+        static const char *const TAG[4] = {"K1", "K2", "K3", "K4"};
+        int i;
+        for (i = 0; i < 4; i++)
+            param_row(136 + i * 18, f, TAG[i], &cur_patch, LP_PID((fr.page == 1 ? K_R1 : K_L1) + i, fr.op), COL_TXT);
+    }
+    ui_footer(f, str(S_H_FREE_ENV));
 }
 
 /* ---- 소리 맞히기 ---- */
