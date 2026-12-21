@@ -1,0 +1,9 @@
+build/
+out/
+.venv/
+.toolchain/
+__pycache__/
+*.pyc
+.DS_Store
+.claude/
+graft/
