@@ -361,9 +361,12 @@ void fm_engine_init(fm_engine_t *e)
     for (i = 0; i < sizeof *e; i++)
         ((uint8_t *)e)[i] = 0;
     e->agc = 1.0f;
+    e->nvoice = FM_NVOICE;
     fm_patch_init(&p);
     fm_set_patch(e, &p);
 }
+
+void fm_set_voices(fm_engine_t *e, int n) { e->nvoice = (uint8_t)(n < 1 ? 1 : n > FM_NVOICE ? FM_NVOICE : n); }
 
 void fm_note_on(fm_engine_t *e, uint8_t note, uint8_t vel)
 {
@@ -373,22 +376,22 @@ void fm_note_on(fm_engine_t *e, uint8_t note, uint8_t vel)
         vel = 1;
     if (vel > 127)
         vel = 127;
-    for (i = 0; i < FM_NVOICE; i++)
+    for (i = 0; i < e->nvoice; i++)
         if (e->v[i].active && e->v[i].gate)
             break;
     if (i == FM_NVOICE)
         params_snap(e);                             /* 누르고 있는 음이 없으면(놓은 여운만 있어도) 새 음은 목표 값 그대로 시작 */
-    for (i = 0; i < FM_NVOICE; i++)                 /* 같은 음이 눌려 있으면 그 소리를 다시 */
+    for (i = 0; i < e->nvoice; i++)                 /* 같은 음이 눌려 있으면 그 소리를 다시 */
         if (e->v[i].active && e->v[i].gate && e->v[i].note == note && !e->v[i].steal) {
             voice_start(e, &e->v[i], note, vel);
             return;
         }
-    for (i = 0; i < FM_NVOICE; i++)
+    for (i = 0; i < e->nvoice; i++)
         if (!e->v[i].active) {
             voice_start(e, &e->v[i], note, vel);
             return;
         }
-    for (i = 0; i < FM_NVOICE; i++) {               /* 모두 쓰는 중: 놓인 것 중 가장 오래된 것, 없으면 가장 오래된 것 */
+    for (i = 0; i < e->nvoice; i++) {               /* 모두 쓰는 중: 놓인 것 중 가장 오래된 것, 없으면 가장 오래된 것 */
         uint32_t score = e->v[i].age + (e->v[i].gate ? 0u : 0x40000000u);
         if (e->v[i].steal)
             continue;

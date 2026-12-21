@@ -57,6 +57,7 @@ typedef struct {
     float opf_cur[6];               /* 지금 쓰는 비율 x 디튠 */
     float lvl_cur[6];               /* 지금 쓰는 출력 레벨 0..99 */
     float fb_cur;                   /* 지금 쓰는 피드백 곱셈 계수(0, 또는 256 × 2^피드백) */
+    uint8_t nvoice;                 /* 쓸 수 있는 소리 수 1..FM_NVOICE(기본 FM_NVOICE). 그루브박스 트랙마다 예산을 나눈다 */
     float agc;                      /* 동시 발음 수에 따른 자동 이득(1/√N 를 따라가는 지금 값) */
     float den;                      /* 반송파 출력 레벨의 진폭 합(지금 값) */
     uint32_t clock;
@@ -68,6 +69,7 @@ typedef struct {
 void fm_engine_init(fm_engine_t *e);
 void fm_set_patch(fm_engine_t *e, const fm_patch_t *p);            /* 소리 나는 중에도 바꿀 수 있다 */
 void fm_note_on(fm_engine_t *e, uint8_t note, uint8_t vel);        /* vel 1..127 */
+void fm_set_voices(fm_engine_t *e, int n);                        /* 동시 발음 수 한도(1..FM_NVOICE) */
 void fm_note_off(fm_engine_t *e, uint8_t note);
 void fm_hush(fm_engine_t *e);                                      /* 모두 놓고 여운도 빨리(약 10 ms) 끊는다: 화면·단계를 바꿀 때 */
 void fm_all_notes_off(fm_engine_t *e);                             /* 모두 놓는다(여운은 남음) */
