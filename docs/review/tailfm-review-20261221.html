@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>꼬리FM 검토 보고서 (2026-12-21)</title>
+<style>
+  body { font-family: -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; max-width: 860px; margin: 2rem auto; padding: 0 1rem; line-height: 1.7; color: #222; }
+  h1 { border-bottom: 3px solid #ffb040; padding-bottom: .3rem; }
+  h2 { margin-top: 2.2rem; color: #7a4a00; }
+  table { border-collapse: collapse; width: 100%; margin: .8rem 0; }
+  th, td { border: 1px solid #ccc; padding: .45rem .6rem; vertical-align: top; text-align: left; }
+  th { background: #fff3dc; }
+  .ok { color: #1a7f3c; font-weight: 600; }
+  .warn { color: #b3263e; font-weight: 600; }
+  .box { background: #f6f6f6; border-left: 4px solid #ffb040; padding: .6rem 1rem; margin: 1rem 0; }
+  code { background: #eee; padding: 0 .25rem; border-radius: 3px; }
+  .shots img { width: 150px; margin: 2px; border: 1px solid #ccc; }
+</style>
+</head>
+<body>
+<h1>꼬리FM(TailFM) 검토 보고서</h1>
+<p>2026-12-21 · 쉬운 말로 정리했어요. 이 보고서에서 <b>"먼저 보실 것"</b>과 <b>"정해 주실 것"</b>만 읽으셔도 됩니다.</p>
+
+<div class="box">
+<b>한 줄 요약:</b> 음악을 모르는 사람이 FM 신시사이저를 처음부터 배우는 펌웨어를 만들었어요. 배우기 13단원(128단계)·자유 연주·소리 맞히기가 한국어·영어·일본어로 들어 있고, 시뮬레이터와 브라우저에서 끝까지 돌려 확인했어요.
+<span class="warn">하지만 진짜 FM-1에는 한 번도 올려 보지 못했어요(요청대로). 소리의 느낌, 화면이 눈에 편한지, 노브·건반 감촉, 기기의 CPU 여유는 직접 확인해 주셔야 해요.</span>
+</div>
+
+<h2>1. 먼저 보실 것 (기기에서 확인할 목록)</h2>
+<table>
+<tr><th>확인할 것</th><th>왜 직접 봐야 하나</th></tr>
+<tr><td>설치 전 <b>M-Flasher 전체 백업</b></td><td>원래 펌웨어가 지워져요. 방법: <code>docs/install.md</code>. 설치 명령은 쓰기만 하고 실행하지 않았어요.</td></tr>
+<tr><td>소리가 끊기지 않는지(8음 동시 연주)</td><td>기기 CPU는 측정하지 못했고 계산으로 12% 안팎(최악 24%)이라고 <u>추정</u>만 했어요.</td></tr>
+<tr><td>글자 크기·선명도(14픽셀 한글·일본어)</td><td>화면 그림은 시뮬레이터 기준이에요. 실제 액정에서의 읽기 편함은 모르겠어요.</td></tr>
+<tr><td>퀴즈가 귀로 구별되는지</td><td>두 소리 차이가 작게 들릴 수 있는 곳: 6단원 놓기 속도(R4), 10단원 "땅" 소리의 크기·속도, 12단원 점점 밝아짐, 11단원 베이스 낮은 음(약 87Hz)이 작은 스피커에서 들리는지.</td></tr>
+<tr><td>해 보기에서 노브를 돌리는 느낌</td><td>목표까지 최대 10칸으로 줄였지만, 실제 노브 감촉과 빠르기는 손으로 봐야 해요.</td></tr>
+<tr><td>건반 LED 안내, 건반 세기(벨로시티)</td><td>LED 켜짐·밝기와 터치 세기 반응은 기기에서만 알 수 있어요.</td></tr>
+</table>
+
+<h2>2. 만든 것 (마일스톤)</h2>
+<table>
+<tr><th>마일스톤</th><th>상태</th><th>확인한 방법</th></tr>
+<tr><td>M1 뼈대(언어 고르기·메뉴·설정·저장)</td><td class="ok">완료</td><td>시뮬레이터 스크립트</td></tr>
+<tr><td>M2 FM 엔진(6오퍼레이터·32알고리즘·엔벨로프·피드백·8음)</td><td class="ok">완료</td><td>단위 시험 419개(주파수 오차 0.045% 이하 등)</td></tr>
+<tr><td>M3 다국어 글자 체계</td><td class="ok">완료</td><td>3개 언어 × 263문장: 글자 없음 0, 폭 넘침 0</td></tr>
+<tr><td>M4 수업 엔진·화면(설명/해 보기/퀴즈/파형·스펙트럼/LED)</td><td class="ok">완료</td><td>상태기계 시험 + 화면 사진 확인</td></tr>
+<tr><td>M5 교과 과정·자유 연주·소리 맞히기</td><td class="ok">완료(귀 확인 남음)</td><td>13단원 128단계를 언어마다 처음부터 끝까지 자동으로 풀어 통과</td></tr>
+<tr><td>M6 기기용 빌드·브라우저 체험</td><td class="ok">빌드 완료</td><td>컨테이너 빌드 + 이미지 검사 통과, 브라우저에서 화면·조작 확인. <span class="warn">기기 설치는 안 함</span></td></tr>
+</table>
+
+<h3>숫자</h3>
+<table>
+<tr><th>펌웨어 크기</th><td>약 184 KB / 앱 영역 581 KB (약 32%)</td></tr>
+<tr><th>RAM</th><td>정적 43.6 KB / 98 KB, 화면 풀 115 KB / 344 KB</td></tr>
+<tr><th>글꼴·문장</th><td>글꼴 35 KB(쓰는 글자만), 문장 44.4 KB</td></tr>
+<tr><th>엔진</th><td>8음 동시, 호스트에서 128표본 블록당 약 10 µs. 기기 값은 <b>측정 못 함</b></td></tr>
+<tr><th>시험</th><td>단위 2,100여 개 + 시뮬레이터 스크립트 7개, 모두 통과</td></tr>
+</table>
+
+<h2>3. 화면 맛보기</h2>
+<div class="shots">
+<img src="../screenshots/ko_2_menu.png" alt="메뉴"><img src="../screenshots/ko_4_wave.png" alt="파형"><img src="../screenshots/ko_5_spectrum.png" alt="스펙트럼"><img src="../screenshots/ko_6_envelope.png" alt="엔벨로프"><img src="../screenshots/ko_7_algo.png" alt="알고리즘"><img src="../screenshots/ko_8_free.png" alt="자유 연주"><img src="../screenshots/ko_9_challenge.png" alt="소리 맞히기">
+</div>
+
+<h2>4. 정해 주실 것 (일단 추천안으로 진행했어요)</h2>
+<p>모두 <code>docs/decisions.md</code>에 "선택지·추천·이유·되돌리는 법"이 적혀 있어요. 마음에 안 들면 그 칸의 "되돌리는 법"대로 바꾸면 돼요.</p>
+<table>
+<tr><th>#</th><th>무엇을</th><th>지금 정한 것(추천)</th><th>다른 선택</th></tr>
+<tr><td>D1</td><td>이름</td><td>꼬리FM / TailFM(가칭)</td><td>다른 이름이면 문구 3곳과 <code>fm1.toml</code>만 바꾸면 돼요</td></tr>
+<tr><td>D15</td><td>해 보기를 못 풀면 못 넘어감</td><td>목표를 이뤄야 다음으로(눈으로만 읽고 끝내기를 막음)</td><td>"건너뛰기" 허용: <code>lesson_move</code>의 한 줄</td></tr>
+<tr><td>D4</td><td>글꼴</td><td>Noto Sans KR/JP(OFL), 14픽셀</td><td>도트 글꼴이나 다른 크기</td></tr>
+<tr><td>D5</td><td>화면 읽기(스크린 리더)</td><td>채널이 영어 글자만 보낼 수 있어 한국어·일본어 화면도 영어로 읽음</td><td>기반 쪽이 UTF-8을 지원하면 바꾸기</td></tr>
+<tr><td>D7</td><td>블루투스·와이파이</td><td>끔(데이터가 기기 밖으로 안 나가게, 빌드도 간단)</td><td>필요하면 JieLi 전체 SDK가 있어야 함</td></tr>
+<tr><td>D11</td><td>엔벨로프 속도·레벨 단위</td><td>DX7과 비슷하되 우리가 정한 값(같다고 말하지 않음)</td><td>DX7 표를 그대로 쓰려면 엔진 수정</td></tr>
+<tr><td>D12</td><td>음량 처리</td><td>소리 나는 반송파 크기의 합으로 나눔 + 0.5까지 그대로인 부드러운 제한기</td><td>더 크게/작게는 <code>fm_engine.c</code> 숫자 2개</td></tr>
+<tr><td>D13</td><td>DX7 음색 읽기</td><td>한 음색 읽는 함수까지만(USB 수신은 안 함)</td><td>다음 회차에 USB SysEx 수신</td></tr>
+<tr><td>D17</td><td>자유 연주 편집 범위</td><td>음색·알고리즘·비율·레벨·디튠·피드백(엔벨로프 편집은 없음)</td><td>엔벨로프 편집 추가</td></tr>
+<tr><td>D18</td><td>소리 맞히기 방식</td><td>알고리즘 1에서 3개 값만 맞추기, 거리로 점수</td><td>더 어려운 목표(알고리즘·피드백 포함)</td></tr>
+<tr><td>D20</td><td>릴리스 정보</td><td>저장소·설치 페이지가 없어 릴리스 빌드는 안 만듦(개발 빌드만)</td><td>공개할 때 <code>fm1.toml</code>의 repo/install/site 채우기</td></tr>
+</table>
+
+<h2>5. 한계와 남은 일</h2>
+<ul>
+<li>기기에서의 확인 전부(위 1번). 특히 <b>CPU 여유</b>와 <b>화면 가독성</b>.</li>
+<li>수업 문장은 별도 검토로 사실 오류가 없는 것을 확인하고 고쳤지만, 원어민 수준의 다듬기(특히 일본어·영어)는 사람이 한 번 읽어 주세요.</li>
+<li>엔벨로프·LFO·키 스케일링은 DX7과 다르거나 없어요(키 스케일링·LFO·피치 엔벨로프 없음).</li>
+<li>USB로 DX7 음색 뭉치 받기, 엔벨로프 편집, 단원 더 늘리기는 다음 회차 거리예요.</li>
+<li>브라우저 에뮬레이터는 화면 읽기 음성용 파일을 못 찾는다는 경고가 나와요(소리·화면에는 영향 없음).</li>
+</ul>
+
+<h2>6. 다시 해 보는 법</h2>
+<pre>./verify.sh --fw        # 전체 검증 + 펌웨어 빌드
+tools/demo.sh           # 언어마다 첫 두 단원 시연(화면·소리 파일이 out/ 에)
+tools/shots.sh          # README 용 화면 다시 찍기
+./build.sh web          # 브라우저 에뮬레이터</pre>
+<p>커밋은 모두 <b>로컬</b>에만 있어요. 푸시하거나 저장소를 만들지 않았어요.</p>
+</body>
+</html>

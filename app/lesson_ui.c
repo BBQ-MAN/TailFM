@@ -124,8 +124,11 @@ static void vis_update(void)
     vis.dirty = 0;
     if (s->visual != VIS_WAVE && s->visual != VIS_SPECTRUM)
         return;
-    for (i = 0; i < 6; i++)               /* 엔벨로프를 건너뛰고 눌러 둔 상태(L3)의 소리를 본다 */
+    for (i = 0; i < 6; i++) {             /* 엔벨로프를 건너뛰고 눌러 둔 상태(L3)의 소리를 본다. L3=0 인 음색은 L1·L2 이상으로 올려 그림이 비지 않게 한다 */
         p.op[i].eg.r[0] = p.op[i].eg.r[1] = p.op[i].eg.r[2] = 99;
+        if (p.op[i].eg.l[2] < p.op[i].eg.l[0]) p.op[i].eg.l[2] = p.op[i].eg.l[0];
+        if (p.op[i].eg.l[2] < p.op[i].eg.l[1]) p.op[i].eg.l[2] = p.op[i].eg.l[1];
+    }
     fm_engine_init(&veng);
     fm_set_patch(&veng, &p);
     fm_note_on(&veng, (uint8_t)note, 127);
@@ -383,6 +386,8 @@ static void learn_apply(int ev)
         seq_demo();
     if (ev & (LE_SOLVED | LE_WRONG)) {
         L.wrong_flash = (ev & LE_WRONG) ? 1 : 0;
+        if (ev & LE_SOLVED)
+            L.lock_until = 0;            /* 목표를 이루면 "먼저 해 보세요" 붉은 안내를 지운다 */
         ui.redraw = 1;
     }
 }
@@ -417,12 +422,12 @@ static void learn_leave(int to_menu)
     seq_stop();
     audio_all_off();
     learn_save();
-    if (to_menu) {
-        audio_set_patch(&cur_patch);
+    audio_set_patch(&cur_patch);         /* 수업 음색이 밖으로 새지 않게 항상 되돌린다 */
+    seq_cur = &cur_patch;
+    if (to_menu)
         goto_screen(SC_MENU, 0);
-    } else {
+    else
         goto_screen(SC_LEARN, L.l.unit);
-    }
 }
 
 static int learn_first_open(void)
