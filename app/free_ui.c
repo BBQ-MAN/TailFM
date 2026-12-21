@@ -83,7 +83,7 @@ static void draw_free(void)
     }
     ui_text(8, 112, f, str(lesson_preset_name(fr.preset)), COL_ACC);
     if (fr.page == 0) {
-        vis_draw_algo(f, &cur_patch, fr.op);
+        live_draw(f);
         a[0] = 'A'; a[1] = 'L'; a[2] = 'G'; a[3] = 'O'; a[4] = ' ';
         int_text(cur_patch.algo + 1, a + 5);
         ui_text_right(232, 112, f, a, COL_DIM);
@@ -94,7 +94,7 @@ static void draw_free(void)
         ui_footer(f, str(S_H_FREE));
         return;
     }
-    vis_draw_env_op(f, &cur_patch.op[fr.op], fr.page == 2);      /* 고른 오퍼레이터의 엔벨로프 모양 */
+    live_draw(f);                        /* 고른 오퍼레이터의 엔벨로프 모양 + 지금 소리의 자리 */
     a[0] = 'O'; a[1] = 'P'; a[2] = (char)('1' + fr.op); a[3] = 0;
     ui_text_right(232, 112, f, a, COL_ACC);
     {
@@ -243,4 +243,71 @@ static void draw_chal(void)
         ui_text_right(232, 108 + i * 22, f, out, lesson_param_get(&ch.mine, CH_PID[i]) == lesson_param_get(&ch.target, CH_PID[i]) ? COL_OK : COL_ACC);
     }
     ui_footer(f, str(S_H_CHAL_RES));
+}
+
+/* ---- 실시간 그림 띠: 소리가 나는 동안 그림 칸만 다시 그려 보낸다(글·머리·아래 줄은 그대로) ---- */
+#define BAND_Y 28                        /* 머리 줄(26) 아래 ~ 본문 글(112) 위 */
+#define BAND_H 84
+#define LIVE_MS 33                       /* 약 30 장/초(결정 문서: 실기기 그리기 시간 재서 확정) */
+static struct {
+    uint32_t last;
+    uint8_t quiet;                       /* 마지막으로 그린 그림이 조용한 상태였다 */
+    uint32_t n, us_sum, us_max;          /* 띠를 그려 보낸 횟수, 걸린 시간(마이크로초) 합·최대 */
+} live;
+
+/* 지금 화면에 실시간 그림이 있으면 그리고 1. f < 0 이면 그리지 않고 있는지만 */
+static int live_draw(int f)
+{
+    int dry = f < 0;
+    if (ui.screen == SC_STEP) {
+        const step_t *s = lesson_cur(&L.l);
+        if (s->type == ST_QUIZ)
+            return 0;
+        switch (s->visual) {
+        case VIS_WAVE: if (!dry) vis_draw_wave(); return 1;
+        case VIS_SPECTRUM: if (!dry) vis_draw_spectrum(f); return 1;
+        case VIS_ENVELOPE: if (!dry) vis_draw_env(f); return 1;
+        case VIS_ALGO: if (!dry) vis_draw_algo(f, &L.l.patch, -1); return 1;
+        default: return 0;
+        }
+    }
+    if (ui.screen == SC_FREE) {
+        if (!dry) {
+            if (fr.page == 0)
+                vis_draw_algo(f, &cur_patch, fr.op);
+            else
+                vis_draw_env_op(f, &cur_patch.op[fr.op], fr.page == 2, fr.op);
+        }
+        return 1;
+    }
+    return 0;
+}
+
+/* 전체를 새로 그린 직후: 그 그림이 조용한 상태였는지 적어 둔다 */
+static void live_drawn(void) { live.quiet = (uint8_t)scope_quiet(&scope); }
+
+/* 메인 루프에서 한 번씩: 소리가 나거나 막 끝났으면 그림 띠만 다시 그린다. 오디오는 인터럽트라 방해받지 않는다 */
+static void live_tick(void)
+{
+    uint32_t now = plat_ms(), t0, dt;
+    int quiet;
+    if (ui.redraw || live_draw(-1) == 0 || (int32_t)(now - live.last) < LIVE_MS)
+        return;
+    quiet = scope_quiet(&scope);
+    if (quiet && live.quiet)
+        return;
+    live.last = now;
+    live.quiet = (uint8_t)quiet;
+    t0 = plat_ticks24();
+    lcd_sync();                          /* 앞서 보낸 것이 아직 cv_px 를 읽고 있을 수 있다 */
+    cv_rect(0, BAND_Y, SCR_W, BAND_H, COL_BG);
+    scr_mute(1);
+    live_draw(cur_font());
+    scr_mute(0);
+    lcd_blit(0, BAND_Y, SCR_W, BAND_H, cv_px + BAND_Y * SCR_W);
+    dt = (plat_ticks24() - t0) / PLAT_TICKS_PER_US;
+    live.n++;
+    live.us_sum += dt;
+    if (dt > live.us_max)
+        live.us_max = dt;
 }

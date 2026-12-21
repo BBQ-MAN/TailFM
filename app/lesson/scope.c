@@ -1,0 +1,120 @@
+/* SPDX-License-Identifier: MPL-2.0 */
+#include "scope.h"
+#include "fastmath.h"
+
+#define SCOPE_SILENT 64                  /* 이보다 작으면 소리가 없다고 본다(16비트 기준, 약 -54 dBFS) */
+#define FN 1024u
+
+void scope_push(scope_t *s, const int32_t *lr, uint32_t frames)
+{
+    uint32_t i, w = s->w;
+    int loud = 0;
+    for (i = 0; i < frames; i++) {
+        int32_t v = (lr[2u * i] + lr[2u * i + 1u]) >> 9;
+        v = v > 32767 ? 32767 : v < -32768 ? -32768 : v;
+        s->buf[w & (SCOPE_N - 1u)] = (int16_t)v;
+        loud |= v >= SCOPE_SILENT || -v >= SCOPE_SILENT;
+        w++;
+    }
+    s->w = w;
+    if (loud)
+        s->act = w;
+}
+
+int scope_quiet(const scope_t *s) { return s->w - s->act > SCOPE_N; }
+
+/* 가장 최근 n 표본을 오래된 것부터 복사한다. 가장 큰 크기를 돌려준다 */
+static int16_t xs[FN];                   /* 가장 최근 FN 표본(위 함수들이 같이 쓴다) */
+static int snapshot(const scope_t *s, int16_t *x, uint32_t n)
+{
+    uint32_t i, w = s->w, b = w - n;
+    int peak = 0;
+    for (i = 0; i < n; i++) {
+        int v = s->buf[(b + i) & (SCOPE_N - 1u)];
+        x[i] = (int16_t)v;
+        if (v > peak)
+            peak = v;
+        if (-v > peak)
+            peak = -v;
+    }
+    return peak;
+}
+
+int scope_wave(const scope_t *s, int8_t out[SCOPE_WAVE_W])
+{
+    int16_t *x = xs;
+    uint32_t i, start = 0;
+    int peak = snapshot(s, x, FN);
+    if (peak < SCOPE_SILENT) {
+        for (i = 0; i < SCOPE_WAVE_W; i++)
+            out[i] = 0;
+        return 0;
+    }
+    for (i = 1; i < FN - SCOPE_WAVE_SAMPLES; i++)       /* 상승 0 교차에서 시작해 그림이 흔들리지 않게 */
+        if (x[i - 1] < 0 && x[i] >= 0) {
+            start = i;
+            break;
+        }
+    for (i = 0; i < SCOPE_WAVE_W; i++) {
+        float v = (float)x[start + i * SCOPE_WAVE_SAMPLES / SCOPE_WAVE_W] * ((float)SCOPE_WAVE_PEAK / (0.40f * 32768.0f));
+        out[i] = (int8_t)(v > 37.0f ? 37 : v < -37.0f ? -37 : (int)v);
+    }
+    return 1;
+}
+
+static float tq[FN / 4u + 1u];           /* cos(2 pi k / FN), k = 0..FN/4: 1/4 주기만 두고 나머지는 대칭으로 얻는다(RAM 절약) */
+static float fre[FN], fim[FN];
+
+static float tc(uint32_t k)
+{
+    k &= FN - 1u;
+    if (k > FN / 2u)
+        k = FN - k;                      /* cos 은 좌우 대칭 */
+    return k <= FN / 4u ? tq[k] : -tq[FN / 2u - k];
+}
+
+int scope_spectrum(const scope_t *s, uint8_t out[SCOPE_BARS])
+{
+    int16_t *x = xs;
+    uint32_t i, k, len;
+    int peak = snapshot(s, x, FN);
+    static uint8_t ready;
+    for (i = 0; i < SCOPE_BARS; i++)
+        out[i] = 0;
+    if (peak < SCOPE_SILENT)
+        return 0;
+    if (!ready) {
+        for (i = 0; i <= FN / 4u; i++)
+            tq[i] = fm_cosf(6.2831853f * (float)i * (1.0f / (float)FN));
+        ready = 1;
+    }
+    for (i = 0; i < FN; i++) {    /* 한 창을 씌워 비트 뒤집은 자리에 놓는다 */
+        uint32_t r = 0, b;
+        for (b = 0; b < 10u; b++)
+            r |= ((i >> b) & 1u) << (9u - b);
+        fre[r] = (float)x[i] * (0.5f - 0.5f * tc(i));
+        fim[r] = 0.0f;
+    }
+    for (len = 2; len <= FN; len <<= 1) {
+        uint32_t half = len >> 1, step = FN / len;
+        for (i = 0; i < FN; i += len)
+            for (k = 0; k < half; k++) {
+                float wr = tc(k * step), wi = -tc(k * step - FN / 4u);
+                float tr = fre[i + k + half] * wr - fim[i + k + half] * wi;
+                float ti = fre[i + k + half] * wi + fim[i + k + half] * wr;
+                fre[i + k + half] = fre[i + k] - tr;
+                fim[i + k + half] = fim[i + k] - ti;
+                fre[i + k] += tr;
+                fim[i + k] += ti;
+            }
+    }
+    for (k = 1; k < 128u; k++) {         /* 0~5.5 kHz */
+        float pw = (fre[k] * fre[k] + fim[k] * fim[k]) * (1.0f / (256.0f * 0.35f * 32768.0f * 256.0f * 0.35f * 32768.0f));
+        float db = 3.0103f * fm_log2f(pw + 1e-12f);
+        int h = (int)((db + 60.0f) * ((float)SCOPE_BAR_MAX / 60.0f)), bar = (int)(k * SCOPE_BARS / 128u);
+        h = h < 0 ? 0 : h > SCOPE_BAR_MAX ? SCOPE_BAR_MAX : h;
+        if (h > out[bar])
+            out[bar] = (uint8_t)h;
+    }
+    return 1;
+}

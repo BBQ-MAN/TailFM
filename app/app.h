@@ -19,6 +19,10 @@ enum { OBJ_SETTINGS, OBJ_PANEL, OBJ_BLE, OBJ_NOBJ };
 #define APP_BLE_AT_BOOT (tailfm_ble_on())
 int tailfm_ble_on(void);
 
+/* 화면 미러링(시험용 빌드 FM1B_MIRROR=1): 컴퓨터가 화면 일부를 놓치면 다음 프레임에 전체를 다시 그린다 */
+#define APP_REDRAW
+void app_redraw(void);
+
 void app_init(void);                     /* 부팅: 엔진, 저장된 설정 */
 void app_render(int32_t *lr, uint32_t n, uint32_t master_q12);   /* 오디오 인터럽트: 스테레오 n 프레임, 24비트 */
 void app_panic(void);                    /* 지금 조용히(플래시를 다시 쓰기 전) */

@@ -2,8 +2,10 @@
 /* 오디오 쪽 연결부: 화면 쪽(app_frame)이 사건을 줄(큐)에 넣고, 오디오 인터럽트(app_render)가 블록 앞에서 꺼내 쓴다.
  * 패치는 시퀀스 번호로 감싼 공유 칸으로 넘긴다(쓰는 중에 읽으면 그 블록은 건너뛴다). */
 #include "fm_engine.h"
+#include "scope.h"
 
 static fm_engine_t eng;
+static scope_t scope;                     /* 실제 출력(MASTER 앞)을 떠 두는 고리 버퍼: 실시간 그래프의 재료 */
 
 typedef struct {
     uint8_t t, a, b, c;
@@ -112,6 +114,7 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
     }
     audio_midi_in();
     fm_render(&eng, lr, n);
+    scope_push(&scope, lr, n);
     for (i = 0; i < n; i++) {
         float g;
         gain_now += (target - gain_now) * 0.004f;

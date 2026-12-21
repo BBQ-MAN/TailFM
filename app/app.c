@@ -4,6 +4,7 @@
 #include "tt_text.c"
 #include "tt_strings.h"
 #include "ui_draw.c"
+#include "scope.c"
 #include "audio.c"
 #include "lesson.c"
 
@@ -283,6 +284,7 @@ static void input(void)
 }
 
 void app_input_only(void) { input(); }
+void app_redraw(void) { ui.redraw = 1; }
 
 /* ==================================================================== 화면 === */
 static void draw_lang(void)
@@ -358,6 +360,7 @@ static void draw(void)
     default: break;
     }
     cv_blit(0, 0);
+    live_drawn();
 }
 
 void app_ui_init(void)
@@ -384,6 +387,7 @@ void app_frame(void)
         ui.redraw = 0;
         draw();
     }
+    live_tick();
 }
 
 /* ============================================================ 호스트 시험 도구 === */

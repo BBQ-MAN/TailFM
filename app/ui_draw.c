@@ -21,11 +21,13 @@
 #ifdef PLAT_HOST
 static char scr_log[4096];
 static uint32_t scr_n;
+static uint8_t scr_muted;                      /* 그림 띠만 다시 그릴 때는 글을 또 적지 않는다 */
 static void scr_reset(void) { scr_n = 0; scr_log[0] = 0; }
+static void scr_mute(int on) { scr_muted = (uint8_t)on; }
 static void scr_add(const char *s, uint32_t len)
 {
     uint32_t i;
-    if (scr_n + len + 2u >= sizeof scr_log)
+    if (scr_muted || scr_n + len + 2u >= sizeof scr_log)
         return;
     for (i = 0; i < len; i++)
         if ((uint8_t)s[i] != TT_BRK)           /* 줄바꿈 표시는 시험 기록에서 뺀다 */
@@ -35,6 +37,7 @@ static void scr_add(const char *s, uint32_t len)
 }
 #else
 static void scr_reset(void) {}
+static void scr_mute(int on) { (void)on; }
 static void scr_add(const char *s, uint32_t len) { (void)s; (void)len; }
 #endif
 

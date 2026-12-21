@@ -100,108 +100,35 @@ static void seq_quiz(void)
     L.played = 1;
 }
 
-/* ---- 그림용 계산: 따로 둔 엔진으로 소리가 안정된 뒤의 파형·스펙트럼을 뽑는다 ---- */
-#define VN 1024
-static fm_engine_t veng;
-static float vx[VN], vcos[VN];
-static int32_t vbuf[2 * 128];
-static struct {
-    uint8_t dirty;
-    int8_t wave[224];
-    uint8_t spec[56];
-} vis;
-
-static void vis_update(void)
-{
-    const step_t *s = lesson_cur(&L.l);
-    fm_patch_t p = L.l.patch;
-    int i, k, note = s->demo_note ? s->demo_note : 57, start = 0;
-    float f, span, re, im;
-    static uint8_t ready;
-    if (!ready) {
-        for (i = 0; i < VN; i++)
-            vcos[i] = fm_cosf(6.2831853f * (float)i * (1.0f / (float)VN));
-        ready = 1;
-    }
-    vis.dirty = 0;
-    if (s->visual != VIS_WAVE && s->visual != VIS_SPECTRUM)
-        return;
-    for (i = 0; i < 6; i++) {             /* 엔벨로프를 건너뛰고 눌러 둔 상태(L3)의 소리를 본다. L3=0 인 음색은 L1·L2 이상으로 올려 그림이 비지 않게 한다 */
-        p.op[i].eg.r[0] = p.op[i].eg.r[1] = p.op[i].eg.r[2] = 99;
-        if (p.op[i].eg.l[2] < p.op[i].eg.l[0]) p.op[i].eg.l[2] = p.op[i].eg.l[0];
-        if (p.op[i].eg.l[2] < p.op[i].eg.l[1]) p.op[i].eg.l[2] = p.op[i].eg.l[1];
-    }
-    fm_engine_init(&veng);
-    fm_set_patch(&veng, &p);
-    fm_note_on(&veng, (uint8_t)note, 127);
-    for (i = 0; i < 32; i++)
-        fm_render(&veng, vbuf, 128);
-    for (i = 0; i < 8; i++) {
-        fm_render(&veng, vbuf, 128);
-        for (k = 0; k < 128; k++)
-            vx[i * 128 + k] = (float)vbuf[2 * k] * (1.0f / 8388608.0f);
-    }
-    f = 440.0f * fm_exp2f(((float)note - 69.0f + (float)p.transpose) * (1.0f / 12.0f));
-    span = 2.0f * (float)FM_RATE / f;
-    if (span > 640.0f)
-        span = 640.0f;
-    if (s->visual == VIS_WAVE) {
-        for (i = 1; i < 300; i++)           /* 올라가는 0 교차에서 시작해 그림이 흔들리지 않게 */
-            if (vx[i - 1] < 0.0f && vx[i] >= 0.0f) {
-                start = i;
-                break;
-            }
-        for (i = 0; i < 224; i++) {
-            float v = vx[start + (int)((float)i * span * (1.0f / 224.0f))] * (36.0f / 0.40f);
-            vis.wave[i] = (int8_t)(v > 37.0f ? 37 : v < -37.0f ? -37 : (int)v);
-        }
-        return;
-    }
-    for (i = 0; i < VN; i++)               /* 한(Hann) 창 */
-        vx[i] *= 0.5f - 0.5f * vcos[i];
-    for (i = 0; i < 56; i++)
-        vis.spec[i] = 0;
-    for (k = 1; k < 128; k++) {            /* 0~5.5 kHz 를 직접 푸리에 변환 */
-        float db, pw;
-        int bar, h;
-        re = im = 0.0f;
-        for (i = 0; i < VN; i++) {
-            int ix = (k * i) & (VN - 1);
-            re += vx[i] * vcos[ix];
-            im += vx[i] * vcos[(ix - VN / 4) & (VN - 1)];
-        }
-        pw = (re * re + im * im) * (1.0f / (256.0f * 0.35f * 256.0f * 0.35f));
-        db = 3.0103f * fm_log2f(pw + 1e-12f);
-        h = (int)((db + 60.0f) * (62.0f / 60.0f));
-        h = h < 0 ? 0 : h > 62 ? 62 : h;
-        bar = k * 56 / 128;
-        if (h > vis.spec[bar])
-            vis.spec[bar] = (uint8_t)h;
-    }
-}
+/* ---- 실시간 그림: 파형·스펙트럼은 실제 출력(scope)에서 뜨고, 엔벨로프 점·오퍼레이터 크기는 지금 울리는 소리의 엔진에서 읽는다 ---- */
+static int live_draw(int f);             /* 지금 화면의 실시간 그림(free_ui.c 끝). f < 0: 그리지 않고 있는지만 */
 
 static void vis_draw_wave(void)
 {
+    int8_t w[SCOPE_WAVE_W];
     int i, y0 = VIS_Y + 38;
+    scope_wave(&scope, w);               /* 소리가 없으면 평평한 선 */
     cv_rect(8, y0, 224, 1, COL_LINE);
-    for (i = 1; i < 224; i++)
-        cv_line(8 + i - 1, y0 - vis.wave[i - 1], 8 + i, y0 - vis.wave[i], COL_BLUE);
+    for (i = 1; i < SCOPE_WAVE_W; i++)
+        cv_line(8 + i - 1, y0 - w[i - 1], 8 + i, y0 - w[i], COL_BLUE);
 }
 
 static void vis_draw_spectrum(int f)
 {
+    uint8_t sp[SCOPE_BARS];
     int i;
     static const char *const LB[5] = {"1k", "2k", "3k", "4k", "5k"};
-    for (i = 0; i < 56; i++)
-        if (vis.spec[i])
-            cv_rect(8 + i * 4, VIS_Y + 62 - vis.spec[i], 3, vis.spec[i], COL_BLUE);
+    scope_spectrum(&scope, sp);
+    for (i = 0; i < SCOPE_BARS; i++)
+        if (sp[i])
+            cv_rect(8 + i * 4, VIS_Y + 62 - sp[i], 3, sp[i], COL_BLUE);
     cv_rect(8, VIS_Y + 63, 224, 1, COL_LINE);
     for (i = 0; i < 5; i++)
         ui_text(8 + (i + 1) * 1000 * 224 / 5512 - 6, VIS_Y + 64, f, LB[i], COL_DIM);
 }
 
-/* 한 오퍼레이터의 엔벨로프 모양. mode 0: 구간 이름표 R1~R4(수업), 1: 점 이름표 L1~L4(자유 연주의 레벨 편집) */
-static void vis_draw_env_op(int f, const fm_op_t *o, int mode)
+/* 한 오퍼레이터의 엔벨로프 모양. opi: 지금 울리는 소리에서 그 오퍼레이터의 자리를 점으로 보인다(-1 이면 안 보임). mode 0: 구간 이름표 R1~R4(수업), 1: 점 이름표 L1~L4(자유 연주의 레벨 편집) */
+static void vis_draw_env_op(int f, const fm_op_t *o, int mode, int opi)
 {
     float lv[5], w[5], tot = 0.0f, sc, x;
     int i, y[5], px[5], bot = VIS_Y + 56;
@@ -241,6 +168,26 @@ static void vis_draw_env_op(int f, const fm_op_t *o, int mode)
         int xr = px[4] + (int)(w[3] * sc);
         cv_line(px[4], y[3], xr < 228 ? xr : 228, y[4], COL_ACC);
     }
+    {                                    /* 지금 소리의 엔벨로프 위치: 구간 안에서 레벨이 간 비율만큼 */
+        float g, cur;
+        int st;
+        if (opi >= 0 && fm_probe(&eng, opi, &g, &cur, &st) && st < 5) {
+            float x0, x1, fr = 0.5f, a = st < 3 ? lv[st] : lv[3], d = (st < 3 ? lv[st + 1] : lv[4]) - a;
+            if (st == 4) {
+                x0 = (float)px[3];
+                x1 = (float)px[4];
+            } else if (st == 3) {
+                x0 = (float)px[4];
+                x1 = (float)px[4] + w[3] * sc;
+            } else {
+                x0 = (float)px[st];
+                x1 = (float)px[st + 1];
+            }
+            if (st != 4 && (d > 0.5f || d < -0.5f))
+                fr = fm_clampf((cur - a) / d, 0.0f, 1.0f);
+            cv_rect((int)(x0 + (x1 - x0) * fr) - 2, bot - (int)(cur * 0.5f) - 2, 5, 5, COL_OK);
+        }
+    }
     if (mode == 1) {                     /* 점 이름표 L1..L4: 점 위에, 위가 모자라면 아래에 */
         for (i = 0; i < 4; i++) {
             char t[4] = {'L', (char)('1' + i), 0, 0};
@@ -262,7 +209,7 @@ static void vis_draw_env_op(int f, const fm_op_t *o, int mode)
 
 #include "algo_layout.c"
 
-static void vis_draw_env(int f) { vis_draw_env_op(f, &L.l.patch.op[lesson_cur(&L.l)->vis_op], 0); }
+static void vis_draw_env(int f) { vis_draw_env_op(f, &L.l.patch.op[lesson_cur(&L.l)->vis_op], 0, lesson_cur(&L.l)->vis_op); }
 
 static void vis_draw_algo(int f, const fm_patch_t *pt, int hl)
 {
@@ -284,6 +231,16 @@ static void vis_draw_algo(int f, const fm_patch_t *pt, int hl)
         if (i == hl)
             cv_rect(bx - ALGO_BW / 2 - 2, by - 2, ALGO_BW + 4, b.h + 4, COL_TXT);
         cv_rect(bx - ALGO_BW / 2, by, ALGO_BW, b.h, c);
+        {                                /* 소리가 나는 동안 오퍼레이터의 지금 출력 크기를 상자 왼쪽의 막대로(로그 눈금, 1/256 이하는 안 보임) */
+            float g, lv_, t;
+            int st, h;
+            if (fm_probe(&eng, i, &g, &lv_, &st) && g > 0.0f) {
+                t = (fm_log2f(g) + 8.0f) * (1.0f / 8.0f);
+                h = (int)(fm_clampf(t, 0.0f, 1.0f) * (float)b.h);
+                if (h > 0)
+                    cv_rect(bx - ALGO_BW / 2 - 5, by + b.h - h, 3, h, COL_OK);
+            }
+        }
         ui_text_center(bx, algo_digit_y(f, by, b.h), f, n, COL_BG);
         if (i == fb) {                   /* 피드백 표시: 상자 옆의 작은 고리 */
             cv_rect(bx + 12, by + 2, 8, 1, COL_OK);
@@ -351,13 +308,11 @@ static void learn_apply(int ev)
         L.played = L.wrong_flash = 0;
         L.lock_until = 0;
         L.skip_arm = L.skip_note = 0;
-        vis.dirty = 1;
         ui.redraw = 1;
         learn_speak();
     }
     if (ev & LE_PATCH) {
         audio_set_patch(&L.l.patch);
-        vis.dirty = 1;
         ui.redraw = 1;
     }
     if (ev & LE_DEMO)
@@ -539,10 +494,6 @@ static void learn_frame(void)
 {
     seq_run();
     if (ui.screen == SC_STEP) {
-        if (vis.dirty) {
-            vis_update();
-            ui.redraw = 1;
-        }
         if (L.lock_until && (int32_t)(plat_ms() - L.lock_until) >= 0) {
             L.lock_until = 0;
             L.skip_arm = L.skip_note = 0;
@@ -633,13 +584,9 @@ static void draw_step(void)
     int_text(u->n, e);
     ui_text_right(232, 4, f, b, COL_DIM);
     switch (s->type == ST_QUIZ ? 99 : s->visual) {
-    case VIS_WAVE: vis_draw_wave(); break;
-    case VIS_SPECTRUM: vis_draw_spectrum(f); break;
-    case VIS_ENVELOPE: vis_draw_env(f); break;
     case VIS_KEYS: ui_keyboard(8, VIS_Y + 12, play.keys, lesson_leds(&L.l)); break;
-    case VIS_ALGO: vis_draw_algo(f, &L.l.patch, -1); break;
     case 99: draw_quiz_cards(f, s); break;
-    default: break;
+    default: live_draw(f); break;
     }
     if (s->type == ST_QUIZ)
         ui_para_p(8, 112, f, str(L.l.solved ? s->s_why : s->s_text), 224, 3, L.l.solved ? COL_OK : COL_TXT, LPITCH);

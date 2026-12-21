@@ -72,6 +72,9 @@ void fm_all_notes_off(fm_engine_t *e);                             /* 모두 놓
 void fm_panic(fm_engine_t *e);                                     /* 즉시 조용히 */
 void fm_render(fm_engine_t *e, int32_t *lr, uint32_t frames);      /* 인터리브 스테레오 24비트(±8388607) */
 int fm_active_voices(const fm_engine_t *e);
+/* 그림용: 가장 최근에 시작한 소리(없으면 0 을 돌려준다)의 오퍼레이터 op(0..5) 현재 상태. gain: 지금 이득(1.0 = 반송파 최대, 변조기는 변조 깊이라 1 을 넘을 수 있다),
+ * lvl: 엔벨로프 레벨 0..99, stage: 엔벨로프 단계(0..2 눌림, 3 놓음, 4 유지, 5 끝). 오디오 인터럽트와 겹쳐 읽어도 되는 표시용 값이다 */
+int fm_probe(const fm_engine_t *e, int op, float *gain, float *lvl, int *stage);
 
 /* ---- 패치 도구 ---- */
 void fm_patch_init(fm_patch_t *p);                                 /* 기본: 알고리즘 32, 오퍼레이터 1 하나로 사인파 */

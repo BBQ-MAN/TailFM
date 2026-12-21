@@ -446,6 +446,23 @@ int fm_active_voices(const fm_engine_t *e)
     return n;
 }
 
+int fm_probe(const fm_engine_t *e, int op, float *gain, float *lvl, int *stage)
+{
+    int i, best = -1;
+    uint32_t age = 0xFFFFFFFFu;
+    for (i = 0; i < FM_NVOICE; i++)
+        if (e->v[i].active && e->v[i].age <= age) {
+            age = e->v[i].age;
+            best = i;
+        }
+    if (best < 0 || op < 0 || op > 5)
+        return 0;
+    *gain = (float)e->v[best].gain[op] * (1.0f / 134217728.0f);
+    *lvl = e->v[best].lvl[op];
+    *stage = e->v[best].st[op];
+    return 1;
+}
+
 /* ---- 소리 한 구간(n <= FM_SUB 표본) ---- */
 static void voice_sub(fm_engine_t *e, fm_voice_t *v, uint32_t n)
 {

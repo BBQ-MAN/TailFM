@@ -1,0 +1,106 @@
+/* SPDX-License-Identifier: MPL-2.0 */
+/* 실시간 그래프 시험: 합성 사인을 고리 버퍼에 넣고, 파형의 물결 수(고정 시간 창)·크기·흔들림 없음,
+ * 스펙트럼의 가장 높은 막대 위치, 소리가 없을 때 평평한 선을 확인한다. */
+#include <math.h>
+#include <string.h>
+#include "t.h"
+#include "scope.c"
+
+static scope_t sc;
+
+static void feed(double hz, double amp, int frames, double phase0)
+{
+    int32_t blk[2 * 64];
+    int i, done = 0;
+    while (done < frames) {
+        int n = frames - done < 64 ? frames - done : 64;
+        for (i = 0; i < n; i++) {
+            int32_t v = (int32_t)(amp * 8388607.0 * sin(6.283185307179586 * hz * (double)(done + i) / 44100.0 + phase0));
+            blk[2 * i] = blk[2 * i + 1] = v;
+        }
+        scope_push(&sc, blk, (uint32_t)n);
+        done += n;
+    }
+}
+
+static int rising_zero(const int8_t *w)
+{
+    int i, c = 0;
+    for (i = 1; i < SCOPE_WAVE_W; i++)
+        if (w[i - 1] < 0 && w[i] >= 0)
+            c++;
+    return c;
+}
+
+int main(void)
+{
+    int8_t w[SCOPE_WAVE_W], w2[SCOPE_WAVE_W];
+    uint8_t sp[SCOPE_BARS];
+    int i, mx, pk, mn;
+
+    memset(&sc, 0, sizeof sc);
+    CHECK_EQ(scope_wave(&sc, w), 0);                       /* 소리가 없으면 평평한 선 */
+    for (i = 0; i < SCOPE_WAVE_W; i++)
+        CHECK_EQ(w[i], 0);
+    CHECK_EQ(scope_spectrum(&sc, sp), 0);
+
+    /* 12 ms 창에 담기는 물결 수 = 주파수 x 0.012: 220 Hz 약 2.6, 880 Hz 약 10.6, 1760 Hz 약 21 */
+    feed(220.0, 0.4, 3000, 0.0);
+    CHECK(scope_wave(&sc, w) == 1);
+    CHECK(rising_zero(w) >= 2 && rising_zero(w) <= 3);
+    feed(880.0, 0.4, 3000, 0.0);
+    scope_wave(&sc, w);
+    CHECK(rising_zero(w) >= 9 && rising_zero(w) <= 11);
+    feed(1760.0, 0.4, 3000, 0.0);
+    scope_wave(&sc, w);
+    CHECK(rising_zero(w) >= 19 && rising_zero(w) <= 22);
+
+    /* 크기: 0.4 가 36 점, 0.2 는 18 점 */
+    feed(440.0, 0.4, 3000, 0.0);
+    scope_wave(&sc, w);
+    for (mx = 0, i = 0; i < SCOPE_WAVE_W; i++)
+        if (w[i] > mx)
+            mx = w[i];
+    CHECK_NEAR(mx, 36, 2);
+    feed(440.0, 0.2, 3000, 0.0);
+    scope_wave(&sc, w);
+    for (mx = 0, i = 0; i < SCOPE_WAVE_W; i++)
+        if (w[i] > mx)
+            mx = w[i];
+    CHECK_NEAR(mx, 18, 2);
+
+    /* 흔들림 없음: 위상이 달라도(이어 붙인 길이가 달라도) 첫 점은 0 근처에서 올라가며 시작한다 */
+    feed(440.0, 0.4, 3001, 0.0);
+    scope_wave(&sc, w);
+    feed(440.0, 0.4, 37, 0.0);
+    scope_wave(&sc, w2);
+    CHECK(w[0] >= 0 && w[0] <= 6);
+    CHECK(w2[0] >= 0 && w2[0] <= 6);
+    for (mn = 0, i = 0; i < SCOPE_WAVE_W; i++)
+        if (w[i] < mn)
+            mn = w[i];
+    CHECK_NEAR(mn, -36, 2);
+
+    /* 스펙트럼: 440 Hz 는 막대 440/(5512.5/56)=4.5 → 4 근처, 2200 Hz 는 막대 22 근처가 가장 높다 */
+    feed(440.0, 0.35, 3000, 0.0);
+    CHECK(scope_spectrum(&sc, sp) == 1);
+    for (pk = 0, i = 1; i < SCOPE_BARS; i++)
+        if (sp[i] > sp[pk])
+            pk = i;
+    CHECK(pk >= 3 && pk <= 5);
+    CHECK(sp[pk] >= SCOPE_BAR_MAX - 8);                    /* 0 dB 근처 */
+    feed(2200.0, 0.035, 3000, 0.0);                        /* 20 dB 작게 */
+    scope_spectrum(&sc, sp);
+    for (pk = 0, i = 1; i < SCOPE_BARS; i++)
+        if (sp[i] > sp[pk])
+            pk = i;
+    CHECK(pk >= 21 && pk <= 23);
+    CHECK(sp[pk] >= 36 && sp[pk] <= 48);                   /* -20 dB 는 막대 약 41 */
+
+    /* 소리가 끊기면 다시 평평하다 */
+    CHECK_EQ(scope_quiet(&sc), 0);
+    feed(440.0, 0.0, 3000, 0.0);
+    CHECK_EQ(scope_wave(&sc, w), 0);
+    CHECK_EQ(scope_quiet(&sc), 1);
+    return t_done("scope_test");
+}
