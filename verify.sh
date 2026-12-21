@@ -25,7 +25,8 @@ if tests/unit/run.sh > build/unit.log 2>&1; then cat build/unit.log; else cat bu
 
 step "시뮬레이터 스크립트 테스트"
 HOST=app/build/host/tailfm_host
-for t in tests/sim/*.txt; do
+run_sim() {
+    t=$1
     out=build/sim/$(basename "$t" .txt)
     mkdir -p "$out"
     if $HOST "$t" "$out" > "$out.log" 2>&1 && ! grep -q "^FAIL\|EXPECTATIONS FAILED" "$out.log"; then
@@ -33,7 +34,7 @@ for t in tests/sim/*.txt; do
         if [ -x "$post" ] && ! "$post" "$out" > "$out.post.log" 2>&1; then
             printf '실패 %s (사후 검사: %s)\n' "$t" "$(cat "$out.post.log")"
             FAIL=1
-            continue
+            return
         fi
         printf '통과 %s (확인 %s개)%s\n' "$t" "$(grep -c '^  ok' "$out.log")" "$( [ -f "$out.post.log" ] && printf ' %s' "$(cat "$out.post.log")")"
     else
@@ -41,7 +42,13 @@ for t in tests/sim/*.txt; do
         grep "^FAIL\|EXPECTATIONS" "$out.log" | head -10
         FAIL=1
     fi
-done
+}
+for t in tests/sim/*.txt; do run_sim "$t"; done
+
+step "수업 전부 풀기(언어마다 자동 생성한 스크립트)"
+rm -rf build/sim_gen
+.venv/bin/python tools/gen_lesson_tests.py build/sim_gen
+for t in build/sim_gen/*.txt; do run_sim "$t"; done
 
 if [ "${1:-}" = "--fw" ]; then
     step "펌웨어 빌드(컨테이너)와 이미지 검사"

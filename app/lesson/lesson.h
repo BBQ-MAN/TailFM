@@ -1,0 +1,64 @@
+/* SPDX-License-Identifier: MPL-2.0 */
+/* 수업 진행 상태기계. 화면·소리·저장을 모르는 순수 C99(호스트에서 그대로 시험한다).
+ * 표(lessons.h)는 tools/gen_content.py 가 content/ 에서 만든다. 형식: docs/content-format.md */
+#pragma once
+#include <stdint.h>
+#include "fm_engine.h"
+
+enum { ST_PAGE, ST_TRY, ST_QUIZ };
+enum { VIS_NONE, VIS_WAVE, VIS_SPECTRUM, VIS_ENVELOPE, VIS_KEYS, VIS_ALGO };
+enum { GK_KEY, GK_ANY, GK_KEYS, GK_EQ, GK_GE, GK_LE };
+enum { KN_K1, KN_K2, KN_K3, KN_K4, KN_ALGO, KN_PRESET, KN_N };
+
+typedef struct { uint8_t pid; int16_t v; } pset_t;
+typedef struct { uint8_t kind, pid; int16_t v, tol; } goal_t;
+typedef struct {
+    uint8_t type, visual, vis_op, preset, demo_note, demo_ds;
+    uint16_t s_text, s_a, s_b, s_why;
+    uint16_t set_first, set_n, goal_first, goal_n;
+    uint8_t knob[KN_N];
+    uint32_t mark;
+    uint8_t answer, a_note, b_note;
+    uint16_t a_set_first, a_set_n, b_set_first, b_set_n;
+} step_t;
+typedef struct { uint16_t title, first; uint8_t n; } unit_t;
+
+/* 값 식별자(pid) = (종류+1)*8 + (오퍼레이터-1 또는 0) */
+enum { K_ALGO, K_FB, K_TRANS, K_RATIO, K_LEVEL, K_DETUNE, K_VSENS, K_R1, K_R2, K_R3, K_R4, K_L1, K_L2, K_L3, K_L4, K_N };
+#define LP_KIND(pid) (((pid) >> 3) - 1)
+#define LP_OP(pid) ((pid) & 7)
+#define LP_PID(kind, op) (((kind) + 1) * 8 + (op))
+
+typedef struct {
+    uint8_t unit, step;          /* 지금 단원·단원 안 단계 */
+    uint8_t solved;              /* 이 단계를 마쳤다(해 보기: 목표 달성, 퀴즈: 맞힘, 설명: 항상 1) */
+    uint8_t goal_done;           /* 목표별 달성 비트(한 번 이루면 유지, 목표는 단계마다 8개 이하) */
+    uint8_t pick, wrong;         /* 퀴즈: 고른 쪽 0/1, 틀린 횟수 */
+    uint32_t keys_seen;          /* 이 단계에서 누른 건반(비트 k = 음 F3+k) */
+    fm_patch_t patch;            /* 지금 소리(음색 + set + 노브로 바꾼 것) */
+} lesson_t;
+
+/* 이벤트(반환 비트) */
+enum { LE_PATCH = 1, LE_DEMO = 2, LE_STEP = 4, LE_DONE_UNIT = 8, LE_SOLVED = 16, LE_WRONG = 32, LE_REFUSED = 64 };
+#define LESSON_KEY_LO 53         /* 맨 왼쪽 건반 F3 */
+
+int lesson_nunit(void);
+const unit_t *lesson_unit(int u);
+const step_t *lesson_cur(const lesson_t *l);
+int lesson_step_index(int unit, int step);     /* 전체 단계 번호(진행 저장 비트) */
+int lesson_nstep_total(void);
+int lesson_preset_name(int preset);            /* 음색 이름의 문자열 id */
+
+int lesson_param_get(const fm_patch_t *p, int pid);
+int lesson_param_set(fm_patch_t *p, int pid, int v);      /* 범위로 자른다. 바뀌었으면 1 */
+int lesson_param_nudge(fm_patch_t *p, int pid, int detents);
+
+int lesson_enter(lesson_t *l, int unit, int step);        /* LE_PATCH|LE_STEP, 데모가 있으면 LE_DEMO */
+int lesson_knob(lesson_t *l, int knob, int detents);      /* 노브가 이 단계에서 쓰이면 값을 바꾼다 */
+int lesson_key(lesson_t *l, int note);                    /* 건반을 눌렀다 */
+int lesson_next(lesson_t *l);                             /* SEL: 설명=다음, 해 보기=마쳤으면 다음, 퀴즈=확인/다음 */
+int lesson_move(lesson_t *l, int dir);                    /* SELECT: -1 이전, +1 다음(마치기 전의 해 보기·퀴즈는 못 넘어간다) */
+int lesson_quiz_pick(lesson_t *l, int side);              /* 고른 쪽 바꾸기 */
+void lesson_quiz_sound(const lesson_t *l, int side, fm_patch_t *out, int *note);
+uint32_t lesson_leds(const lesson_t *l);                  /* 건반 LED 안내(비트 k = F3+k) */
+int lesson_unit_complete(const uint8_t *done_bits, int unit);

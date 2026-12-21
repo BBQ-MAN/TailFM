@@ -1,0 +1,40 @@
+title = "Pitch, loudness, length"
+
+[shake]
+p = "Sound is air shaking. The wavy line on the screen is that shaking."
+
+[sine]
+p = "This sound is a sine wave. It is the smoothest, simplest shake, so it sounds pure and round."
+
+[pitch]
+p = "Faster shaking sounds higher. Shakes per second is frequency (Hz). A4 is 440 Hz."
+
+[try_lowhigh]
+i = "Press F3, the lowest key, then G5, the highest."
+
+[quiz_high]
+q = "Listen to both. Which sound is higher?"
+a = "The first"
+b = "The second"
+why = "The first was A4 and the second was A3. A4 shakes twice as fast, so it is higher."
+
+[loud]
+p = "Loudness is the width of the shaking, called amplitude. Wider waves sound louder."
+
+[try_loud]
+i = "Hold a key and turn K1 (Level) right. The wave grows."
+
+[quiz_loud]
+q = "Same pitch. Which sound is louder?"
+a = "The first"
+b = "The second"
+why = "The second had a bigger amplitude. A higher Level number means a louder sound."
+
+[length]
+p = "Length is how long a sound rings. That one was short. Every sound has its own length."
+
+[quiz_long]
+q = "Which one rings longer? Listen to the very end."
+a = "The first"
+b = "The second"
+why = "The first fades away fast. The second keeps the same loudness to the end."

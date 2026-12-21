@@ -1,0 +1,28 @@
+title = "Feedback"
+
+[self]
+p = "Feedback: an operator shakes itself with its own sound. At Feedback 0 it is a sine wave."
+
+[saw]
+p = "More feedback tilts the wave like a saw blade. It gets brighter and rougher."
+
+[try_fb]
+i = "Hold a key and turn K1 to raise Feedback to 5. Watch the wave."
+
+[bars]
+p = "In the bar picture, many harmonic bars have appeared. That is why it sounds bright."
+
+[try_down]
+i = "Now lower Feedback to 2 or less with K1."
+
+[where]
+p = "Feedback goes from 0 to 7. Only one operator gets feedback. Here it is OP6."
+
+[try_four]
+i = "Hold a key and turn K1 to set Feedback to exactly 4."
+
+[quiz_fb]
+q = "Which one is brighter and rougher?"
+a = "The first"
+b = "The second"
+why = "The second. Feedback 6 gave it many harmonics. The first was a sine wave with Feedback 0."

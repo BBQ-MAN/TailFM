@@ -1,0 +1,37 @@
+title = "Keys and note names"
+
+[lowhigh]
+p = "Keys to the left sound lower. Keys to the right sound higher."
+
+[names]
+p = "The white keys have names. In order they are C D E F G A B, and then it starts again."
+
+[find_c]
+p = "C is the white key just left of each group of two black keys. The pattern repeats."
+
+[try_c4]
+i = "Press the marked key, C4. The 4 is its group number."
+
+[try_scale]
+i = "Play the white keys from C4 up to C5, one by one, in order."
+
+[semitone]
+p = "Moving to the very next key is one semitone. It is the smallest step on the keyboard."
+
+[black]
+p = "A black key is a semitone between two white keys. The one right of C is C# (C sharp)."
+
+[try_semi]
+i = "Press C4, C#4 and D4 in order. Each step goes up one semitone."
+
+[octave]
+p = "12 semitones up from C4 is C5. This gap between the same names is an octave."
+
+[try_octave]
+i = "Press A3 and A4. A4's wave shakes twice as fast."
+
+[quiz_c5]
+q = "You will hear C4 and C5. Which one is C5?"
+a = "The first"
+b = "The second"
+why = "The second was C5. One octave up shakes exactly twice as fast. It is higher, yet sounds alike."

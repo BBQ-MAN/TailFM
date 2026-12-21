@@ -1,0 +1,333 @@
+# SPDX-License-Identifier: MPL-2.0
+"""수업·음색 변환(gen_content.py 가 부른다): content/presets.toml, content/lessons/*.toml, content/<언어>/lessons/*.toml
+ -> (추가 문자열, lessons.h 의 C 표, lessons.json). 형식은 docs/content-format.md."""
+import json
+import os
+import re
+import tomllib
+from pathlib import Path
+
+CONTENT = Path(os.environ.get("TAILFM_CONTENT", Path(__file__).resolve().parent.parent / "content"))
+KINDS = ["algo", "fb", "trans", "ratio", "level", "detune", "vsens", "r1", "r2", "r3", "r4", "l1", "l2", "l3", "l4"]
+# 종류: (최소, 최대, 노브 한 칸), ratio 는 x100 단위로 다룬다
+RANGE = {"algo": (1, 32, 1), "fb": (0, 7, 1), "trans": (-24, 24, 1), "ratio": (50, 3150, 50), "level": (0, 99, 1),
+         "detune": (-7, 7, 1), "vsens": (0, 7, 1), **{f"r{i}": (0, 99, 1) for i in range(1, 5)}, **{f"l{i}": (0, 99, 1) for i in range(1, 5)}}
+GLOBAL_KINDS = {"algo", "fb", "trans"}
+KNOBS = ["K1", "K2", "K3", "K4", "ALGO", "PRESET"]          # plat.h 의 EN_K1..EN_K4, EN_ALGO, EN_PRESET 순서가 아니라 이름으로 C 에 넘긴다
+VISUALS = ["none", "wave", "spectrum", "envelope", "keys", "algo"]
+TYPES = ["page", "try", "quiz"]
+NAMES = {"C": 0, "D": 2, "E": 4, "F": 5, "G": 7, "A": 9, "B": 11}
+FIELDS = {"page": ["p"], "try": ["i"], "quiz": ["q", "a", "b", "why"]}
+KEY_LO, KEY_HI = 53, 79
+
+
+class Fail(Exception):
+    pass
+
+
+def note_num(name, where):
+    m = re.fullmatch(r"([A-G])(#?)(-?\d)", name)
+    if not m:
+        raise Fail(f"{where}: 음 이름 {name!r} (예: C4, F#3)")
+    n = NAMES[m[1]] + (1 if m[2] else 0) + 12 * (int(m[3]) + 1)
+    return n
+
+
+def pid_of(spec, where):
+    """'op2.ratio' / 'algo' -> (pid, kind, op) ; pid = (종류+1)*8 + (오퍼레이터-1 또는 0)"""
+    m = re.fullmatch(r"(?:op([1-6])\.)?([a-z0-9]+)", spec)
+    if not m or m[2] not in KINDS:
+        raise Fail(f"{where}: 값 이름 {spec!r} (docs/content-format.md 5)")
+    kind, op = m[2], m[1]
+    if (kind in GLOBAL_KINDS) == bool(op):
+        raise Fail(f"{where}: {spec!r}: {'전체 값은 opN. 없이' if kind in GLOBAL_KINDS else '오퍼레이터 값은 opN. 을 붙여'} 쓴다")
+    return (KINDS.index(kind) + 1) * 8 + (int(op) - 1 if op else 0), kind, int(op) if op else 0
+
+
+def to_units(kind, v, where):
+    """내용의 값을 C 의 정수 단위로: ratio 는 x100"""
+    if kind == "ratio":
+        v = round(float(v) * 100)
+    elif float(v) != int(v):
+        raise Fail(f"{where}: 정수여야 한다")
+    else:
+        v = int(v)
+    lo, hi, step = RANGE[kind]
+    if not lo <= v <= hi:
+        raise Fail(f"{where}: {kind} 는 {lo}..{hi} (받은 값 {v})")
+    return v
+
+
+def parse_set(items, where):
+    out = []
+    for it in items:
+        m = re.fullmatch(r"\s*([a-z0-9.]+)\s*=\s*(-?[0-9.]+)\s*", it)
+        if not m:
+            raise Fail(f"{where}: set 항목 {it!r} (예: \"op2.ratio=2\")")
+        pid, kind, _ = pid_of(m[1], where)
+        out.append((pid, to_units(kind, m[2], f"{where} {it}")))
+    return out
+
+
+def load_presets():
+    raw = tomllib.loads((CONTENT / "presets.toml").read_text(encoding="utf-8"))
+    out = {}
+    for name, t in raw.items():
+        if not re.fullmatch(r"[a-z][a-z0-9_]*", name):
+            raise Fail(f"presets: 이름 {name!r} 은 영문 소문자·숫자·_")
+        w = f"presets.{name}"
+        p = {"algo": to_units("algo", t.get("algo", 32), w), "fb": to_units("fb", t.get("fb", 0), w),
+             "trans": to_units("trans", t.get("transpose", 0), w), "op": []}
+        for i in range(1, 7):
+            o = t.get(f"op{i}", {})
+            eg = o.get("eg", [99, 99, 99, 99, 99, 99, 99, 0])
+            if len(eg) != 8:
+                raise Fail(f"{w}.op{i}.eg 는 R1 R2 R3 R4 L1 L2 L3 L4 여덟 개")
+            p["op"].append({"ratio": to_units("ratio", o.get("ratio", 1.0), w), "detune": to_units("detune", o.get("detune", 0), w),
+                            "level": to_units("level", o.get("level", 0), w), "vsens": to_units("vsens", o.get("vsens", 0), w),
+                            "r": [to_units("r1", x, w) for x in eg[:4]], "l": [to_units("l1", x, w) for x in eg[4:]]})
+        out[name] = p
+    return out
+
+
+def apply_set(patch, sets):
+    """파이썬 쪽 패치(딕셔너리)에 set 을 적용한 복사본"""
+    p = json.loads(json.dumps(patch))
+    for pid, v in sets:
+        kind = KINDS[(pid >> 3) - 1]
+        op = pid & 7
+        if kind == "algo":
+            p["algo"] = v
+        elif kind == "fb":
+            p["fb"] = v
+        elif kind == "trans":
+            p["trans"] = v
+        elif kind in ("ratio", "level", "detune", "vsens"):
+            p["op"][op][kind] = v
+        elif kind[0] == "r":
+            p["op"][op]["r"][int(kind[1]) - 1] = v
+        else:
+            p["op"][op]["l"][int(kind[1]) - 1] = v
+    return p
+
+
+def load_units(langs, presets):
+    """-> (units(구조+문장 포함 목록), 추가 문자열 {키: {언어: 문장}})"""
+    units, strings = [], {}
+    files = sorted((CONTENT / "lessons").glob("*.toml"))
+    seen_ids = set()
+    for f in files:
+        w = f"lessons/{f.name}"
+        t = tomllib.loads(f.read_text(encoding="utf-8"))
+        uid = t.get("id")
+        if not uid or not re.fullmatch(r"[a-z][a-z0-9]*", uid) or uid in seen_ids:
+            raise Fail(f"{w}: id 가 없거나 형식이 틀리거나 겹친다")
+        seen_ids.add(uid)
+        texts = {}
+        for m in langs:
+            tf = CONTENT / m["code"] / "lessons" / f.name
+            if not tf.exists():
+                raise Fail(f"{m['code']}/lessons/{f.name}: 파일이 없다")
+            texts[m["code"]] = tomllib.loads(tf.read_text(encoding="utf-8"))
+            for stray in (CONTENT / m["code"] / "lessons").glob("*.toml"):
+                if not (CONTENT / "lessons" / stray.name).exists():
+                    raise Fail(f"{m['code']}/lessons/{stray.name}: 짝이 되는 구조 파일이 없다")
+        for m in langs:
+            if "title" not in texts[m["code"]]:
+                raise Fail(f"{m['code']}/lessons/{f.name}: title 이 없다")
+            strings.setdefault(f"t_{uid}", {})[m["code"]] = texts[m["code"]]["title"]
+        steps, ids = [], set()
+        for st in t.get("step", []):
+            sid, typ = st.get("id", ""), st.get("type", "")
+            sw = f"{w} 단계 {sid!r}"
+            if not re.fullmatch(r"[a-z][a-z0-9_]*", sid) or sid in ids:
+                raise Fail(f"{sw}: id 형식이 틀리거나 겹친다")
+            ids.add(sid)
+            if typ not in TYPES:
+                raise Fail(f"{sw}: type 은 {TYPES}")
+            for key in st:
+                if key not in {"id", "type", "visual", "vis_op", "preset", "set", "demo", "demo_ms", "goal", "knobs", "mark", "answer", "a", "b"}:
+                    raise Fail(f"{sw}: 알 수 없는 항목 {key!r}")
+            if st.get("preset", "sine") not in presets:
+                raise Fail(f"{sw}: preset {st.get('preset')!r} 이 presets.toml 에 없다")
+            if st.get("visual", "none") not in VISUALS:
+                raise Fail(f"{sw}: visual 은 {VISUALS}")
+            step = {"id": sid, "type": typ, "visual": st.get("visual", "none"), "vis_op": int(st.get("vis_op", 1)),
+                    "preset": st.get("preset", "sine"), "set": parse_set(st.get("set", []), sw),
+                    "demo": note_num(st["demo"], sw) if "demo" in st else 0, "demo_ms": int(st.get("demo_ms", 1200)),
+                    "goal": [], "knobs": {}, "mark": 0, "answer": 0, "a": None, "b": None}
+            if not 1 <= step["vis_op"] <= 6:
+                raise Fail(f"{sw}: vis_op 1..6")
+            for n in st.get("mark", []):
+                nn = note_num(n, sw)
+                if not KEY_LO <= nn <= KEY_HI:
+                    raise Fail(f"{sw}: 건반 범위(F3~G5) 밖: {n}")
+                step["mark"] |= 1 << (nn - KEY_LO)
+            if typ == "try":
+                for g in st.get("goal", []):
+                    if "key" in g:
+                        nn = note_num(g["key"], sw)
+                        if not KEY_LO <= nn <= KEY_HI:
+                            raise Fail(f"{sw}: 건반 범위(F3~G5) 밖: {g['key']}")
+                        step["goal"].append({"kind": "key", "pid": 0, "v": nn, "tol": 0})
+                        step["mark"] |= 1 << (nn - KEY_LO)
+                    elif g.get("key_any"):
+                        step["goal"].append({"kind": "any", "pid": 0, "v": 0, "tol": 0})
+                    elif "keys" in g:
+                        step["goal"].append({"kind": "keys", "pid": 0, "v": int(g["keys"]), "tol": 0})
+                    elif "param" in g:
+                        pid, kind, _ = pid_of(g["param"], sw)
+                        op = next((o for o in ("eq", "ge", "le") if o in g), None)
+                        if not op:
+                            raise Fail(f"{sw}: param 조건에는 eq/ge/le 중 하나가 필요하다")
+                        tol = to_units("ratio", g["tol"], sw) if "tol" in g and kind == "ratio" else (5 if kind == "ratio" else 0)
+                        step["goal"].append({"kind": op, "pid": pid, "v": to_units(kind, g[op], sw), "tol": tol})
+                    else:
+                        raise Fail(f"{sw}: 알 수 없는 goal {g}")
+                if not 1 <= len(step["goal"]) <= 8:
+                    raise Fail(f"{sw}: try 의 goal 은 1~8개")
+                for kn, spec in st.get("knobs", {}).items():
+                    if kn not in KNOBS:
+                        raise Fail(f"{sw}: 노브 {kn!r} (가능: {KNOBS})")
+                    step["knobs"][kn] = pid_of(spec, sw)[0]
+                if len(step["knobs"]) > 3:
+                    raise Fail(f"{sw}: 화면에는 노브 값이 최대 3개")
+                base = apply_set(presets[step["preset"]], step["set"])
+                for g in step["goal"]:           # 시작부터 이미 이뤄져 있으면 안 된다
+                    if g["kind"] in ("eq", "ge", "le"):
+                        kind = KINDS[(g["pid"] >> 3) - 1]
+                        cur = param_value(base, g["pid"])
+                        done = (abs(cur - g["v"]) <= g["tol"]) if g["kind"] == "eq" else cur >= g["v"] if g["kind"] == "ge" else cur <= g["v"]
+                        if done:
+                            raise Fail(f"{sw}: 시작 값이 이미 목표를 이룬다({kind}={cur})")
+                        if not any(v == g["pid"] for v in step["knobs"].values()):
+                            raise Fail(f"{sw}: 목표 값을 바꿀 노브(knobs)가 없다")
+            if typ == "quiz":
+                step["answer"] = {"A": 0, "B": 1}.get(st.get("answer"), None)
+                if step["answer"] is None:
+                    raise Fail(f"{sw}: answer 는 \"A\" 또는 \"B\"")
+                for side in ("a", "b"):
+                    d = st.get(side)
+                    if not d or "note" not in d:
+                        raise Fail(f"{sw}: {side} = {{ set = [...], note = \"A3\" }} 가 필요하다")
+                    step[side] = {"set": parse_set(d.get("set", []), sw), "note": note_num(d["note"], sw)}
+                if st["a"] == st["b"]:
+                    raise Fail(f"{sw}: a 와 b 가 같다")
+            # 문장
+            for m in langs:
+                tx = texts[m["code"]].get(sid)
+                if not isinstance(tx, dict) or sorted(tx) != sorted(FIELDS[typ]):
+                    raise Fail(f"{m['code']}/lessons/{f.name} [{sid}]: 항목은 정확히 {FIELDS[typ]} ({typ})")
+                for fld in FIELDS[typ]:
+                    key = {"p": f"p_{uid}_{sid}", "i": f"i_{uid}_{sid}", "q": f"q_{uid}_{sid}", "a": f"o_{uid}_{sid}_a",
+                           "b": f"o_{uid}_{sid}_b", "why": f"p_{uid}_{sid}_why"}[fld]
+                    strings.setdefault(key, {})[m["code"]] = tx[fld]
+            steps.append(step)
+        for m in langs:
+            extra = set(texts[m["code"]]) - ids - {"title"}
+            if extra:
+                raise Fail(f"{m['code']}/lessons/{f.name}: 구조에 없는 단계 {sorted(extra)}")
+        if not steps:
+            raise Fail(f"{w}: 단계가 없다")
+        units.append({"id": uid, "steps": steps})
+    return units, strings
+
+
+def param_value(p, pid):
+    kind = KINDS[(pid >> 3) - 1]
+    op = pid & 7
+    if kind in GLOBAL_KINDS:
+        return p[kind]
+    if kind in ("ratio", "level", "detune", "vsens"):
+        return p["op"][op][kind]
+    return p["op"][op]["r" if kind[0] == "r" else "l"][int(kind[1]) - 1]
+
+
+def c_tables(units, presets, ids):
+    """ids: 문자열 키 -> C 상수 이름(S_...). 반환: lessons.h 본문"""
+    L = ["/* 생성 파일: tools/gen_lessons.py. 직접 고치지 않는다. */", "#pragma once", '#include "lesson.h"', ""]
+    names = list(presets)
+    L.append(f"#define L_NPRESET {len(names)}")
+    L.append("static const fm_patch_t L_PRESET[L_NPRESET] = {")
+    for n in names:
+        p = presets[n]
+        ops = ", ".join("{%d, %d, %d, %d, 0, {{%s}, {%s}}}" % (o["ratio"], o["detune"], o["level"], o["vsens"],
+                        ", ".join(map(str, o["r"])), ", ".join(map(str, o["l"]))) for o in p["op"])
+        L.append(f"    {{{p['algo'] - 1}, {p['fb']}, {p['trans']}, 0, {{{ops}}}}}, /* {n} */")
+    L.append("};")
+    L.append("static const uint16_t L_PRESET_NAME[L_NPRESET] = {" + ", ".join(ids[f"n_p_{n}"] for n in names) + "};")
+    sets, goals, steps, ulist = [], [], [], []
+    knob_idx = {"K1": 0, "K2": 1, "K3": 2, "K4": 3, "ALGO": 4, "PRESET": 5}
+    GK = {"key": "GK_KEY", "any": "GK_ANY", "keys": "GK_KEYS", "eq": "GK_EQ", "ge": "GK_GE", "le": "GK_LE"}
+
+    def add_sets(lst):
+        first = len(sets)
+        sets.extend(lst)
+        return first, len(lst)
+    for u in units:
+        first = len(steps)
+        for st in u["steps"]:
+            sf, sn = add_sets(st["set"])
+            gf = len(goals)
+            goals.extend(st["goal"])
+            knob = [0] * 6
+            for k, pid in st["knobs"].items():
+                knob[knob_idx[k]] = pid
+            sid = f"{u['id']}_{st['id']}"
+            if st["type"] == "page":
+                tx, a, b, why = ids[f"p_{sid}"], "0", "0", "0"
+            elif st["type"] == "try":
+                tx, a, b, why = ids[f"i_{sid}"], "0", "0", "0"
+            else:
+                tx, a, b, why = ids[f"q_{sid}"], ids[f"o_{sid}_a"], ids[f"o_{sid}_b"], ids[f"p_{sid}_why"]
+            af, an = add_sets(st["a"]["set"]) if st["a"] else (0, 0)
+            bf, bn = add_sets(st["b"]["set"]) if st["b"] else (0, 0)
+            steps.append("    {ST_%s, VIS_%s, %d, %d, %d, %d, %s, %s, %s, %s, %d, %d, %d, %d, {%s}, 0x%XU, %d, %d, %d, %d, %d, %d, %d}, /* %s */" % (
+                st["type"].upper(), st["visual"].upper(), st["vis_op"] - 1, names.index(st["preset"]), st["demo"],
+                (st["demo_ms"] + 99) // 100, tx, a, b, why, sf, sn, gf, len(st["goal"]), ", ".join(map(str, knob)), st["mark"], st["answer"],
+                st["a"]["note"] if st["a"] else 0, st["b"]["note"] if st["b"] else 0, af, an, bf, bn, sid))
+        ulist.append("    {%s, %d, %d}, /* %s */" % (ids[f"t_{u['id']}"], first, len(u["steps"]), u["id"]))
+    L.append("static const pset_t L_SETS[] = {")
+    L += [f"    {{{pid}, {v}}}," for pid, v in sets] or ["    {0, 0},"]
+    L.append("};")
+    L.append("static const goal_t L_GOALS[] = {")
+    L += [f"    {{{GK[g['kind']]}, {g['pid']}, {g['v']}, {g['tol']}}}," for g in goals] or ["    {0, 0, 0, 0},"]
+    L.append("};")
+    L.append("/* type, visual, vis_op, preset, demo_note, demo_ds, s_text, s_a, s_b, s_why, set_first, set_n, goal_first, goal_n, knob[6],")
+    L.append("   mark, answer, a_note, b_note, a_set_first, a_set_n, b_set_first, b_set_n */")
+    L.append("static const step_t L_STEPS[] = {")
+    L += steps or ["    {0},"]
+    L.append("};")
+    L.append("static const unit_t L_UNITS[] = {")
+    L += ulist or ["    {0, 0, 0},"]
+    L.append("};")
+    L.append(f"#define L_NUNIT {len(ulist)}")
+    L.append(f"#define L_NSTEP {len(steps)}")
+    return "\n".join(L) + "\n"
+
+
+def describe(units, presets, langs, per):
+    """시험 스크립트 생성기(gen_lesson_tests.py)가 읽는 설명: 단계마다 종류·목표·노브·시작 값·문장"""
+    out = []
+    for u in units:
+        steps = []
+        for st in u["steps"]:
+            sid = f"{u['id']}_{st['id']}"
+            d = {"id": st["id"], "type": st["type"], "answer": st["answer"], "goal": [], "text": {}, "why": {}}
+            key = {"page": "p", "try": "i", "quiz": "q"}[st["type"]] + "_" + sid
+            for m in langs:
+                d["text"][m["code"]] = per[m["code"]][key]
+                if st["type"] == "quiz":
+                    d["why"][m["code"]] = per[m["code"]][f"p_{sid}_why"]
+            base = apply_set(presets[st["preset"]], st["set"])
+            for g in st["goal"]:
+                e = dict(g)
+                if g["pid"]:
+                    kind = KINDS[(g["pid"] >> 3) - 1]
+                    e["start"] = param_value(base, g["pid"])
+                    e["step"] = RANGE[kind][2]
+                    e["knob"] = next(k for k, pid in st["knobs"].items() if pid == g["pid"])
+                d["goal"].append(e)
+            steps.append(d)
+        out.append({"id": u["id"], "steps": steps})
+    return out

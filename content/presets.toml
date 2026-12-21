@@ -1,0 +1,193 @@
+# 음색(패치) 정의 — 언어 공통. 형식은 docs/content-format.md 2.
+# 값은 이 프로젝트에서 직접 정한 것이다(다른 신시사이저의 공장 음색을 옮기지 않았다).
+
+[sine]                              # 사인파 하나
+algo = 32
+[sine.op1]
+level = 99
+
+[pair]                              # 오퍼레이터 2가 오퍼레이터 1(소리)을 흔든다
+algo = 1
+[pair.op1]
+ratio = 1.0
+level = 99
+[pair.op2]
+ratio = 1.0
+level = 60
+
+[pluck]                             # 사인파에 "퉁" 하고 사라지는 엔벨로프
+algo = 32
+[pluck.op1]
+level = 99
+eg = [99, 45, 40, 60, 99, 50, 0, 0]
+
+[pad]                               # 천천히 커지고 천천히 사라지는 엔벨로프
+algo = 32
+[pad.op1]
+level = 99
+eg = [35, 99, 99, 30, 99, 99, 99, 0]
+
+[fbsaw]                             # 피드백이 걸린 오퍼레이터 6 하나 (알고리즘 32 에서 피드백은 6번)
+algo = 32
+fb = 0
+[fbsaw.op6]
+level = 99
+
+[six]                               # 여섯 개를 모두 켠 연습용: 알고리즘을 바꾸면 소리가 달라진다
+algo = 1
+fb = 0
+[six.op1]
+ratio = 1.0
+level = 90
+[six.op2]
+ratio = 2.0
+level = 62
+[six.op3]
+ratio = 1.0
+level = 80
+[six.op4]
+ratio = 3.0
+level = 58
+[six.op5]
+ratio = 1.0
+level = 70
+[six.op6]
+ratio = 1.0
+level = 55
+
+[bell]                              # 종: 정수가 아닌 비율(3.5)이 쇳소리를 만든다
+algo = 5
+[bell.op1]
+ratio = 1.0
+level = 99
+eg = [99, 30, 20, 40, 99, 75, 0, 0]
+[bell.op2]
+ratio = 3.5
+level = 76
+eg = [99, 40, 30, 50, 99, 60, 20, 0]
+[bell.op3]
+ratio = 2.0
+level = 82
+eg = [99, 32, 22, 40, 99, 70, 0, 0]
+[bell.op4]
+ratio = 7.0
+level = 62
+eg = [99, 60, 40, 60, 99, 40, 0, 0]
+
+[epiano]                            # 일렉트릭 피아노: 본체 + 짧게 "땅" 하는 높은 변조(비율 14)
+algo = 5
+[epiano.op1]
+ratio = 1.0
+level = 99
+vsens = 3
+eg = [99, 40, 25, 60, 99, 72, 0, 0]
+[epiano.op2]
+ratio = 1.0
+level = 60
+vsens = 5
+eg = [99, 45, 30, 60, 99, 45, 15, 0]
+[epiano.op3]
+ratio = 1.0
+detune = 2
+level = 86
+vsens = 3
+eg = [99, 40, 25, 60, 99, 72, 0, 0]
+[epiano.op4]
+ratio = 14.0
+level = 56
+vsens = 6
+eg = [99, 78, 60, 70, 99, 0, 0, 0]
+
+[bass]                              # 베이스: 짧게 튀는 소리 + 한 옥타브 아래 받침
+algo = 5
+[bass.op1]
+ratio = 1.0
+level = 99
+eg = [99, 55, 40, 70, 99, 72, 40, 0]
+[bass.op2]
+ratio = 1.0
+level = 72
+eg = [99, 60, 45, 70, 99, 38, 22, 0]
+[bass.op5]
+ratio = 0.5
+level = 84
+eg = [99, 50, 40, 70, 99, 85, 60, 0]
+[bass.op6]
+ratio = 1.0
+level = 58
+eg = [99, 55, 40, 70, 99, 50, 30, 0]
+
+[brass]                             # 금관: 변조가 소리보다 늦게 커져서 "빠~앙" 하고 밝아진다
+algo = 5
+fb = 3
+[brass.op1]
+ratio = 1.0
+level = 99
+eg = [80, 70, 99, 60, 99, 95, 90, 0]
+[brass.op2]
+ratio = 1.0
+level = 80
+eg = [58, 60, 99, 60, 99, 90, 78, 0]
+[brass.op3]
+ratio = 1.0
+detune = 3
+level = 90
+eg = [78, 70, 99, 60, 99, 95, 90, 0]
+[brass.op4]
+ratio = 1.0
+level = 74
+eg = [55, 60, 99, 60, 99, 88, 74, 0]
+[brass.op5]
+ratio = 1.0
+detune = -3
+level = 80
+eg = [76, 70, 99, 60, 99, 95, 90, 0]
+[brass.op6]
+ratio = 1.0
+level = 68
+eg = [52, 60, 99, 60, 99, 86, 72, 0]
+
+[organ]                             # 오르간: 여섯 개의 사인파를 더한다(알고리즘 32). 비율 = 음 높이의 배수
+algo = 32
+[organ.op1]
+ratio = 0.5
+level = 84
+eg = [88, 99, 99, 78, 99, 99, 99, 0]
+[organ.op2]
+ratio = 1.0
+level = 99
+eg = [88, 99, 99, 78, 99, 99, 99, 0]
+[organ.op3]
+ratio = 2.0
+level = 88
+eg = [88, 99, 99, 78, 99, 99, 99, 0]
+[organ.op4]
+ratio = 3.0
+level = 72
+eg = [88, 99, 99, 78, 99, 99, 99, 0]
+[organ.op5]
+ratio = 4.0
+level = 78
+eg = [88, 99, 99, 78, 99, 99, 99, 0]
+[organ.op6]
+ratio = 6.0
+level = 60
+eg = [88, 99, 99, 78, 99, 99, 99, 0]
+
+[harm]                              # 배음 더하기: 1·2·3·4·5배 사인파를 더한다(알고리즘 32). 레벨은 대략 1/n 크기(8칸 = 절반)
+algo = 32
+[harm.op1]
+ratio = 1.0
+level = 99
+[harm.op2]
+ratio = 2.0
+level = 91
+[harm.op3]
+ratio = 3.0
+level = 86
+[harm.op4]
+ratio = 4.0
+level = 83
+[harm.op5]
+ratio = 5.0
+level = 80

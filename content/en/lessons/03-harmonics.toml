@@ -1,0 +1,34 @@
+title = "Timbre and harmonics"
+
+[timbre]
+p = "Two sounds can have the same pitch and still feel different. That feel is called timbre."
+
+[smooth]
+p = "Here is the sine wave again. Its wave is smooth. It is just one single shake."
+
+[overtone]
+p = "The first sound had a bumpy wave. Small sounds shaking 2x, 3x faster were mixed in."
+
+[spectrum]
+p = "Those small sounds are called harmonics. In the spectrum, each bar is one sound."
+
+[sine_bar]
+p = "A sine wave has just one bar. It has no harmonics at all. Bars further right are higher."
+
+[try_add2]
+i = "Hold a key. Turn K1 to raise the 2x harmonic."
+
+[try_add3]
+i = "Now the 3x harmonic. Hold a key and turn K1 to raise it."
+
+[try_add45]
+i = "Raise the 4x harmonic with K1, the 5x with K2. Listen!"
+
+[bright]
+p = "More harmonics make a brighter, fuller sound. The mix of harmonics shapes the timbre."
+
+[quiz_more]
+q = "Same pitch. Which sound has more harmonics?"
+a = "The first"
+b = "The second"
+why = "The second. The first was a plain sine wave, so it sounded simpler and rounder."

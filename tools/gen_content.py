@@ -11,15 +11,18 @@
 - --check: 파일을 쓰지 않고 검사만 한다.
 """
 import json
+import os
 import sys
 import tomllib
 from pathlib import Path
 
+import gen_lessons
+
 from PIL import Image, ImageDraw, ImageFont
 
 ROOT = Path(__file__).resolve().parent.parent
-CONTENT = ROOT / "content"
-GEN = ROOT / "app" / "gen"
+CONTENT = Path(os.environ.get("TAILFM_CONTENT", ROOT / "content"))   # 시험용으로 다른 폴더를 가리킬 수 있다
+GEN = Path(os.environ.get("TAILFM_GEN", ROOT / "app" / "gen"))
 FONT_PX = 14          # 본문 글꼴 크기(픽셀)
 FONT_WGHT = 500       # 작은 글씨가 어두운 화면에서 또렷하도록 중간 굵기
 FONTS = {"kr": ROOT / "assets/fonts/NotoSansKR-VF.ttf", "jp": ROOT / "assets/fonts/NotoSansJP-VF.ttf"}
@@ -27,7 +30,7 @@ ALPHA_STEPS = (32, 96, 176)   # 0..255 투명도를 4단계(0,1,2,3)로 나누�
 
 # 문자열 종류: 첫 글자 -> (최대 폭 px, 최대 줄 수). 화면 폭 240, 좌우 여백 8.
 CLASSES = {
-    "t": (224, 1),   # 제목
+    "t": (176, 1),   # 제목
     "m": (200, 1),   # 메뉴 항목
     "h": (232, 1),   # 아래쪽 조작 안내
     "n": (112, 1),   # 짧은 이름표(노브 이름, 단위 등)
@@ -40,6 +43,9 @@ CLASSES = {
 
 class Fail(Exception):
     pass
+
+
+gen_lessons.Fail = Fail      # 수업 변환기의 오류도 같은 방식으로 알린다
 
 
 def load_langs():
@@ -72,7 +78,11 @@ def load_strings(langs):
         errs += [f"{m['code']}: 남는 키 {k}" for k in sorted(b - a)]
     if errs:
         raise Fail("언어 사이 키가 다르다:\n  " + "\n  ".join(errs))
-    keys = sorted(per[ref])
+    return check_keys(langs, per)
+
+
+def check_keys(langs, per):
+    keys = sorted(per[langs[0]["code"]])
     for k in keys:
         if k[0] not in CLASSES or k[1] != "_":
             raise Fail(f"키 {k!r}: 첫 글자는 {''.join(CLASSES)} 중 하나, 그 뒤에 '_'")
@@ -138,6 +148,17 @@ def main():
     check = "--check" in sys.argv
     langs = load_langs()
     keys, per = load_strings(langs)
+    presets = gen_lessons.load_presets()
+    units, extra = gen_lessons.load_units(langs, presets)
+    for k, v in extra.items():
+        if k in per[langs[0]["code"]]:
+            raise Fail(f"수업 문장 키 {k} 가 ui.toml 과 겹친다")
+        for m in langs:
+            per[m["code"]][k] = v[m["code"]]
+    keys, per = check_keys(langs, per)
+    for n in presets:
+        if f"n_p_{n}" not in keys:
+            raise Fail(f"음색 {n}: ui.toml 에 n_p_{n} 이 없다")
     fonts_used = sorted({m["font"] for m in langs})
     cps = {fid: set(range(0x20, 0x7F)) for fid in fonts_used}   # 코드가 그리는 ASCII(음 이름·숫자·단위)는 항상 넣는다
     for m in langs:                       # 언어 이름은 자기 언어의 글꼴로 그린다(언어 고르는 화면)
@@ -198,7 +219,10 @@ def main():
 
     if not check:
         GEN.mkdir(parents=True, exist_ok=True)
-        for name, lines in (("tt_font.h", fh), ("tt_strings.h", sh)):
+        ids = {k: f"S_{k.upper()}" for k in keys}
+        lh = gen_lessons.c_tables(units, presets, ids).split("\n")
+        (GEN / "lessons.json").write_text(json.dumps(gen_lessons.describe(units, presets, langs, per), ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+        for name, lines in (("tt_font.h", fh), ("tt_strings.h", sh), ("lessons.h", lh)):
             p = GEN / name
             new = "\n".join(lines) + "\n"
             if not p.exists() or p.read_text(encoding="utf-8") != new:

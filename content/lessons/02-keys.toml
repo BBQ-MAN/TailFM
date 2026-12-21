@@ -1,0 +1,84 @@
+# 2단원: 건반, 음 이름, 반음, 옥타브.
+id = "u02"
+
+[[step]]
+id = "lowhigh"
+type = "page"
+visual = "keys"
+preset = "sine"
+demo = "C4"
+
+[[step]]
+id = "names"
+type = "page"
+visual = "keys"
+preset = "sine"
+mark = ["C4", "D4", "E4", "F4", "G4", "A4", "B4"]
+demo = "C4"
+
+[[step]]
+id = "find_c"
+type = "page"
+visual = "keys"
+preset = "sine"
+mark = ["C4", "C5"]
+
+[[step]]
+id = "try_c4"
+type = "try"
+visual = "keys"
+preset = "sine"
+goal = [ { key = "C4" } ]
+
+[[step]]
+id = "try_scale"
+type = "try"
+visual = "keys"
+preset = "sine"
+goal = [ { key = "C4" }, { key = "D4" }, { key = "E4" }, { key = "F4" }, { key = "G4" }, { key = "A4" }, { key = "B4" }, { key = "C5" } ]
+
+[[step]]
+id = "semitone"
+type = "page"
+visual = "keys"
+preset = "sine"
+mark = ["E4", "F4"]
+
+[[step]]
+id = "black"
+type = "page"
+visual = "keys"
+preset = "sine"
+mark = ["C#4"]
+demo = "C#4"
+
+[[step]]
+id = "try_semi"
+type = "try"
+visual = "keys"
+preset = "sine"
+goal = [ { key = "C4" }, { key = "C#4" }, { key = "D4" } ]
+
+[[step]]
+id = "octave"
+type = "page"
+visual = "keys"
+preset = "sine"
+mark = ["C4", "C5"]
+demo = "C5"
+
+[[step]]
+id = "try_octave"
+type = "try"
+visual = "wave"
+preset = "sine"
+goal = [ { key = "A3" }, { key = "A4" } ]
+
+[[step]]
+id = "quiz_c5"
+type = "quiz"
+visual = "keys"
+preset = "sine"
+answer = "B"
+a = { note = "C4" }
+b = { note = "C5" }

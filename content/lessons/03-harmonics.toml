@@ -1,0 +1,80 @@
+# 3단원: 음색과 배음. harm 음색(1~5배 사인파의 합)으로 배음을 하나씩 더한다.
+id = "u03"
+
+[[step]]
+id = "timbre"
+type = "page"
+visual = "wave"
+preset = "harm"
+demo = "A3"
+
+[[step]]
+id = "smooth"
+type = "page"
+visual = "wave"
+preset = "sine"
+demo = "A3"
+
+[[step]]
+id = "overtone"
+type = "page"
+visual = "wave"
+preset = "harm"
+demo = "A3"
+
+[[step]]
+id = "spectrum"
+type = "page"
+visual = "spectrum"
+preset = "harm"
+demo = "A3"
+
+[[step]]
+id = "sine_bar"
+type = "page"
+visual = "spectrum"
+preset = "sine"
+demo = "A3"
+
+[[step]]
+id = "try_add2"
+type = "try"
+visual = "spectrum"
+preset = "harm"
+set = ["op2.level=68", "op3.level=0", "op4.level=0", "op5.level=0"]
+goal = [ { param = "op2.level", ge = 88 } ]
+knobs = { K1 = "op2.level" }
+
+[[step]]
+id = "try_add3"
+type = "try"
+visual = "spectrum"
+preset = "harm"
+set = ["op3.level=64", "op4.level=0", "op5.level=0"]
+goal = [ { param = "op3.level", ge = 84 } ]
+knobs = { K1 = "op3.level" }
+
+[[step]]
+id = "try_add45"
+type = "try"
+visual = "spectrum"
+preset = "harm"
+set = ["op4.level=62", "op5.level=60"]
+goal = [ { param = "op4.level", ge = 80 }, { param = "op5.level", ge = 78 } ]
+knobs = { K1 = "op4.level", K2 = "op5.level" }
+
+[[step]]
+id = "bright"
+type = "page"
+visual = "wave"
+preset = "harm"
+demo = "A3"
+
+[[step]]
+id = "quiz_more"
+type = "quiz"
+visual = "none"
+preset = "harm"
+answer = "B"
+a = { set = ["op2.level=0", "op3.level=0", "op4.level=0", "op5.level=0"], note = "A3" }
+b = { note = "A3" }

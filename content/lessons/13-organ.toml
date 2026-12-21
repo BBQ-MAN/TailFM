@@ -1,0 +1,77 @@
+# 13단원 실습: 오르간. 알고리즘 32 로 사인파 여섯 개를 더한다(비율 0.5, 1, 2, 3, 4, 6).
+id = "u13"
+
+[[step]]
+id = "listen"
+type = "page"
+visual = "spectrum"
+preset = "organ"
+demo = "C4"
+demo_ms = 1800
+
+[[step]]
+id = "parts"
+type = "page"
+visual = "algo"
+preset = "organ"
+
+[[step]]
+id = "ratios"
+type = "page"
+visual = "spectrum"
+preset = "organ"
+demo = "C4"
+
+[[step]]
+id = "try_ratio"
+type = "try"
+visual = "spectrum"
+preset = "organ"
+set = ["op4.ratio=5"]
+goal = [ { param = "op4.ratio", eq = 3.0 } ]
+knobs = { K1 = "op4.ratio" }
+
+[[step]]
+id = "try_level"
+type = "try"
+visual = "spectrum"
+preset = "organ"
+set = ["op3.level=66"]
+goal = [ { param = "op3.level", ge = 86 } ]
+knobs = { K1 = "op3.level" }
+
+[[step]]
+id = "steady"
+type = "page"
+visual = "envelope"
+vis_op = 2
+preset = "organ"
+demo = "C4"
+
+[[step]]
+id = "try_steady"
+type = "try"
+visual = "envelope"
+vis_op = 2
+preset = "organ"
+set = ["op2.l3=75"]
+goal = [ { param = "op2.l3", ge = 95 } ]
+knobs = { K1 = "op2.l3" }
+
+[[step]]
+id = "quiz_full"
+type = "quiz"
+visual = "none"
+preset = "organ"
+answer = "A"
+a = { note = "C4" }
+b = { set = ["op4.level=0", "op5.level=0", "op6.level=0"], note = "C4" }
+
+[[step]]
+id = "try_final"
+type = "try"
+visual = "spectrum"
+preset = "organ"
+set = ["op5.ratio=2", "op6.level=40"]
+goal = [ { param = "op5.ratio", eq = 4.0 }, { param = "op6.level", ge = 58 } ]
+knobs = { K1 = "op5.ratio", K2 = "op6.level" }

@@ -1,0 +1,73 @@
+# 8단원: 알고리즘. 1 = OP2->OP1 과 OP6->5->4->3 쌓기, 5 = 두 개씩 세 쌍, 32 = 모두 나란히(전부 반송파).
+id = "u08"
+
+[[step]]
+id = "connect"
+type = "page"
+visual = "algo"
+preset = "six"
+demo = "A3"
+
+[[step]]
+id = "read"
+type = "page"
+visual = "algo"
+preset = "six"
+
+[[step]]
+id = "stack"
+type = "page"
+visual = "algo"
+preset = "six"
+demo = "A3"
+
+[[step]]
+id = "pairs"
+type = "page"
+visual = "algo"
+preset = "six"
+set = ["algo=5"]
+demo = "A3"
+
+[[step]]
+id = "row"
+type = "page"
+visual = "algo"
+preset = "six"
+set = ["algo=32"]
+demo = "A3"
+
+[[step]]
+id = "try_algo5"
+type = "try"
+visual = "algo"
+preset = "six"
+goal = [ { param = "algo", eq = 5 } ]
+knobs = { ALGO = "algo" }
+
+[[step]]
+id = "try_algo32"
+type = "try"
+visual = "algo"
+preset = "six"
+set = ["algo=26"]
+goal = [ { param = "algo", eq = 32 } ]
+knobs = { ALGO = "algo" }
+
+[[step]]
+id = "explore"
+type = "try"
+visual = "algo"
+preset = "six"
+set = ["algo=5"]
+goal = [ { param = "algo", eq = 1 } ]
+knobs = { ALGO = "algo" }
+
+[[step]]
+id = "quiz_stack"
+type = "quiz"
+visual = "none"
+preset = "six"
+answer = "A"
+a = { set = ["algo=1"], note = "A3" }
+b = { set = ["algo=32"], note = "A3" }

@@ -1,0 +1,95 @@
+# 5단원: 변조. 변조 레벨(깊이)은 밝기, 비율은 막대(옆띠)의 자리를 정한다.
+id = "u05"
+
+[[step]]
+id = "depth"
+type = "page"
+visual = "spectrum"
+preset = "pair"
+demo = "A3"
+
+[[step]]
+id = "try_depth"
+type = "try"
+visual = "spectrum"
+preset = "pair"
+set = ["op2.level=45"]
+goal = [ { param = "op2.level", ge = 68 } ]
+knobs = { K1 = "op2.level" }
+
+[[step]]
+id = "sideband"
+type = "page"
+visual = "spectrum"
+preset = "pair"
+set = ["op2.level=70"]
+demo = "A3"
+
+[[step]]
+id = "ratio"
+type = "page"
+visual = "spectrum"
+preset = "pair"
+set = ["op2.level=70"]
+
+[[step]]
+id = "try_ratio3"
+type = "try"
+visual = "spectrum"
+preset = "pair"
+set = ["op2.level=70"]
+goal = [ { param = "op2.ratio", eq = 3.0 } ]
+knobs = { K1 = "op2.ratio" }
+
+[[step]]
+id = "whole"
+type = "page"
+visual = "spectrum"
+preset = "pair"
+set = ["op2.level=70", "op2.ratio=3"]
+demo = "A3"
+
+[[step]]
+id = "try_bell"
+type = "try"
+visual = "spectrum"
+preset = "pair"
+set = ["op2.level=70"]
+goal = [ { param = "op2.ratio", eq = 3.5 } ]
+knobs = { K1 = "op2.ratio" }
+
+[[step]]
+id = "metal"
+type = "page"
+visual = "spectrum"
+preset = "pair"
+set = ["op2.level=70", "op2.ratio=3.5"]
+demo = "A3"
+
+[[step]]
+id = "quiz_ratio"
+type = "quiz"
+visual = "none"
+preset = "pair"
+set = ["op2.level=70"]
+answer = "B"
+a = { set = ["op2.ratio=1"], note = "A3" }
+b = { set = ["op2.ratio=3.5"], note = "A3" }
+
+[[step]]
+id = "quiz_depth"
+type = "quiz"
+visual = "none"
+preset = "pair"
+answer = "A"
+a = { set = ["op2.level=75"], note = "A3" }
+b = { set = ["op2.level=35"], note = "A3" }
+
+[[step]]
+id = "try_final"
+type = "try"
+visual = "spectrum"
+preset = "pair"
+set = ["op2.level=40"]
+goal = [ { param = "op2.ratio", eq = 2.0 }, { param = "op2.level", ge = 65 } ]
+knobs = { K1 = "op2.ratio", K2 = "op2.level" }

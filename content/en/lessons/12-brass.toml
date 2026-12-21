@@ -1,0 +1,31 @@
+title = "Lab: brass"
+
+[listen]
+p = "Here is the finished brass. It goes 'bwaah' and gets brighter as it blows."
+
+[parts]
+p = "All three pairs of Algorithm 5. All six have Ratio 1. The carriers are OP1, OP3 and OP5."
+
+[late]
+p = "Modulator OP2 has a slow R1, so it grows after its carrier. The sound gets brighter."
+
+[try_swell]
+i = "OP2's R1 is too fast. Lower it to 60 or less with K1."
+
+[try_layers]
+i = "Stack up: OP3 Level 88+ on K1, OP5 Level 78+ on K2."
+
+[thick]
+p = "OP3 and OP5 have Detune +3 and -3. Sounds slightly apart stack up and sound thick."
+
+[try_detune]
+i = "OP5 Detune is 0. Lower it to -3 with K1, then hold a key."
+
+[try_fb]
+i = "Raise Feedback to 3 or more with K1 to add a rough edge."
+
+[quiz_swell]
+q = "Which one gets brighter as it plays?"
+a = "The first"
+b = "The second"
+why = "The second. In the first, the modulators had R1 at 99, so it was bright from the start."

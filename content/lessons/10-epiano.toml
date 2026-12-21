@@ -1,0 +1,94 @@
+# 10단원 실습: 전자 피아노. OP2->OP1 부드러운 몸통, OP4(비율 14, 짧은 엔벨로프)->OP3 "땅" 하는 소리.
+id = "u10"
+
+[[step]]
+id = "listen"
+type = "page"
+visual = "wave"
+preset = "epiano"
+demo = "C4"
+demo_ms = 2000
+
+[[step]]
+id = "parts"
+type = "page"
+visual = "algo"
+preset = "epiano"
+
+[[step]]
+id = "try_body"
+type = "try"
+visual = "wave"
+preset = "epiano"
+set = ["op2.level=40"]
+goal = [ { param = "op2.level", ge = 58 } ]
+knobs = { K1 = "op2.level" }
+
+[[step]]
+id = "tine"
+type = "page"
+visual = "spectrum"
+preset = "epiano"
+demo = "C4"
+
+[[step]]
+id = "try_tine_ratio"
+type = "try"
+visual = "spectrum"
+preset = "epiano"
+set = ["op4.ratio=10"]
+goal = [ { param = "op4.ratio", eq = 14.0 } ]
+knobs = { K1 = "op4.ratio" }
+
+[[step]]
+id = "try_tine_level"
+type = "try"
+visual = "spectrum"
+preset = "epiano"
+set = ["op4.level=36"]
+goal = [ { param = "op4.level", ge = 54 } ]
+knobs = { K1 = "op4.level" }
+
+[[step]]
+id = "tine_env"
+type = "page"
+visual = "envelope"
+vis_op = 4
+preset = "epiano"
+demo = "C4"
+
+[[step]]
+id = "try_tine_env"
+type = "try"
+visual = "envelope"
+vis_op = 4
+preset = "epiano"
+set = ["op4.r2=55"]
+goal = [ { param = "op4.r2", ge = 75 } ]
+knobs = { K1 = "op4.r2" }
+
+[[step]]
+id = "detune"
+type = "page"
+visual = "wave"
+preset = "epiano"
+demo = "C4"
+demo_ms = 2500
+
+[[step]]
+id = "try_detune"
+type = "try"
+visual = "wave"
+preset = "epiano"
+set = ["op3.detune=0"]
+goal = [ { param = "op3.detune", ge = 2 } ]
+knobs = { K1 = "op3.detune" }
+
+[[step]]
+id = "quiz_tine"
+type = "quiz"
+visual = "none"
+preset = "epiano"
+answer = "B"
+a = { set = ["op4.level=0"], note = "C4" }
+b = { note = "C4" }

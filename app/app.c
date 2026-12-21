@@ -5,6 +5,7 @@
 #include "tt_strings.h"
 #include "ui_draw.c"
 #include "audio.c"
+#include "lesson.c"
 
 /* ================================================================ 설정과 진도 === */
 #define SET_MAGIC 0x54464D31u            /* "TFM1" */
@@ -13,7 +14,8 @@ typedef struct {
     uint32_t magic;
     uint8_t lang;                        /* 0..TT_NLANG-1, 아직 안 골랐으면 LANG_NONE */
     uint8_t ver;
-    uint8_t rsv[2];
+    uint8_t best;                        /* 소리 맞히기 최고 점수 */
+    uint8_t rsv;
     uint8_t done[32];                    /* 끝낸 수업 단계(비트) */
 } settings_t;
 static settings_t set;
@@ -24,7 +26,7 @@ static void settings_defaults(void)
     set.magic = SET_MAGIC;
     set.lang = LANG_NONE;
     set.ver = 1;
-    set.rsv[0] = set.rsv[1] = 0;
+    set.best = set.rsv = 0;
     for (i = 0; i < sizeof set.done; i++)
         set.done[i] = 0;
 }
@@ -39,7 +41,7 @@ static void settings_load(void)
 static int settings_save(void) { return plat_store_save(OBJ_SETTINGS, &set, sizeof set); }
 
 /* ================================================================== 화면 상태 === */
-enum { SC_LANG, SC_MENU, SC_LEARN, SC_FREE, SC_SETTINGS, SC_RESET, SC_ABOUT, SC_N };
+enum { SC_LANG, SC_MENU, SC_LEARN, SC_FREE, SC_SETTINGS, SC_RESET, SC_ABOUT, SC_STEP, SC_UDONE, SC_CHAL, SC_N };
 static struct {
     uint8_t screen;
     uint8_t cur;                         /* 목록에서 고른 줄 */
@@ -113,6 +115,8 @@ void app_init(void)
     settings_load();
 }
 
+static void learn_key(int note);          /* lesson_ui.c */
+
 /* 건반: 눌림·뗌을 소리와 USB-MIDI 로 보낸다. enable 0 이면 누르고 있던 것을 모두 놓는다 */
 static void play_keys(int enable)
 {
@@ -130,6 +134,8 @@ static void play_keys(int enable)
             play.vel = (uint8_t)v;
             play.last = (int16_t)note;
             audio_note_on((uint8_t)note, (uint8_t)v);
+            if (ui.screen == SC_STEP)
+                learn_key(note);
             plat_midi_send(0x09u | 0x90u << 8 | (uint32_t)note << 16 | v << 24, TO_USB);
         } else if (!(keys & bit) && (play.keys & bit) && play.held[k] >= 0) {
             audio_note_off((uint8_t)play.held[k]);
@@ -142,20 +148,24 @@ static void play_keys(int enable)
     play.keys = keys;
 }
 
+#include "lesson_ui.c"
+#include "free_ui.c"
+
 /* ==================================================================== 입력 === */
-#define MENU_N 3
-static const uint8_t MENU_ID[MENU_N] = {S_M_LEARN, S_M_FREE, S_M_SETTINGS};   /* (S_ 번호는 키 이름순이라 직접 적는다) */
+#define MENU_N 4
+static const uint8_t MENU_ID[MENU_N] = {S_M_LEARN, S_M_FREE, S_M_CHAL, S_M_SETTINGS};   /* (S_ 번호는 키 이름순이라 직접 적는다) */
 static void input(void)
 {
     uint32_t btn = plat_buttons(), pressed = btn & ~ui.btn;
     int32_t e = plat_enc(EN_SELECT), k;
     int n = 0;
+    int32_t enc[NE];
     ui.btn = btn;
-    for (k = 0; k < NE; k++)             /* 쓰지 않는 노브의 움직임도 비워 둔다 */
-        if (k != EN_SELECT)
-            (void)plat_enc((int)k);
+    for (k = 0; k < NE; k++)             /* 노브의 움직임을 모아 두고(쓰지 않는 것도 비운다) */
+        enc[k] = k == EN_SELECT ? 0 : plat_enc((int)k);
     switch (ui.screen) {
     case SC_LANG: n = TT_NLANG; break;
+    case SC_LEARN: n = lesson_nunit(); break;
     case SC_MENU: n = MENU_N; break;
     case SC_SETTINGS: n = 3; break;
     case SC_RESET: n = 2; break;
@@ -170,6 +180,14 @@ static void input(void)
                 speak_text(TT_LANG_ASCII[ui.cur]);
         }
     }
+    if (ui.screen == SC_CHAL) {
+        chal_input(pressed, enc);
+        pressed = 0;
+    }
+    if (ui.screen == SC_LEARN || ui.screen == SC_STEP || ui.screen == SC_UDONE) {
+        learn_input(pressed, ui.screen == SC_STEP ? e : 0, enc);
+        pressed = 0;                     /* 아래의 공통 처리를 건너뛴다 */
+    }
     if (pressed & (1u << B_SEL)) {
         switch (ui.screen) {
         case SC_LANG:
@@ -181,7 +199,17 @@ static void input(void)
                 goto_screen(SC_MENU, 0);
             break;
         case SC_MENU:
-            goto_screen(ui.cur == 0 ? SC_LEARN : ui.cur == 1 ? SC_FREE : SC_SETTINGS, 0);
+            if (ui.cur == 0) {
+                goto_screen(SC_LEARN, learn_first_open());
+            } else if (ui.cur == 1) {
+                free_enter();
+                goto_screen(SC_FREE, 0);
+            } else if (ui.cur == 2) {
+                chal_enter();
+                goto_screen(SC_CHAL, 0);
+            } else {
+                goto_screen(SC_SETTINGS, 0);
+            }
             break;
         case SC_SETTINGS:
             if (ui.cur == 0) {
@@ -198,6 +226,7 @@ static void input(void)
                 uint32_t i;
                 for (i = 0; i < sizeof set.done; i++)
                     set.done[i] = 0;
+                set.best = 0;
                 settings_save();
             }
             goto_screen(SC_SETTINGS, 1);
@@ -208,9 +237,8 @@ static void input(void)
     }
     if ((pressed & (1u << B_HOME)) && set.lang < TT_NLANG) {
         switch (ui.screen) {
-        case SC_LEARN:
         case SC_FREE:
-        case SC_SETTINGS: goto_screen(SC_MENU, ui.screen == SC_LEARN ? 0 : ui.screen == SC_FREE ? 1 : 2); break;
+        case SC_SETTINGS: goto_screen(SC_MENU, ui.screen == SC_FREE ? 1 : 3); break;
         case SC_LANG: goto_screen(ui.lang_from_settings ? SC_SETTINGS : SC_MENU, 0); break;
         case SC_RESET: goto_screen(SC_SETTINGS, 1); break;
         case SC_ABOUT: goto_screen(SC_SETTINGS, 2); break;
@@ -218,17 +246,19 @@ static void input(void)
         }
     }
     if (ui.screen == SC_FREE) {
+        free_input(e, enc);
         if (pressed & (1u << B_OCTDN))
             play.oct = (int8_t)clamp(play.oct - 1, -2, 2), ui.redraw = 1;
         if (pressed & (1u << B_OCTUP))
             play.oct = (int8_t)clamp(play.oct + 1, -2, 2), ui.redraw = 1;
     }
-    play_keys(ui.screen == SC_FREE);
+    play_keys(ui.screen == SC_FREE || ui.screen == SC_STEP || ui.screen == SC_CHAL);
     plat_glow(1);
-    plat_leds((ui.screen == SC_MENU || ui.screen == SC_SETTINGS ? 1u << B_SEL : 0u) |
+    plat_leds((ui.screen == SC_MENU || ui.screen == SC_SETTINGS || ui.screen == SC_LEARN || ui.screen == SC_STEP || ui.screen == SC_CHAL ? 1u << B_SEL : 0u) |
+                  (ui.screen == SC_STEP || ui.screen == SC_CHAL ? 1u << B_PLAY : 0u) |
                   (ui.screen != SC_MENU && ui.screen != SC_LANG ? 1u << B_HOME : 0u) |
                   (ui.screen == SC_FREE ? (1u << B_OCTDN | 1u << B_OCTUP) : 0u),
-              play.keys);
+              play.keys | (ui.screen == SC_STEP ? lesson_leds(&L.l) : 0u));
 }
 
 void app_input_only(void) { input(); }
@@ -286,30 +316,6 @@ static void draw_about(void)
     ui_footer(f, str(S_H_ABOUT));
 }
 
-static void draw_free(void)
-{
-    int f = cur_font();
-    char t[16], o[8];
-    ui_header(f, str(S_T_FREE));
-    if (play.last >= 0) {
-        note_name(play.last, t);
-        ui_text_center(120, 60, f, t, COL_ACC);
-    }
-    o[0] = 'O'; o[1] = 'C'; o[2] = 'T'; o[3] = ' ';
-    int_text(play.oct, o + 4);
-    ui_text_right(232, 4, f, o, COL_DIM);
-    ui_keyboard(8, 140, play.keys, 0);
-    ui_footer(f, str(S_H_FREE));
-}
-
-static void draw_soon(int title)
-{
-    int f = cur_font();
-    ui_header(f, str(title));
-    ui_para(8, 40, f, str(S_P_SOON), SCR_W - 16, 3, COL_TXT);
-    ui_footer(f, str(S_H_BACK));
-}
-
 static void draw(void)
 {
     cv_begin(SCR_W, 240, COL_BG);
@@ -317,7 +323,10 @@ static void draw(void)
     switch (ui.screen) {
     case SC_LANG: draw_lang(); break;
     case SC_MENU: draw_menu(); break;
-    case SC_LEARN: draw_soon(S_T_LEARN); break;
+    case SC_LEARN: draw_learn_list(); break;
+    case SC_STEP: draw_step(); break;
+    case SC_UDONE: draw_unit_done(); break;
+    case SC_CHAL: draw_chal(); break;
     case SC_FREE: draw_free(); break;
     case SC_SETTINGS: draw_settings(); break;
     case SC_RESET: draw_reset(); break;
@@ -338,6 +347,7 @@ void app_frame(void)
 {
     static uint8_t last_screen = 0xFF, last_cur = 0xFF;
     input();
+    learn_frame();
     if (ui.screen != last_screen || ui.cur != last_cur) {
         last_screen = ui.screen;
         last_cur = ui.cur;
@@ -369,6 +379,30 @@ int app_expect(const char *what, int *got)
         *got = play.oct;
     else if (!strcmp(what, "voices"))
         *got = fm_active_voices(&eng);
+    else if (!strcmp(what, "score"))
+        *got = ch.score;
+    else if (!strcmp(what, "round"))
+        *got = ch.round;
+    else if (!strcmp(what, "best_pos"))
+        *got = set.best > 0;
+    else if (!strcmp(what, "score_pos"))
+        *got = ch.score > 0;
+    else if (!strcmp(what, "preset"))
+        *got = fr.preset;
+    else if (!strcmp(what, "algo"))
+        *got = cur_patch.algo + 1;
+    else if (!strcmp(what, "unit"))
+        *got = L.l.unit;
+    else if (!strcmp(what, "step"))
+        *got = L.l.step;
+    else if (!strcmp(what, "solved"))
+        *got = L.l.solved;
+    else if (!strcmp(what, "pick"))
+        *got = L.l.pick;
+    else if (!strcmp(what, "wrong"))
+        *got = L.l.wrong;
+    else if (!strcmp(what, "done"))
+        *got = lesson_unit_complete(set.done, ui.cur < lesson_nunit() ? ui.cur : 0);
     else
         return 0;
     return 1;

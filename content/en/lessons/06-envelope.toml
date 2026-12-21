@@ -1,0 +1,37 @@
+title = "The envelope"
+
+[shape]
+p = "Loudness changes over time. This one goes 'pom' and fades. That shape is the envelope."
+
+[swell]
+p = "This one grows slowly. Same sine wave, different envelope, so it feels different."
+
+[rate_level]
+p = "An envelope is drawn with Rates R1-R4 and Levels L1-L4. R is how fast, L is how far."
+
+[hold]
+p = "Press a key: it starts at L4, goes to L1 at R1, to L2 at R2, to L3 at R3, then stays at L3."
+
+[release]
+p = "Let go: it moves to L4 at speed R4. The slower R4 is, the longer it rings after you let go."
+
+[try_attack]
+i = "Hold a key. Turn K1 to raise Rate R1. It grows faster."
+
+[try_sustain]
+i = "Hold a key. Raise Level L3 with K1. The sound stays on."
+
+[try_release]
+i = "Lower Rate R4 with K1. It rings on after you let go."
+
+[quiz_attack]
+q = "Which one gets loud right away?"
+a = "The first"
+b = "The second"
+why = "The second. Its Rate R1 was 99, very fast. The first had R1 at 35, so it grew slowly."
+
+[quiz_hold]
+q = "Which one keeps the same loudness to the end?"
+a = "The first"
+b = "The second"
+why = "The first. L2 and L3 were 99, so it did not fade while held. The second had L3 at 0."

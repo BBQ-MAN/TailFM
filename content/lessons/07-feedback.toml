@@ -1,0 +1,67 @@
+# 7단원: 피드백. 알고리즘 32 에서 피드백은 오퍼레이터 6 에 걸린다(fbsaw 는 OP6 하나).
+id = "u07"
+
+[[step]]
+id = "self"
+type = "page"
+visual = "wave"
+preset = "fbsaw"
+demo = "A3"
+
+[[step]]
+id = "saw"
+type = "page"
+visual = "wave"
+preset = "fbsaw"
+set = ["fb=6"]
+demo = "A3"
+
+[[step]]
+id = "try_fb"
+type = "try"
+visual = "wave"
+preset = "fbsaw"
+goal = [ { param = "fb", ge = 5 } ]
+knobs = { K1 = "fb" }
+
+[[step]]
+id = "bars"
+type = "page"
+visual = "spectrum"
+preset = "fbsaw"
+set = ["fb=6"]
+demo = "A3"
+
+[[step]]
+id = "try_down"
+type = "try"
+visual = "spectrum"
+preset = "fbsaw"
+set = ["fb=7"]
+goal = [ { param = "fb", le = 2 } ]
+knobs = { K1 = "fb" }
+
+[[step]]
+id = "where"
+type = "page"
+visual = "algo"
+preset = "fbsaw"
+set = ["fb=4"]
+
+[[step]]
+id = "try_four"
+type = "try"
+visual = "wave"
+preset = "fbsaw"
+set = ["fb=1"]
+goal = [ { param = "fb", eq = 4 } ]
+knobs = { K1 = "fb" }
+
+[[step]]
+id = "quiz_fb"
+type = "quiz"
+visual = "none"
+preset = "fbsaw"
+answer = "B"
+a = { set = ["fb=0"], note = "A3" }
+b = { set = ["fb=6"], note = "A3" }

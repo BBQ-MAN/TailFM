@@ -1,0 +1,81 @@
+# 1단원: 소리의 높이·크기·길이. 사인파만 쓴다.
+id = "u01"
+
+[[step]]
+id = "shake"
+type = "page"
+visual = "wave"
+preset = "sine"
+demo = "A3"
+
+[[step]]
+id = "sine"
+type = "page"
+visual = "wave"
+preset = "sine"
+demo = "A3"
+
+[[step]]
+id = "pitch"
+type = "page"
+visual = "wave"
+preset = "sine"
+demo = "A4"
+
+[[step]]
+id = "try_lowhigh"
+type = "try"
+visual = "wave"
+preset = "sine"
+goal = [ { key = "F3" }, { key = "G5" } ]
+
+[[step]]
+id = "quiz_high"
+type = "quiz"
+visual = "none"
+preset = "sine"
+answer = "A"
+a = { note = "A4" }
+b = { note = "A3" }
+
+[[step]]
+id = "loud"
+type = "page"
+visual = "wave"
+preset = "sine"
+demo = "A3"
+
+[[step]]
+id = "try_loud"
+type = "try"
+visual = "wave"
+preset = "sine"
+set = ["op1.level=75"]
+goal = [ { param = "op1.level", ge = 95 } ]
+knobs = { K1 = "op1.level" }
+
+[[step]]
+id = "quiz_loud"
+type = "quiz"
+visual = "none"
+preset = "sine"
+answer = "B"
+a = { set = ["op1.level=78"], note = "A3" }
+b = { note = "A3" }
+
+[[step]]
+id = "length"
+type = "page"
+visual = "wave"
+preset = "sine"
+demo = "A3"
+demo_ms = 400
+
+[[step]]
+id = "quiz_long"
+type = "quiz"
+visual = "none"
+preset = "sine"
+answer = "B"
+a = { set = ["op1.r2=55", "op1.l2=0", "op1.l3=0"], note = "A3" }
+b = { note = "A3" }

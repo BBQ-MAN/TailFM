@@ -1,0 +1,40 @@
+title = "Ratio and depth"
+
+[depth]
+p = "The modulator's Level sets how hard it shakes. This is the depth. More depth, brighter sound."
+
+[try_depth]
+i = "Hold a key. Turn K1 to raise OP2's Level. New bars appear."
+
+[sideband]
+p = "New bars are sidebands. They sit each side of the carrier, spaced by OP2's frequency."
+
+[ratio]
+p = "The Ratio of OP1 sets the pitch. The Ratio of OP2 sets the gap between the bars."
+
+[try_ratio3]
+i = "Turn K1 to set OP2's Ratio to 3. Watch the bar gaps."
+
+[whole]
+p = "With whole ratios like 1, 2 or 3, bars land on harmonics. So it sounds clear."
+
+[try_bell]
+i = "Now set the Ratio of OP2 to 3.5. How does the sound change?"
+
+[metal]
+p = "With 3.5, not a whole number, bars move off the harmonics. It sounds like a bell."
+
+[quiz_ratio]
+q = "Which one sounds like metal, like a bell?"
+a = "The first"
+b = "The second"
+why = "The second. With OP2 Ratio 3.5, the bars were off the harmonics. The first used 1."
+
+[quiz_depth]
+q = "Same ratio, different depth. Which one is brighter?"
+a = "The first"
+b = "The second"
+why = "The first. OP2 Level was 75, so it shook harder and made more bars."
+
+[try_final]
+i = "Set OP2's Ratio to 2 with K1 and its Level to 65+ with K2."

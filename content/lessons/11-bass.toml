@@ -1,0 +1,77 @@
+# 11단원 실습: 베이스. OP2->OP1 짧게 튀는 소리, OP6->OP5(비율 0.5) 한 옥타브 아래 받침.
+id = "u11"
+
+[[step]]
+id = "listen"
+type = "page"
+visual = "wave"
+preset = "bass"
+demo = "G3"
+
+[[step]]
+id = "parts"
+type = "page"
+visual = "algo"
+preset = "bass"
+
+[[step]]
+id = "try_sub_ratio"
+type = "try"
+visual = "spectrum"
+preset = "bass"
+set = ["op5.ratio=2"]
+goal = [ { param = "op5.ratio", eq = 0.5 } ]
+knobs = { K1 = "op5.ratio" }
+
+[[step]]
+id = "try_sub_level"
+type = "try"
+visual = "spectrum"
+preset = "bass"
+set = ["op5.level=62"]
+goal = [ { param = "op5.level", ge = 82 } ]
+knobs = { K1 = "op5.level" }
+
+[[step]]
+id = "punch"
+type = "page"
+visual = "envelope"
+vis_op = 2
+preset = "bass"
+demo = "G3"
+
+[[step]]
+id = "try_punch_level"
+type = "try"
+visual = "wave"
+preset = "bass"
+set = ["op2.level=52"]
+goal = [ { param = "op2.level", ge = 70 } ]
+knobs = { K1 = "op2.level" }
+
+[[step]]
+id = "try_punch_env"
+type = "try"
+visual = "envelope"
+vis_op = 2
+preset = "bass"
+set = ["op2.l2=60"]
+goal = [ { param = "op2.l2", le = 40 } ]
+knobs = { K1 = "op2.l2" }
+
+[[step]]
+id = "try_play"
+type = "try"
+visual = "keys"
+preset = "bass"
+mark = ["F3", "G3", "A3", "C4"]
+goal = [ { keys = 4 } ]
+
+[[step]]
+id = "quiz_sub"
+type = "quiz"
+visual = "none"
+preset = "bass"
+answer = "B"
+a = { set = ["op5.level=0"], note = "G3" }
+b = { note = "G3" }

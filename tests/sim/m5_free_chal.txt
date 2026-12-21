@@ -1,0 +1,67 @@
+# M5: 자유 연주의 음색·알고리즘·오퍼레이터 편집, 소리 맞히기 도전(점수·최고 점수 저장)
+listen
+wait 600
+turn SELECT 1
+tap SEL
+wait 100
+# 메뉴 -> 자유 연주
+turn SELECT 1
+tap SEL
+wait 100
+expect screen 3
+expect preset 0
+expect algo 32
+screen_has Sine wave
+# PRESET 노브로 종(bell)으로 바꾸면 알고리즘 5
+turn PRESET 6
+wait 50
+expect preset 6
+expect algo 5
+screen_has Bell
+shot m5_free_bell.png
+# ALGO 노브, 오퍼레이터 고르기(SELECT) 와 K 노브
+turn ALGO 1
+wait 50
+expect algo 6
+turn SELECT 2
+turn K1 2
+turn K2 -5
+wait 50
+screen_has OP3
+shot m5_free_edit.png
+key 5 down 100
+wait 500
+expect voices 1
+key 5 up
+wait 1500
+# 소리 맞히기
+tap HOME
+wait 50
+expect screen 1
+turn SELECT 1
+tap SEL
+wait 100
+expect screen 9
+expect round 1
+screen_has Round 1
+tap PLAY
+wait 300
+expect voices 1
+wait 1600
+expect voices 0
+shot m5_chal_ask.png
+# 일부러 안 맞추고 제출 -> 점수와 최고 점수
+tap SEL
+wait 100
+screen_has Score
+screen_has Best
+shot m5_chal_result.png
+expect score_pos 1
+expect best_pos 1
+tap SEL
+wait 100
+expect round 2
+# 다시 켜도 최고 점수가 남는다(사후: 저장 횟수)
+reboot
+wait 600
+expect best_pos 1

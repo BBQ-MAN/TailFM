@@ -114,7 +114,7 @@ static void ui_text_right(int32_t rx, int32_t y, int font, const char *s, uint16
 }
 
 /* 문단: 폭 maxw 안에서 줄을 나눠 그린다. 그린 줄 수를 돌려준다 */
-static int ui_para(int32_t x, int32_t y, int font, const char *s, int32_t maxw, int maxlines, uint16_t col)
+static int ui_para_p(int32_t x, int32_t y, int font, const char *s, int32_t maxw, int maxlines, uint16_t col, int pitch)
 {
     tt_line_t ln[8];
     int n = tt_wrap(font, s, maxw, maxlines > 8 ? 8 : maxlines, ln), i;
@@ -123,8 +123,13 @@ static int ui_para(int32_t x, int32_t y, int font, const char *s, int32_t maxw, 
         len++;
     scr_add(s, len);
     for (i = 0; i < n && i < maxlines && i < 8; i++)
-        text_at(x, y + i * LINE_PITCH, font, ln[i].s, ln[i].len, col);
+        text_at(x, y + i * pitch, font, ln[i].s, ln[i].len, col);
     return n;
+}
+
+static int ui_para(int32_t x, int32_t y, int font, const char *s, int32_t maxw, int maxlines, uint16_t col)
+{
+    return ui_para_p(x, y, font, s, maxw, maxlines, col, LINE_PITCH);
 }
 
 static void ui_header(int font, const char *title)
@@ -133,11 +138,12 @@ static void ui_header(int font, const char *title)
     cv_rect(8, 26, SCR_W - 16, 1, COL_LINE);
 }
 
-static void ui_footer(int font, const char *hint)
+static void ui_footer_c(int font, const char *hint, uint16_t col)
 {
     cv_rect(8, 212, SCR_W - 16, 1, COL_LINE);
-    ui_text(8, 218, font, hint, COL_DIM);
+    ui_text(8, 218, font, hint, col);
 }
+static void ui_footer(int font, const char *hint) { ui_footer_c(font, hint, COL_DIM); }
 
 /* 목록: 항목마다 한 줄, 고른 항목은 주황 막대 */
 static void ui_list_row(int32_t y, int font, const char *s, int on)

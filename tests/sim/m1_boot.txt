@@ -25,6 +25,7 @@ expect screen 1
 screen_has TailFM
 screen_has Learn
 screen_has Free play
+screen_has Guess the sound
 screen_has Settings
 screen_not 배우기
 expect store_writes 1
@@ -35,7 +36,7 @@ expect lang 1
 expect screen 1
 screen_has Learn
 # 메뉴 -> 설정 -> 언어 바꾸기 -> 日本語
-turn SELECT 2
+turn SELECT 3
 wait 50
 tap SEL
 wait 50

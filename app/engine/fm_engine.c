@@ -485,12 +485,15 @@ static void voice_sub(fm_engine_t *e, fm_voice_t *v, uint32_t n)
     for (k = 0; k < 6u; k++)
         v->gain[k] = gt[k];
 
-    {   /* 반송파 수로 나누어(소리 하나의 최대치를 1.0 으로) 섞는다. 훔치는 중이면 이득을 줄인다 */
-        int ncar = 0;
+    {   /* 반송파 출력 레벨의 진폭 합으로 나누어(합이 1 보다 크면) 소리 하나의 최대치가 1.0 을 넘지 않게 섞는다.
+         * 소리 나는 반송파가 하나뿐이면 그대로(1.0), 오르간처럼 여럿이면 합쳐서 1.0. 레벨을 올리면 부드럽게 따라 바뀐다.
+         * 훔치는 중이면 이득을 줄인다 */
+        float den = 0.0f;
         int32_t scale;
         for (k = 0; k < 6u; k++)
-            ncar += (car >> k) & 1;
-        scale = (int32_t)(v->vgain * 32768.0f) / (ncar > 0 ? ncar : 1);
+            if ((car >> k) & 1)
+                den += fm_level_gain(e->patch.op[k].level);
+        scale = (int32_t)(v->vgain * 32768.0f / (den > 1.0f ? den : 1.0f));
         if (v->steal) {
             v->vgain -= 0.5f;
             if (v->vgain <= 0.0f) {
@@ -517,13 +520,14 @@ void fm_render(fm_engine_t *e, int32_t *lr, uint32_t frames)
             if (v->active)
                 voice_sub(e, v, n);
         }
-        for (i = 0; i < n; i++) {                   /* 부드러운 제한기: ±1.5(전체 크기의 1.5 배) 안에서 1.5x - 0.5x^3 꼴 */
-            float x = (float)e->mix[i] * (0.35f / 32768.0f / 1.5f), y;
-            if (x > 1.0f)
-                x = 1.0f;
-            else if (x < -1.0f)
-                x = -1.0f;
-            y = x * (1.5f - 0.5f * x * x) * 8388607.0f;
+        for (i = 0; i < n; i++) {                   /* 부드러운 제한기: 0.5 까지는 그대로, 그 위는 곡선으로 휘어 ±1.5 에서 1.0 에 닿는다 */
+            float x = (float)e->mix[i] * (0.35f / 32768.0f), a = x < 0.0f ? -x : x, y = a;
+            if (a > 0.5f) {
+                float s2 = (a - 0.5f) * 1.0f;                 /* (a - T) / (2 (1 - T)), T = 0.5 */
+                s2 = s2 > 1.0f ? 1.0f : s2;
+                y = 0.5f + 0.5f * (2.0f * s2 - s2 * s2);
+            }
+            y = (x < 0.0f ? -y : y) * 8388607.0f;
             lr[2u * (done + i)] = lr[2u * (done + i) + 1u] = (int32_t)y;
         }
         done += n;

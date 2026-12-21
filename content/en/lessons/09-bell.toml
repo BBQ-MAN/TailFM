@@ -1,0 +1,34 @@
+title = "Lab: bell"
+
+[listen]
+p = "First, listen to the finished bell. Next you will build it, one part at a time."
+
+[parts]
+p = "We use two pairs of Algorithm 5. OP2 shakes OP1 and OP4 shakes OP3. OP5 and OP6 are off."
+
+[try_ratio]
+i = "OP2 Ratio 1 is too plain. Set it to 3.5 with K1 and play."
+
+[why_metal]
+p = "3.5 is not a whole number, so bars fall off the harmonics. That is the bell's metal tone."
+
+[try_op3]
+i = "Second carrier OP3 is quiet. Raise it to Level 80+ with K1."
+
+[try_op4]
+i = "Set the Ratio of OP4 to 7 with K1 to add a high ring."
+
+[ring]
+p = "A bell starts at once, then fades slowly even while held. L3 is 0; R2 and R3 are slow."
+
+[try_decay]
+i = "R2 of OP1 is too fast. Lower it to 32 or less with K1."
+
+[quiz_bell]
+q = "Which one sounds more like a real bell?"
+a = "The first"
+b = "The second"
+why = "The second. The first had its ratios changed to 1 and 2, so it was plain with no metal tone."
+
+[try_final]
+i = "Ratio 3.5 on K1, Level 74+ on K2, Ratio 7 on K3. Finish the bell!"

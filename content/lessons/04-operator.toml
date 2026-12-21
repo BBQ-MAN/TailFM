@@ -1,0 +1,70 @@
+# 4단원: 오퍼레이터, 반송파와 변조기.
+id = "u04"
+
+[[step]]
+id = "operator"
+type = "page"
+visual = "wave"
+preset = "sine"
+demo = "A3"
+
+[[step]]
+id = "settings"
+type = "page"
+visual = "wave"
+preset = "sine"
+
+[[step]]
+id = "try_ratio"
+type = "try"
+visual = "wave"
+preset = "sine"
+goal = [ { param = "op1.ratio", eq = 2.0 } ]
+knobs = { K1 = "op1.ratio" }
+
+[[step]]
+id = "carrier"
+type = "page"
+visual = "algo"
+preset = "pair"
+set = ["op2.level=0"]
+demo = "A3"
+
+[[step]]
+id = "modulator"
+type = "page"
+visual = "algo"
+preset = "pair"
+demo = "A3"
+
+[[step]]
+id = "push"
+type = "page"
+visual = "wave"
+preset = "pair"
+demo = "A3"
+
+[[step]]
+id = "try_mod"
+type = "try"
+visual = "wave"
+preset = "pair"
+set = ["op2.level=40"]
+goal = [ { param = "op2.level", ge = 62 } ]
+knobs = { K1 = "op2.level" }
+
+[[step]]
+id = "quiet"
+type = "page"
+visual = "algo"
+preset = "pair"
+set = ["op1.level=0"]
+
+[[step]]
+id = "quiz_mod"
+type = "quiz"
+visual = "none"
+preset = "pair"
+answer = "B"
+a = { set = ["op2.level=0"], note = "A3" }
+b = { set = ["op2.level=70"], note = "A3" }

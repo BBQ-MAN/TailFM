@@ -1,0 +1,221 @@
+/* SPDX-License-Identifier: MPL-2.0 */
+/* 자유 연주 편집기(음색 고르기·알고리즘·오퍼레이터 값)와 "소리 맞히기" 도전 화면. app.c 가 lesson_ui.c 뒤에서 포함한다. */
+#include "challenge.c"
+
+static struct {
+    uint8_t preset, op;                  /* 고른 음색 번호, 편집 중인 오퍼레이터 0..5 */
+} fr;
+static struct {
+    fm_patch_t target, mine;
+    uint8_t phase;                       /* 0 맞추는 중, 1 결과 */
+    uint8_t round, score;
+    uint32_t rng;
+} ch;
+
+#define CH_NOTE 57                       /* 도전에서 들려주는 음: A3 */
+
+/* ---- 자유 연주 ---- */
+static void free_enter(void)
+{
+    seq_cur = &cur_patch;
+    audio_set_patch(&cur_patch);
+}
+
+static void free_input(int32_t sel_turn, const int32_t *enc)
+{
+    int ch_ = 0, d;
+    if (sel_turn) {
+        int op = clamp((int32_t)fr.op + sel_turn, 0, 5);
+        if (op != fr.op) {
+            fr.op = (uint8_t)op;
+            ui.redraw = 1;
+        }
+    }
+    if ((d = (int)enc[EN_PRESET]) != 0) {
+        fr.preset = (uint8_t)((((int)fr.preset + d) % L_NPRESET + L_NPRESET) % L_NPRESET);
+        cur_patch = L_PRESET[fr.preset];
+        ch_ = 1;
+    }
+    ch_ |= lesson_param_nudge(&cur_patch, LP_PID(K_ALGO, 0), (int)enc[EN_ALGO]);
+    ch_ |= lesson_param_nudge(&cur_patch, LP_PID(K_RATIO, fr.op), (int)enc[EN_K1]);
+    ch_ |= lesson_param_nudge(&cur_patch, LP_PID(K_LEVEL, fr.op), (int)enc[EN_K2]);
+    ch_ |= lesson_param_nudge(&cur_patch, LP_PID(K_DETUNE, fr.op), (int)enc[EN_K3]);
+    ch_ |= lesson_param_nudge(&cur_patch, LP_PID(K_FB, 0), (int)enc[EN_K4]);
+    if (ch_) {
+        audio_set_patch(&cur_patch);
+        ui.redraw = 1;
+    }
+}
+
+static void param_row(int32_t y, int f, const char *tag, const fm_patch_t *pt, int pid, uint16_t col)
+{
+    char lb[40], vb[12];
+    label_text(pid, lb);
+    value_text(pt, pid, vb);
+    ui_text(8, y, f, tag, COL_ACC);
+    ui_text(44, y, f, lb, COL_TXT);
+    ui_text_right(232, y, f, vb, col);
+}
+
+static void draw_free(void)
+{
+    int f = cur_font();
+    char t[16], o[8], a[12];
+    ui_header(f, str(S_T_FREE));
+    o[0] = 'O'; o[1] = 'C'; o[2] = 'T'; o[3] = ' ';
+    int_text(play.oct, o + 4);
+    ui_text_right(232, 4, f, o, COL_DIM);
+    if (play.last >= 0) {
+        note_name(play.last, t);
+        ui_text_right(160, 4, f, t, COL_TXT);
+    }
+    vis_draw_algo(f, &cur_patch, fr.op);
+    ui_text(8, 112, f, str(lesson_preset_name(fr.preset)), COL_ACC);
+    a[0] = 'A'; a[1] = 'L'; a[2] = 'G'; a[3] = 'O'; a[4] = ' ';
+    int_text(cur_patch.algo + 1, a + 5);
+    ui_text_right(232, 112, f, a, COL_DIM);
+    param_row(136, f, "K1", &cur_patch, LP_PID(K_RATIO, fr.op), COL_TXT);
+    param_row(154, f, "K2", &cur_patch, LP_PID(K_LEVEL, fr.op), COL_TXT);
+    param_row(172, f, "K3", &cur_patch, LP_PID(K_DETUNE, fr.op), COL_TXT);
+    param_row(190, f, "K4", &cur_patch, LP_PID(K_FB, 0), COL_TXT);
+    ui_footer(f, str(S_H_FREE));
+}
+
+/* ---- 소리 맞히기 ---- */
+static const uint8_t CH_PID[3] = {LP_PID(K_RATIO, 1), LP_PID(K_LEVEL, 1), LP_PID(K_RATIO, 0)};
+
+static void chal_new(void)
+{
+    ch.rng = ch.rng * 2654435761u + plat_ms() + 12345u;
+    chal_make_target(&ch.target, &ch.rng);
+    chal_make_start(&ch.mine);
+    ch.phase = 0;
+    ch.round++;
+    seq_alt = &ch.target;
+    seq_cur = &ch.mine;
+    audio_set_patch(&ch.mine);
+    ui.redraw = 1;
+}
+
+static void chal_enter(void)
+{
+    ch.round = 0;
+    play.oct = 0;
+    audio_all_off();
+    chal_new();
+}
+
+static void chal_leave(void)
+{
+    seq_stop();
+    audio_all_off();
+    seq_cur = &cur_patch;
+    audio_set_patch(&cur_patch);
+    goto_screen(SC_MENU, 2);
+}
+
+static void chal_input(uint32_t pressed, const int32_t *enc)
+{
+    static const uint8_t ROLE[3] = {EN_K1, EN_K2, EN_K3};
+    int i, changed = 0;
+    if (pressed & (1u << B_HOME)) {
+        chal_leave();
+        return;
+    }
+    if (ch.phase == 0)
+        for (i = 0; i < 3; i++)
+            changed |= lesson_param_nudge(&ch.mine, CH_PID[i], (int)enc[ROLE[i]]);
+    if (changed) {
+        audio_set_patch(&ch.mine);
+        ui.redraw = 1;
+    }
+    if (pressed & (1u << B_PLAY)) {
+        seq_stop();
+        seq_add(0, SQ_ON, 3, CH_NOTE);
+        seq_add(1200, SQ_OFF, 3, 0);
+        seq_add(1500, SQ_RESTORE, 0, 0);
+        seq_begin();
+    }
+    if (pressed & (1u << B_SEL)) {
+        if (ch.phase == 0) {
+            ch.score = (uint8_t)chal_score(&ch.target, &ch.mine);
+            if (ch.score > set.best) {
+                set.best = ch.score;
+                settings_save();
+            }
+            ch.phase = 1;
+            ui.redraw = 1;
+        } else {
+            chal_new();
+        }
+    }
+}
+
+static void draw_chal(void)
+{
+    int f = cur_font(), i;
+    char b[24], *e;
+    const char *w;
+    ui_header(f, str(S_T_CHAL));
+    int_text(ch.round, b);
+    {
+        char r[24];
+        const char *n = str(S_N_ROUND);
+        int k = 0;
+        while (*n && k < 14)
+            r[k++] = *n++;
+        r[k++] = ' ';
+        for (e = b; *e; e++)
+            r[k++] = *e;
+        r[k] = 0;
+        ui_text_right(232, 4, f, r, COL_DIM);
+    }
+    if (ch.phase == 0) {
+        ui_para_p(8, 34, f, str(S_P_CHAL), 224, 3, COL_TXT, LPITCH);
+        for (i = 0; i < 3; i++) {
+            char tag[3] = {'K', (char)('1' + i), 0};
+            param_row(112 + i * 20, f, tag, &ch.mine, CH_PID[i], COL_TXT);
+        }
+        ui_footer(f, str(S_H_CHAL));
+        return;
+    }
+    w = str(S_N_SCORE);
+    {
+        char s[40];
+        int k = 0;
+        while (*w && k < 20)
+            s[k++] = *w++;
+        s[k++] = ' ';
+        int_text(ch.score, s + k);
+        ui_text_center(120, 36, f, s, ch.score >= 80 ? COL_OK : ch.score >= 50 ? COL_ACC : COL_BAD);
+    }
+    {
+        char s[40];
+        int k = 0;
+        w = str(S_N_BEST);
+        while (*w && k < 20)
+            s[k++] = *w++;
+        s[k++] = ' ';
+        int_text(set.best, s + k);
+        ui_text_center(120, 58, f, s, COL_DIM);
+    }
+    ui_text(8, 84, f, str(S_N_MINE), COL_DIM);
+    for (i = 0; i < 3; i++) {
+        char lb[40], vm[12], vt[12], out[28];
+        int k = 0;
+        label_text(CH_PID[i], lb);
+        value_text(&ch.mine, CH_PID[i], vm);
+        value_text(&ch.target, CH_PID[i], vt);
+        for (w = vm; *w;)
+            out[k++] = *w++;
+        out[k++] = ' ';
+        out[k++] = '/';
+        out[k++] = ' ';
+        for (w = vt; *w;)
+            out[k++] = *w++;
+        out[k] = 0;
+        ui_text(8, 108 + i * 22, f, lb, COL_TXT);
+        ui_text_right(232, 108 + i * 22, f, out, lesson_param_get(&ch.mine, CH_PID[i]) == lesson_param_get(&ch.target, CH_PID[i]) ? COL_OK : COL_ACC);
+    }
+    ui_footer(f, str(S_H_CHAL_RES));
+}

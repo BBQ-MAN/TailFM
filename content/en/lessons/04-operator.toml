@@ -1,0 +1,31 @@
+title = "Operators"
+
+[operator]
+p = "This synth has 6 small parts that each make a sine wave. They are called operators."
+
+[settings]
+p = "Each operator has a Ratio (pitch times) and a Level (loudness). Ratio 1 is the key's pitch."
+
+[try_ratio]
+i = "Hold a key. Turn K1 to set OP1's Ratio to 2: one octave up."
+
+[carrier]
+p = "An operator you hear directly is called a carrier. Right now only OP1 is sounding."
+
+[modulator]
+p = "OP2 is not heard. It shakes OP1 instead. An operator that shakes another is a modulator."
+
+[push]
+p = "The modulator nudges the carrier's shaking to and fro, very fast. That changes the timbre."
+
+[try_mod]
+i = "Hold a key. Turn K1 to raise OP2's Level. Watch the wave."
+
+[quiet]
+p = "If the carrier OP1 has Level 0, you hear nothing. A modulator cannot be heard on its own."
+
+[quiz_mod]
+q = "In which sound is the modulator shaking OP1?"
+a = "The first"
+b = "The second"
+why = "The second. In the first, the OP2 Level was 0, so it was a plain sine wave."

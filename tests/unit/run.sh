@@ -12,3 +12,5 @@ run() { # 이름 소스... (링크 옵션은 -l로 시작하는 인자)
 }
 run text_test app/text/tt_text.c
 run engine_test app/engine/fm_engine.c
+run lesson_test app/engine/fm_engine.c
+run challenge_test app/engine/fm_engine.c
