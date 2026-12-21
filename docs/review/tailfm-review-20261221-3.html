@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>꼬리FM 검토 보고서 3 (2026-12-21)</title>
+<style>
+  body { font-family: -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; max-width: 860px; margin: 2rem auto; padding: 0 1rem; line-height: 1.7; color: #222; }
+  h1 { border-bottom: 3px solid #ffb040; padding-bottom: .3rem; }
+  h2 { margin-top: 2.2rem; color: #7a4a00; }
+  table { border-collapse: collapse; width: 100%; margin: .8rem 0; }
+  th, td { border: 1px solid #ccc; padding: .45rem .6rem; vertical-align: top; text-align: left; }
+  th { background: #fff3dc; }
+  .ok { color: #1a7f3c; font-weight: 600; }
+  .warn { color: #b3263e; font-weight: 600; }
+  .box { background: #f6f6f6; border-left: 4px solid #ffb040; padding: .6rem 1rem; margin: 1rem 0; }
+  code { background: #eee; padding: 0 .25rem; border-radius: 3px; }
+  img { width: 150px; margin: 2px; border: 1px solid #ccc; }
+</style>
+</head>
+<body>
+<h1>꼬리FM 검토 보고서 3 — 그래프·소리 체감·버튼 안내</h1>
+<p>2026-12-21 · 실기기에서 "4번부터 음파 변형이 없다, 5번은 소리가 같다, 6번 그래프가 안 변한다, 7번이 안 넘어간다"고 알려 주신 뒤의 작업입니다.</p>
+
+<div class="box">
+<b>한 줄 요약:</b> 단계마다 학습자가 <b>보고 듣는 것을 직접 재는 시험</b>을 만들었고, 그 시험으로 찾은 결함을 고쳤어요. 시뮬레이터에서는 전부 통과했어요(<span class="ok">체감 시험 언어마다 452개, 실패 0</span>).
+<span class="warn">하지만 새 빌드를 진짜 FM-1에 올리지 못했어요.</span> 올리는 도구가 맥의 관리자 승인 창에서 두 번 멈췄기 때문이에요. 그래서 기기에서 그래프가 실제로 움직이는지, CPU 여유가 얼마인지는 아직 잰 숫자가 없어요.
+</div>
+
+<h2>1. 무엇이 왜 안 됐나</h2>
+<table>
+<tr><th>증상</th><th>원인</th><th>고친 것</th></tr>
+<tr><td>그래프가 안 변한다</td><td>파형 창이 너무 넓어 늘 비슷해 보였고, 소리가 작은 동안엔 그림도 멈췄고, 짧은 소리(땅·퉁)는 스펙트럼에 안 잡혔어요.</td><td>실제로 나는 소리에서 약 12 ms 창으로 파형을 뜨고, 작은 소리도 보이게 눈금을 바꾸고, 짧은 소리의 가장 큰 순간을 잡고 잔상 기둥을 남겨요. 엔벨로프 점과 오퍼레이터 크기 막대도 소리와 함께 움직여요.</td></tr>
+<tr><td>5번 두 소리가 같다 / 안 들린다</td><td>시범 음이 너무 낮거나(작은 스피커), 해 보기·퀴즈의 시작 값이 소리 차이를 거의 만들지 않았어요. 비교 시범이 한 가지 소리만 낸 곳도 있었어요.</td><td>비교 시범을 A4 이상으로 옮기고, 차이가 안 들리던 단계(변조 비율, 엔벨로프 릴리스·어택, 전자 피아노 '땅', 베이스 튐, 금관 피드백 등)의 값을 고쳤어요.</td></tr>
+<tr><td>7번이 안 넘어간다</td><td>앞 단계 소리의 여운이 새 단계까지 이어져 소리가 섞였어요.</td><td>단계·화면이 바뀌면 앞 소리를 약 10 ms 안에 꺼요.</td></tr>
+<tr><td>버튼이 불친절하다</td><td>안내 줄에 쓰지 않는 버튼도 나왔고, 버튼이 무엇인지 알려 주는 곳이 없었어요.</td><td>0단원 "기기 둘러보기", 그 화면에서 쓰는 버튼만 보이는 안내 줄, 쓰지 않는 버튼을 누르면 뜨는 안내 문구.</td></tr>
+</table>
+
+<h2>2. 어떻게 확인했나</h2>
+<ul>
+<li><b>체감 시험</b>(<code>tools/experience.py</code>, 표는 <code>docs/experience-checks.md</code>): 모든 단계를 시뮬레이터에서 실제로 울려 녹음하고 화면을 찍어, ① 시범이 들리는지 ② 그림이 앞 쪽과 다른지 ③ 해 보기를 하기 전과 후에 소리·그림이 달라지는지 ④ 퀴즈의 두 소리가 <i>묻는 성질만</i> 다른지(높이 2반음·크기 6 dB·길이 2배·밝기 30 % 이상) ⑤ 자유 연주·도전의 노브가 정말 소리나 그림을 바꾸는지 쟀어요.</li>
+<li><b>버튼 안내 시험</b>: 12가지 화면 × 3개 언어의 안내 줄이 쓰는 버튼만 말하는지, 시뮬레이터에서 217개 확인.</li>
+<li>단원 14개의 그림 모음을 눈으로 훑고 결과를 <code>docs/progress.md</code> 표에 적었어요.</li>
+<li>기존 시험도 모두 통과: 단위 시험 3,534개, 수업 전부 풀기 언어마다 660개, <code>./verify.sh --fw</code> 펌웨어 빌드(이미지 268,252 B, RAM 약 61 KB / 98,304 B).</li>
+</ul>
+
+<h2>3. 기기 시험 결과</h2>
+<table>
+<tr><th>항목</th><th>결과</th></tr>
+<tr><td>새 빌드 설치</td><td class="warn">실패(2회). M-Flasher 가 맥의 관리자 승인 창에서 멈춤. 규칙대로 더 시도하지 않음.</td></tr>
+<tr><td>기기 CPU·그리는 시간·fps</td><td class="warn">측정하지 못함</td></tr>
+<tr><td>도구 연결</td><td class="ok">이전 빌드로 입력·화면 거울·녹음이 끝까지 돌아가는 것은 확인</td></tr>
+<tr><td>기기의 현재 상태</td><td>이전 진단 빌드(그래프·안내 줄 이전). 원본 백업은 그대로.</td></tr>
+</table>
+<p>직접 올리는 방법과 측정 명령은 <code>docs/device-report.md</code> 에 있어요. 올린 뒤 새로 고침 속도(지금 약 30 fps)와 그래프 띠 높이, 릴리스에 화면 거울·USB 오디오를 남길지를 정해요.</p>
+
+<h2>4. 정해 두거나 알아 둘 것</h2>
+<ul>
+<li>소리 맞히기(도전) 화면에는 그래프가 없어요. 파형을 보여 주면 정답이 드러나서요(D29).</li>
+<li>체감 시험의 기준(예: 크기 6 dB)은 "작은 스피커에서도 구별되는 최소치"로 제가 정한 값이에요(D27). 귀로 들어 보고 조정하세요.</li>
+<li>체감 시험은 <b>시뮬레이터에서 잰 것</b>이라 실제 스피커 음량과 화면 가독성은 기기에서 봐야 해요.</li>
+</ul>
+
+<h2>5. 직접 확인해 주실 것</h2>
+<ol>
+<li>설치: 화면 잠금을 풀고 <code>docs/device-report.md</code> 의 명령을 실행하세요(맥의 관리자 승인 창에서 허용). 막히면 알려 주세요.</li>
+<li>그래프 움직임: 1~6단원에서 건반을 누르며 파형·스펙트럼이 소리를 따라 바뀌고, 엔벨로프 점이 움직이는지 보세요.</li>
+<li>0단원 기기 둘러보기: 말하는 버튼 이름과 위치가 기기 앞면과 맞는지 보세요.</li>
+<li>실제 K1 노브: 0단원 K1 해 보기에서 K1 을 돌렸을 때 값이 바뀌는지 보세요.</li>
+<li>스피커 크기: 비교 시범(1·2단원)과 전자 피아노 '땅', 베이스, 종소리가 작은 스피커에서 들리는지 보세요.</li>
+<li>인쇄된 이름: <b>PRESETS와 PRESET</b>, <b>KNOB 1과 K1</b>, <b>SEL과 SCL</b> 중 기기에 실제로 적힌 것을 알려 주세요(저는 <code>base/web/fm1panel.js</code> 에서 읽은 대로 썼고 확인하지 못했어요).</li>
+<li>자유 연주 SEL 4번째 쪽(파형+스펙트럼)이 보기 좋은지, 띠가 너무 크거나 작지 않은지 보세요.</li>
+</ol>
+
+<h2>6. 화면</h2>
+<p>
+<img src="../screenshots/ko_19_tour_intro.png" alt="기기 둘러보기">
+<img src="../screenshots/ko_20_tour_k1.png" alt="K1 해 보기">
+<img src="../screenshots/ko_21_tour_unused.png" alt="쓰지 않는 버튼 안내">
+<img src="../screenshots/ko_22_spectrum_hold.png" alt="스펙트럼 잔상">
+<img src="../screenshots/ko_23_envelope_dot.png" alt="엔벨로프 점">
+<img src="../screenshots/ko_8b_free_scope.png" alt="자유 연주 소리 그림">
+</p>
+</body>
+</html>
