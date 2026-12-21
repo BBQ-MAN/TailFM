@@ -28,7 +28,7 @@ static void settings_defaults(void)
     uint32_t i;
     set.magic = SET_MAGIC;
     set.lang = LANG_NONE;
-    set.ver = 2;
+    set.ver = 3;
     set.best = set.bt = 0;
     for (i = 0; i < sizeof set.done; i++)
         set.done[i] = set.skip[i] = 0;
@@ -39,6 +39,19 @@ static void settings_load(void)
     if (plat_store_load(OBJ_SETTINGS, &set, sizeof set) != (int)sizeof set || set.magic != SET_MAGIC ||
         (set.lang != LANG_NONE && set.lang >= TT_NLANG) || set.bt > 3u)
         settings_defaults();
+    else if (set.ver == 2) {             /* 둘러보기(0단원)가 맨 앞에 들어와 단계 번호가 밀렸다: 옛 진도를 그만큼 뒤로 옮긴다 */
+        int shift = L_UNITS[0].n, i;
+        uint8_t nd[32] = {0}, ns[32] = {0};
+        for (i = 0; i + shift < 256; i++) {
+            nd[(i + shift) >> 3] |= (uint8_t)(((set.done[i >> 3] >> (i & 7)) & 1u) << ((i + shift) & 7));
+            ns[(i + shift) >> 3] |= (uint8_t)(((set.skip[i >> 3] >> (i & 7)) & 1u) << ((i + shift) & 7));
+        }
+        for (i = 0; i < 32; i++) {
+            set.done[i] = nd[i];
+            set.skip[i] = ns[i];
+        }
+        set.ver = 3;
+    }
 }
 
 static int settings_save(void) { return plat_store_save(OBJ_SETTINGS, &set, sizeof set); }
@@ -53,6 +66,8 @@ static struct {
     uint8_t cur;                         /* 목록에서 고른 줄 */
     uint8_t lang_from_settings;          /* 언어 화면을 설정에서 열었다 */
     uint8_t redraw;
+    uint8_t toast;                       /* 쓰지 않는 버튼을 눌렀다: 그 버튼 번호 + 1, 0 없음 */
+    uint32_t toast_until;
     uint32_t btn;                        /* 지난 입력 때 눌려 있던 버튼 */
 } ui;
 
@@ -72,6 +87,7 @@ static const char *str(int id) { return TT_STR[cur_lang()][id]; }
 static void goto_screen(int sc, int cur)
 {
     ui.screen = (uint8_t)sc;
+    ui.toast = 0;
     ui.cur = (uint8_t)cur;
     ui.redraw = 1;
 }
@@ -161,6 +177,56 @@ static void play_keys(int enable)
 /* ==================================================================== 입력 === */
 #define MENU_N 4
 static const uint8_t MENU_ID[MENU_N] = {S_M_LEARN, S_M_FREE, S_M_CHAL, S_M_SETTINGS};   /* (S_ 번호는 키 이름순이라 직접 적는다) */
+
+/* 지금 화면에서 쓰는 버튼(비트 = B_*). 버튼 LED·'쓰지 않는 버튼' 안내·시험이 모두 이 하나를 따른다.
+ * 아래 안내 줄(ui.toml 의 h_*)에 이름이 나온 버튼은 모두 여기에 들어 있어야 한다(tests 가 대조) */
+static uint32_t active_buttons(void)
+{
+    uint32_t m = 1u << B_SEL;
+    switch (ui.screen) {
+    case SC_LANG:
+        if (set.lang < TT_NLANG)
+            m |= 1u << B_HOME;
+        break;
+    case SC_MENU: break;
+    case SC_STEP: m |= learn_buttons(); break;
+    case SC_FREE: m |= 1u << B_HOME | 1u << B_OCTDN | 1u << B_OCTUP; break;
+    case SC_CHAL: m |= 1u << B_HOME | 1u << B_PLAY; break;
+    default: m |= 1u << B_HOME; break;
+    }
+    return m;
+}
+
+static const char *const BTN_NAME[NB] = {"FX", "SEL", "ENV", "LFO", "EDIT", "GLO", "HOME", "SAVE", "ARP", "SEQ", "PLAY", "REC", "OCT-", "OCT+"};
+
+static void draw_toast(void)
+{
+    int f = cur_font(), b = ui.toast - 1, i, n = 0;
+    char l1[64], l2[96];
+    const char *w;
+    uint32_t m = active_buttons();
+    for (w = BTN_NAME[b]; *w;)
+        l1[n++] = *w++;
+    l1[n++] = ' ';
+    for (w = str(S_M_BTN_OFF); *w && n < 60;)
+        l1[n++] = *w++;
+    l1[n] = 0;
+    n = 0;
+    for (w = str(S_M_BTN_USE); *w;)
+        l2[n++] = *w++;
+    for (i = 0; i < NB; i++)
+        if (m >> i & 1u) {
+            l2[n++] = ' ';
+            for (w = BTN_NAME[i]; *w;)
+                l2[n++] = *w++;
+        }
+    l2[n] = 0;
+    cv_rect(6, 186, 228, 52, COL_ACC);
+    cv_rect(8, 188, 224, 48, COL_PANEL);
+    ui_text(14, 192, f, l1, COL_TXT);
+    ui_text(14, 214, f, l2, COL_ACC);
+}
+
 static void input(void)
 {
     uint32_t btn = plat_buttons(), pressed = btn & ~ui.btn;
@@ -168,6 +234,14 @@ static void input(void)
     int n = 0, was_free = ui.screen == SC_FREE;      /* 메뉴에서 SEL 로 들어온 같은 입력을 자유 연주가 또 받지 않게 */
     int32_t enc[NE];
     ui.btn = btn;
+    if (pressed & ~active_buttons() & ((1u << NB) - 1u)) {        /* 지금 쓰지 않는 버튼: 말없이 넘기지 않고 안내한다 */
+        uint32_t bad = pressed & ~active_buttons();
+        for (k = 0; k < NB && !(bad >> k & 1u); k++)
+            ;
+        ui.toast = (uint8_t)(k + 1);
+        ui.toast_until = plat_ms() + 2500u;
+        ui.redraw = 1;
+    }
     for (k = 0; k < NE; k++)             /* 노브의 움직임을 모아 두고(쓰지 않는 것도 비운다) */
         enc[k] = k == EN_SELECT ? 0 : plat_enc((int)k);
     switch (ui.screen) {
@@ -276,11 +350,7 @@ static void input(void)
     }
     play_keys(ui.screen == SC_FREE || ui.screen == SC_STEP || ui.screen == SC_CHAL);
     plat_glow(1);
-    plat_leds((ui.screen == SC_MENU || ui.screen == SC_SETTINGS || ui.screen == SC_BT || ui.screen == SC_BTDEV || ui.screen == SC_BTINFO || ui.screen == SC_LEARN || ui.screen == SC_STEP || ui.screen == SC_CHAL || ui.screen == SC_FREE ? 1u << B_SEL : 0u) |
-                  (ui.screen == SC_STEP || ui.screen == SC_CHAL ? 1u << B_PLAY : 0u) |
-                  (ui.screen != SC_MENU && ui.screen != SC_LANG ? 1u << B_HOME : 0u) |
-                  (ui.screen == SC_FREE ? (1u << B_OCTDN | 1u << B_OCTUP) : 0u),
-              play.keys | (ui.screen == SC_STEP ? lesson_leds(&L.l) : 0u));
+    plat_leds(active_buttons(), play.keys | (ui.screen == SC_STEP ? lesson_leds(&L.l) : 0u));
 }
 
 void app_input_only(void) { input(); }
@@ -359,6 +429,8 @@ static void draw(void)
     case SC_BTINFO: draw_bt_info(); break;
     default: break;
     }
+    if (ui.toast)
+        draw_toast();
     cv_blit(0, 0);
     live_drawn();
 }
@@ -376,6 +448,10 @@ void app_frame(void)
     input();
     learn_frame();
     bt_frame();
+    if (ui.toast && (int32_t)(plat_ms() - ui.toast_until) >= 0) {
+        ui.toast = 0;
+        ui.redraw = 1;
+    }
     if (ui.screen != last_screen || ui.cur != last_cur) {
         last_screen = ui.screen;
         last_cur = ui.cur;
@@ -398,6 +474,10 @@ int app_expect(const char *what, int *got)
 {
     if (!strcmp(what, "lang"))
         *got = set.lang == LANG_NONE ? -1 : set.lang;
+    else if (!strcmp(what, "buttons"))
+        *got = (int)active_buttons();
+    else if (!strcmp(what, "toast"))
+        *got = ui.toast ? ui.toast - 1 : -1;
     else if (!strcmp(what, "screen"))
         *got = ui.screen;
     else if (!strcmp(what, "cursor"))

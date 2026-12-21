@@ -21,6 +21,7 @@ id = "rate_level"
 type = "page"
 visual = "envelope"
 preset = "pluck"
+demo = "C4"
 
 [[step]]
 id = "hold"
@@ -35,6 +36,8 @@ id = "release"
 type = "page"
 visual = "envelope"
 preset = "pad"
+demo = "C4"
+demo_ms = 800
 
 [[step]]
 id = "try_attack"

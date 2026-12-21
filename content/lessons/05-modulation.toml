@@ -31,6 +31,7 @@ type = "page"
 visual = "spectrum"
 preset = "pair"
 set = ["op2.level=70"]
+demo = "A3"
 
 [[step]]
 id = "try_ratio2"

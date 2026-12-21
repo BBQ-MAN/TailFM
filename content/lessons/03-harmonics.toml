@@ -13,7 +13,7 @@ id = "smooth"
 type = "page"
 visual = "wave"
 preset = "sine"
-demo = "A3"
+demo = "A4"
 
 [[step]]
 id = "overtone"
@@ -34,7 +34,7 @@ id = "sine_bar"
 type = "page"
 visual = "spectrum"
 preset = "sine"
-demo = "A3"
+demo = "A4"
 
 [[step]]
 id = "try_add2"

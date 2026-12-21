@@ -6,14 +6,15 @@ id = "shake"
 type = "page"
 visual = "wave"
 preset = "sine"
-demo = "A3"
+demo = "A4"
 
 [[step]]
 id = "sine"
 type = "page"
 visual = "wave"
 preset = "sine"
-demo = "A3"
+demo = "A4"
+demo_ms = 2000
 
 [[step]]
 id = "pitch"
@@ -35,15 +36,16 @@ type = "quiz"
 visual = "none"
 preset = "sine"
 answer = "A"
-a = { note = "A4" }
-b = { note = "A3" }
+a = { note = "A5" }
+b = { note = "A4" }
 
 [[step]]
 id = "loud"
 type = "page"
 visual = "wave"
 preset = "sine"
-demo = "A3"
+a = { set = ["op1.level=84"], note = "A4" }
+b = { note = "A4" }
 
 [[step]]
 id = "try_loud"
@@ -60,16 +62,16 @@ type = "quiz"
 visual = "none"
 preset = "sine"
 answer = "B"
-a = { set = ["op1.level=78"], note = "A3" }
-b = { note = "A3" }
+a = { set = ["op1.level=78"], note = "A4" }
+b = { note = "A4" }
 
 [[step]]
 id = "length"
 type = "page"
 visual = "wave"
 preset = "sine"
-demo = "A3"
-demo_ms = 400
+a = { set = ["op1.r2=55", "op1.l2=0", "op1.l3=0"], note = "A4" }
+b = { note = "A4" }
 
 [[step]]
 id = "quiz_long"
@@ -77,5 +79,5 @@ type = "quiz"
 visual = "none"
 preset = "sine"
 answer = "B"
-a = { set = ["op1.r2=55", "op1.l2=0", "op1.l3=0"], note = "A3" }
-b = { note = "A3" }
+a = { set = ["op1.r2=55", "op1.l2=0", "op1.l3=0"], note = "A4" }
+b = { note = "A4" }

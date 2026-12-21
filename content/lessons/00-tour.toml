@@ -1,0 +1,113 @@
+# 0단원: 기기 둘러보기. 버튼·노브를 하나씩 직접 눌러 보며 이름과 자리를 익힌다(기기 그림 visual = "panel", hl = 강조할 부품).
+id = "u00"
+
+[[step]]
+id = "intro"
+type = "page"
+visual = "panel"
+preset = "sine"
+
+[[step]]
+id = "try_sel"
+type = "try"
+visual = "panel"
+preset = "sine"
+hl = ["SEL"]
+goal = [ { button = "SEL" } ]
+
+[[step]]
+id = "try_select"
+type = "try"
+visual = "panel"
+preset = "sine"
+hl = ["SELECT"]
+goal = [ { turn = "SELECT" } ]
+
+[[step]]
+id = "try_play"
+type = "try"
+visual = "panel"
+preset = "sine"
+hl = ["PLAY"]
+goal = [ { button = "PLAY" } ]
+
+[[step]]
+id = "home"
+type = "page"
+visual = "panel"
+preset = "sine"
+hl = ["HOME"]
+
+[[step]]
+id = "try_k1"
+type = "try"
+visual = "panel"
+preset = "sine"
+set = ["op1.level=70"]
+hl = ["K1"]
+goal = [ { turn = "K1" } ]
+knobs = { K1 = "op1.level" }
+
+[[step]]
+id = "try_k234"
+type = "try"
+visual = "panel"
+preset = "pair"
+hl = ["K2", "K3", "K4"]
+goal = [ { turn = "K2" }, { turn = "K3" }, { turn = "K4" } ]
+knobs = { K2 = "op2.ratio", K3 = "op2.level", K4 = "fb" }
+
+[[step]]
+id = "try_algo"
+type = "try"
+visual = "panel"
+preset = "six"
+hl = ["ALGORITHM"]
+goal = [ { turn = "ALGORITHM" } ]
+knobs = { ALGO = "algo" }
+
+[[step]]
+id = "try_preset"
+type = "try"
+visual = "panel"
+preset = "sine"
+hl = ["PRESETS"]
+goal = [ { turn = "PRESETS" } ]
+
+[[step]]
+id = "try_oct"
+type = "try"
+visual = "panel"
+preset = "sine"
+hl = ["OCT-", "OCT+"]
+goal = [ { button = "OCT-" }, { button = "OCT+" } ]
+
+[[step]]
+id = "try_keys"
+type = "try"
+visual = "panel"
+preset = "sine"
+hl = ["KEYS"]
+mark = ["C4", "E4", "G4"]
+goal = [ { key_any = true } ]
+
+[[step]]
+id = "try_master"
+type = "try"
+visual = "panel"
+preset = "sine"
+hl = ["MASTER"]
+goal = [ { master = true } ]
+
+[[step]]
+id = "unused"
+type = "page"
+visual = "panel"
+preset = "sine"
+hl = ["FX", "ENV", "LFO", "EDIT", "GLO", "SAVE", "ARP", "SEQ", "REC"]
+
+[[step]]
+id = "wrap"
+type = "page"
+visual = "panel"
+preset = "sine"

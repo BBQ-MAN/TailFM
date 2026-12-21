@@ -264,17 +264,18 @@ static int live_draw(int f)
         if (s->type == ST_QUIZ)
             return 0;
         switch (s->visual) {
+        case VIS_KEYS: if (!dry) vis_draw_keys(); return 1;
         case VIS_WAVE: if (!dry) vis_draw_wave(); return 1;
         case VIS_SPECTRUM: if (!dry) vis_draw_spectrum(f); return 1;
         case VIS_ENVELOPE: if (!dry) vis_draw_env(f); return 1;
-        case VIS_ALGO: if (!dry) vis_draw_algo(f, &L.l.patch, -1); return 1;
+        case VIS_ALGO: if (!dry) vis_draw_algo(f, &L.l.patch, s->hl); return 1;
         default: return 0;
         }
     }
     if (ui.screen == SC_FREE) {
         if (!dry) {
             if (fr.page == 0)
-                vis_draw_algo(f, &cur_patch, fr.op);
+                vis_draw_algo(f, &cur_patch, 1u << fr.op);
             else
                 vis_draw_env_op(f, &cur_patch.op[fr.op], fr.page == 2, fr.op);
         }

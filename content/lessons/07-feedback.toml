@@ -47,6 +47,8 @@ type = "page"
 visual = "algo"
 preset = "fbsaw"
 set = ["fb=4"]
+demo = "A3"
+hl = [6]
 
 [[step]]
 id = "try_four"

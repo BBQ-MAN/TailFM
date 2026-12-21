@@ -20,6 +20,7 @@ static uint32_t ap_seen;
 static float gain_now;                    /* MASTER 로 부드럽게 따라가는 이득(찰칵 소리 방지) */
 static volatile uint32_t audio_notes;     /* 눌린 음 수(시험·화면용) */
 static volatile int32_t audio_last_note = -1;
+static volatile uint32_t audio_master_q12;   /* MASTER 다이얼의 지금 값(수업의 'MASTER 돌려 보기'가 바뀜을 알아챈다) */
 
 /* 바깥(USB·TRS·블루투스)에서 들어온 눌린 음을 화면 쪽에 알리는 줄: 수업이 건반 대신 받는다. 가득 차면 버린다 */
 #define EQ_N 16u
@@ -90,6 +91,7 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
 {
     uint32_t i, s1, s2;
     float target = (float)master_q12 * (1.0f / 4096.0f);
+    audio_master_q12 = master_q12;
     /* 패치를 먼저 적용한다: 화면 쪽은 "패치 바꾸기 → 건반 누르기" 순서로 보내므로, 새 음이 새 패치로 시작해야 한다 */
     s1 = ap_seq;
     if (s1 != ap_seen && !(s1 & 1u)) {

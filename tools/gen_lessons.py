@@ -14,7 +14,12 @@ RANGE = {"algo": (1, 32, 1), "fb": (0, 7, 1), "trans": (-24, 24, 1), "ratio": (5
          "detune": (-7, 7, 1), "vsens": (0, 7, 1), **{f"r{i}": (0, 99, 1) for i in range(1, 5)}, **{f"l{i}": (0, 99, 1) for i in range(1, 5)}}
 GLOBAL_KINDS = {"algo", "fb", "trans"}
 KNOBS = ["K1", "K2", "K3", "K4", "ALGO", "PRESET"]          # plat.h 의 EN_K1..EN_K4, EN_ALGO, EN_PRESET 순서가 아니라 이름으로 C 에 넘긴다
-VISUALS = ["none", "wave", "spectrum", "envelope", "keys", "algo"]
+VISUALS = ["none", "wave", "spectrum", "envelope", "keys", "algo", "panel"]
+# 기기 그림의 부품(hl 이름 -> 번호). 기기에 적힌 이름대로(fm1-base 의 기기 그림, base/web/fm1panel.js)
+PANEL = ["MASTER", "SELECT", "PRESETS", "ALGORITHM", "K1", "K2", "K3", "K4",
+         "FX", "SEL", "ENV", "LFO", "EDIT", "GLO", "HOME", "SAVE", "ARP", "SEQ", "PLAY", "REC", "OCT-", "OCT+", "KEYS"]
+BTN_ID = {n: i for i, n in enumerate(PANEL[8:22])}          # plat.h 의 B_FX .. B_OCTUP
+ENC_ID = {"SELECT": 0, "ALGORITHM": 1, "PRESETS": 2, "K1": 3, "K2": 4, "K3": 5, "K4": 6}   # plat.h 의 EN_*
 TYPES = ["page", "try", "quiz"]
 NAMES = {"C": 0, "D": 2, "E": 4, "F": 5, "G": 7, "A": 9, "B": 11}
 FIELDS = {"page": ["p"], "try": ["i"], "quiz": ["q", "a", "b", "why"]}
@@ -146,7 +151,7 @@ def load_units(langs, presets):
             if typ not in TYPES:
                 raise Fail(f"{sw}: type 은 {TYPES}")
             for key in st:
-                if key not in {"id", "type", "visual", "vis_op", "preset", "set", "demo", "demo_ms", "goal", "knobs", "mark", "answer", "a", "b"}:
+                if key not in {"id", "type", "visual", "vis_op", "preset", "set", "demo", "demo_ms", "goal", "knobs", "mark", "answer", "a", "b", "hl"}:
                     raise Fail(f"{sw}: 알 수 없는 항목 {key!r}")
             if st.get("preset", "sine") not in presets:
                 raise Fail(f"{sw}: preset {st.get('preset')!r} 이 presets.toml 에 없다")
@@ -155,7 +160,18 @@ def load_units(langs, presets):
             step = {"id": sid, "type": typ, "visual": st.get("visual", "none"), "vis_op": int(st.get("vis_op", 1)),
                     "preset": st.get("preset", "sine"), "set": parse_set(st.get("set", []), sw),
                     "demo": note_num(st["demo"], sw) if "demo" in st else 0, "demo_ms": int(st.get("demo_ms", 1200)),
-                    "goal": [], "knobs": {}, "mark": 0, "answer": 0, "a": None, "b": None}
+                    "goal": [], "knobs": {}, "mark": 0, "answer": 0, "a": None, "b": None, "hl": 0}
+            for n in st.get("hl", []):             # 그림에서 강조할 것: 알고리즘 그림은 오퍼레이터 번호 1..6, 기기 그림은 부품 이름
+                if st.get("visual") == "panel":
+                    if n not in PANEL:
+                        raise Fail(f"{sw}: hl 은 {PANEL} 중 하나")
+                    step["hl"] |= 1 << PANEL.index(n)
+                    continue
+                if not isinstance(n, int) or not 1 <= n <= 6:
+                    raise Fail(f"{sw}: hl 은 오퍼레이터 번호 1..6 의 목록")
+                step["hl"] |= 1 << (n - 1)
+            if step["hl"] and st.get("visual") not in ("algo", "panel"):
+                raise Fail(f"{sw}: hl 은 visual = \"algo\" 또는 \"panel\" 에서만 쓴다")
             if not 1 <= step["vis_op"] <= 6:
                 raise Fail(f"{sw}: vis_op 1..6")
             for n in st.get("mark", []):
@@ -171,6 +187,16 @@ def load_units(langs, presets):
                             raise Fail(f"{sw}: 건반 범위(F3~G5) 밖: {g['key']}")
                         step["goal"].append({"kind": "key", "pid": 0, "v": nn, "tol": 0})
                         step["mark"] |= 1 << (nn - KEY_LO)
+                    elif "button" in g:
+                        if g["button"] not in BTN_ID:
+                            raise Fail(f"{sw}: button 은 {list(BTN_ID)} 중 하나")
+                        step["goal"].append({"kind": "btn", "pid": 0, "v": BTN_ID[g["button"]], "tol": 0})
+                    elif "turn" in g:
+                        if g["turn"] not in ENC_ID:
+                            raise Fail(f"{sw}: turn 은 {list(ENC_ID)} 중 하나")
+                        step["goal"].append({"kind": "enc", "pid": 0, "v": ENC_ID[g["turn"]], "tol": 0})
+                    elif g.get("master"):
+                        step["goal"].append({"kind": "master", "pid": 0, "v": 0, "tol": 0})
                     elif g.get("key_any"):
                         step["goal"].append({"kind": "any", "pid": 0, "v": 0, "tol": 0})
                     elif "keys" in g:
@@ -202,6 +228,16 @@ def load_units(langs, presets):
                             raise Fail(f"{sw}: 시작 값이 이미 목표를 이룬다({kind}={cur})")
                         if not any(v == g["pid"] for v in step["knobs"].values()):
                             raise Fail(f"{sw}: 목표 값을 바꿀 노브(knobs)가 없다")
+            if typ == "page" and ("a" in st or "b" in st):       # 설명 쪽의 연속 시범: A 소리 → B 소리를 두 번
+                if "demo" in st:
+                    raise Fail(f"{sw}: demo 와 a/b 를 함께 쓸 수 없다")
+                for side in ("a", "b"):
+                    d = st.get(side)
+                    if not d or "note" not in d:
+                        raise Fail(f"{sw}: {side} = {{ set = [...], note = \"A3\" }} 가 필요하다")
+                    step[side] = {"set": parse_set(d.get("set", []), sw), "note": note_num(d["note"], sw)}
+                if st["a"] == st["b"]:
+                    raise Fail(f"{sw}: a 와 b 가 같다")
             if typ == "quiz":
                 step["answer"] = {"A": 0, "B": 1}.get(st.get("answer"), None)
                 if step["answer"] is None:
@@ -258,7 +294,7 @@ def c_tables(units, presets, ids):
     L.append("static const uint16_t L_PRESET_NAME[L_NPRESET] = {" + ", ".join(ids[f"n_p_{n}"] for n in names) + "};")
     sets, goals, steps, ulist = [], [], [], []
     knob_idx = {"K1": 0, "K2": 1, "K3": 2, "K4": 3, "ALGO": 4, "PRESET": 5}
-    GK = {"key": "GK_KEY", "any": "GK_ANY", "keys": "GK_KEYS", "eq": "GK_EQ", "ge": "GK_GE", "le": "GK_LE"}
+    GK = {"key": "GK_KEY", "any": "GK_ANY", "keys": "GK_KEYS", "eq": "GK_EQ", "ge": "GK_GE", "le": "GK_LE", "btn": "GK_BTN", "enc": "GK_ENC", "master": "GK_MASTER"}
 
     def add_sets(lst):
         first = len(sets)
@@ -282,10 +318,10 @@ def c_tables(units, presets, ids):
                 tx, a, b, why = ids[f"q_{sid}"], ids[f"o_{sid}_a"], ids[f"o_{sid}_b"], ids[f"p_{sid}_why"]
             af, an = add_sets(st["a"]["set"]) if st["a"] else (0, 0)
             bf, bn = add_sets(st["b"]["set"]) if st["b"] else (0, 0)
-            steps.append("    {ST_%s, VIS_%s, %d, %d, %d, %d, %s, %s, %s, %s, %d, %d, %d, %d, {%s}, %dU, %d, %d, %d, %d, %d, %d, %d}, /* %s */" % (
+            steps.append("    {ST_%s, VIS_%s, %d, %d, %d, %d, %s, %s, %s, %s, %d, %d, %d, %d, {%s}, %dU, %d, %d, %d, %d, %d, %d, %d, %dU}, /* %s */" % (
                 st["type"].upper(), st["visual"].upper(), st["vis_op"] - 1, names.index(st["preset"]), st["demo"],
                 (st["demo_ms"] + 99) // 100, tx, a, b, why, sf, sn, gf, len(st["goal"]), ", ".join(map(str, knob)), st["mark"], st["answer"],
-                st["a"]["note"] if st["a"] else 0, st["b"]["note"] if st["b"] else 0, af, an, bf, bn, sid))
+                st["a"]["note"] if st["a"] else 0, st["b"]["note"] if st["b"] else 0, af, an, bf, bn, st["hl"], sid))
         ulist.append("    {%s, %d, %d}, /* %s */" % (ids[f"t_{u['id']}"], first, len(u["steps"]), u["id"]))
     L.append("static const pset_t L_SETS[] = {")
     L += [f"    {{{pid}, {v}}}," for pid, v in sets] or ["    {0, 0},"]
@@ -294,7 +330,7 @@ def c_tables(units, presets, ids):
     L += [f"    {{{GK[g['kind']]}, {g['pid']}, {g['v']}, {g['tol']}}}," for g in goals] or ["    {0, 0, 0, 0},"]
     L.append("};")
     L.append("/* type, visual, vis_op, preset, demo_note, demo_ds, s_text, s_a, s_b, s_why, set_first, set_n, goal_first, goal_n, knob[6],")
-    L.append("   mark, answer, a_note, b_note, a_set_first, a_set_n, b_set_first, b_set_n */")
+    L.append("   mark, answer, a_note, b_note, a_set_first, a_set_n, b_set_first, b_set_n, hl */")
     L.append("static const step_t L_STEPS[] = {")
     L += steps or ["    {0},"]
     L.append("};")
@@ -313,7 +349,7 @@ def describe(units, presets, langs, per):
         steps = []
         for st in u["steps"]:
             sid = f"{u['id']}_{st['id']}"
-            d = {"id": st["id"], "type": st["type"], "answer": st["answer"], "demo": st["demo"], "goal": [], "text": {}, "why": {}}
+            d = {"id": st["id"], "type": st["type"], "answer": st["answer"], "demo": st["demo"], "goal": [], "text": {}, "why": {}, "visual": st["visual"], "vis_op": st["vis_op"], "preset": st["preset"], "set": st["set"], "demo_ms": st["demo_ms"], "a": st["a"], "b": st["b"], "hl": st["hl"], "mark": st["mark"]}
             key = {"page": "p", "try": "i", "quiz": "q"}[st["type"]] + "_" + sid
             for m in langs:
                 d["text"][m["code"]] = per[m["code"]][key]

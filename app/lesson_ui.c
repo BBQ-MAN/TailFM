@@ -14,6 +14,7 @@ static struct {
     uint8_t dirty;                       /* 저장할 진행이 있다 */
     uint32_t lock_until;                 /* 아래 안내(잠김·넘기기·넘겼음)를 보일 때까지(ms), 0 없음 */
     uint8_t skip_arm;                    /* 해 보기에서 SEL 을 한 번 눌렀다: 안내가 떠 있는 동안 한 번 더 누르면 넘어간다 */
+    uint16_t master0;                    /* 이 단계에 들어올 때의 MASTER 값(돌렸는지 알아채는 기준) */
     uint8_t skip_note;                   /* 방금 넘겼다(다음 단계 아래에 "넘겼어요" 안내) */
 } L;
 
@@ -24,11 +25,14 @@ static const fm_patch_t *seq_alt;                  /* 도전의 정답 음색 */
 static struct {
     uint32_t t0;
     uint8_t n, i, note;
-    struct { uint16_t at; uint8_t what, side, note; } e[6];
+    struct { uint16_t at; uint8_t what, side, note; } e[10];
+    uint8_t on;                          /* 시범 음이 지금 울린다(건반 그림에 불을 켠다) */
+    uint8_t side;                        /* 지금 울리는 A/B 소리의 쪽(1 A, 2 B), 없으면 0: 퀴즈 카드를 밝히는 데 쓴다 */
 } seq;
 
 static void seq_stop(void)
 {
+    seq.side = seq.on = 0;
     if (seq.i < seq.n) {
         audio_all_off();
         audio_set_patch(seq_cur);
@@ -68,8 +72,13 @@ static void seq_run(void)
             audio_set_patch(&p);
             audio_note_on((uint8_t)nn, 100);
             seq.note = (uint8_t)nn;
+            seq.side = side < 2 ? (uint8_t)(side + 1) : 0;
+            seq.on = 1;
+            ui.redraw = 1;               /* 퀴즈 카드: 지금 울리는 쪽을 밝힌다 */
         } else if (w == SQ_OFF) {
             audio_note_off(seq.note);
+            seq.side = seq.on = 0;
+            ui.redraw = 1;
         } else {
             audio_set_patch(seq_cur);
         }
@@ -80,11 +89,24 @@ static void seq_run(void)
 static void seq_demo(void)
 {
     const step_t *s = lesson_cur(&L.l);
-    if (!s->demo_note)
+    if (s->a_note) {                     /* 설명 쪽의 연속 시범: A → B 를 두 번(소리를 바꿔 가며 그림이 따라간다) */
+        int r;
+        seq_stop();
+        for (r = 0; r < 2; r++) {
+            seq_add((uint16_t)(r * 2500), SQ_ON, 0, 0);
+            seq_add((uint16_t)(r * 2500 + 900), SQ_OFF, 0, 0);
+            seq_add((uint16_t)(r * 2500 + 1250), SQ_ON, 1, 0);
+            seq_add((uint16_t)(r * 2500 + 2150), SQ_OFF, 1, 0);
+        }
+        seq_add(5100, SQ_RESTORE, 0, 0);
+        seq_begin();
+        return;
+    }
+    if (!s->demo_note && s->type != ST_TRY)
         return;
     seq_stop();
-    seq_add(0, SQ_ON, 2, s->demo_note);
-    seq_add((uint16_t)(s->demo_ds * 100u), SQ_OFF, 2, 0);
+    seq_add(0, SQ_ON, 2, s->demo_note ? s->demo_note : 69);      /* 해 보기: PLAY 는 지금 소리(노브로 바꾼 것)를 A4 로 들려준다 */
+    seq_add((uint16_t)((s->demo_ds ? s->demo_ds : 12) * 100u), SQ_OFF, 2, 0);
     seq_begin();
 }
 
@@ -101,7 +123,17 @@ static void seq_quiz(void)
 }
 
 /* ---- 실시간 그림: 파형·스펙트럼은 실제 출력(scope)에서 뜨고, 엔벨로프 점·오퍼레이터 크기는 지금 울리는 소리의 엔진에서 읽는다 ---- */
+static void vis_draw_keys(void);
 static int live_draw(int f);             /* 지금 화면의 실시간 그림(free_ui.c 끝). f < 0: 그리지 않고 있는지만 */
+
+/* 건반 그림: 누른 건반과 시범 음에 불을 켠다 */
+static void vis_draw_keys(void)
+{
+    uint32_t m = play.keys;
+    if (seq.on && seq.note >= LESSON_KEY_LO && seq.note < LESSON_KEY_LO + 27)
+        m |= 1u << (seq.note - LESSON_KEY_LO);
+    ui_keyboard(8, VIS_Y + 12, m, lesson_leds(&L.l));
+}
 
 static void vis_draw_wave(void)
 {
@@ -211,7 +243,7 @@ static void vis_draw_env_op(int f, const fm_op_t *o, int mode, int opi)
 
 static void vis_draw_env(int f) { vis_draw_env_op(f, &L.l.patch.op[lesson_cur(&L.l)->vis_op], 0, lesson_cur(&L.l)->vis_op); }
 
-static void vis_draw_algo(int f, const fm_patch_t *pt, int hl)
+static void vis_draw_algo(int f, const fm_patch_t *pt, unsigned hl)       /* hl: 강조할 오퍼레이터 비트 */
 {
     algo_box_t b;
     int algo = pt->algo, i, t, ox = 8, oy = VIS_Y + 2;      /* 그림 칸의 왼쪽 위 */
@@ -228,7 +260,7 @@ static void vis_draw_algo(int f, const fm_patch_t *pt, int hl)
         int bx = ox + b.x[i], by = oy + b.y[i];
         if (car >> i & 1)                  /* 소리로 나가는 선은 상자 밑에서 맨 아래 가로선까지(글자보다 먼저 그려 겹치지 않게) */
             cv_line(bx, by + b.h, bx, VIS_Y + 72, COL_DIM);
-        if (i == hl)
+        if (hl >> i & 1u)
             cv_rect(bx - ALGO_BW / 2 - 2, by - 2, ALGO_BW + 4, b.h + 4, COL_TXT);
         cv_rect(bx - ALGO_BW / 2, by, ALGO_BW, b.h, c);
         {                                /* 소리가 나는 동안 오퍼레이터의 지금 출력 크기를 상자 왼쪽의 막대로(로그 눈금, 1/256 이하는 안 보임) */
@@ -251,13 +283,74 @@ static void vis_draw_algo(int f, const fm_patch_t *pt, int hl)
     cv_rect(8, VIS_Y + 72, 224, 1, COL_DIM);
 }
 
+/* ---- 기기 그림(둘러보기): 실제 기기의 배치를 작게 줄인 그림. 고른 부품을 주황으로 칠한다 ----
+ * 이름·배치는 fm1-base 의 기기 그림(base/web/fm1panel.js)을 따른다. 실물과 같은지는 사용자 확인 항목 */
+static const char *const PC_NAME[PC_N] = {"MASTER", "SELECT", "PRESETS", "ALGORITHM", "K1", "K2", "K3", "K4",
+                                          "FX", "SEL", "ENV", "LFO", "EDIT", "GLO", "HOME", "SAVE", "ARP", "SEQ", "PLAY", "REC",
+                                          "OCT-", "OCT+", "KEYS"};
+
+static void panel_knob(int x, int y, int lit)
+{
+    uint16_t c = lit ? COL_ACC : COL_LINE;
+    cv_rect(x - 3, y - 5, 7, 11, c);
+    cv_rect(x - 5, y - 3, 11, 7, c);
+    cv_rect(x - 1, y - 4, 3, 3, lit ? COL_BG : COL_PANEL);         /* 눈금 */
+}
+
+static void panel_btn(int x, int y, int w, int h, int lit)
+{
+    cv_rect(x, y, w, h, lit ? COL_TXT : COL_LINE);
+    cv_rect(x + 1, y + 1, w - 2, h - 2, lit ? COL_ACC : COL_PANEL);
+}
+
+static void vis_draw_panel(int f, uint32_t hl)
+{
+    static const uint8_t LKX[4] = {32, 56, 32, 56}, LKY[4] = {43, 43, 65, 65};
+    int i, n = 0, last = 0;
+    for (i = 0; i < 4; i++)
+        panel_knob(LKX[i], LKY[i], hl >> i & 1u);
+    for (i = 0; i < 4; i++)
+        panel_knob(145 + i * 23, 43, hl >> (PC_K1 + i) & 1u);
+    for (i = 0; i < 12; i++)
+        panel_btn(138 + (i % 6) * 14 + ((i % 6) > 2 ? 0 : 0), i < 6 ? 59 : 72, 12, 10, hl >> (PC_BTN0 + i) & 1u);
+    panel_btn(24, 79, 18, 8, hl >> (PC_BTN0 + B_OCTDN) & 1u);
+    panel_btn(46, 79, 18, 8, hl >> (PC_BTN0 + B_OCTUP) & 1u);
+    cv_rect(75, 31, 53, 1, COL_LINE);                              /* 화면 */
+    cv_rect(75, 31, 1, 50, COL_LINE);
+    cv_rect(127, 31, 1, 50, COL_LINE);
+    cv_rect(75, 80, 53, 1, COL_LINE);
+    cv_rect(16, 101, 208, 10, hl >> PC_KEYS & 1u ? COL_ACC : COL_LINE);   /* 건반 */
+    cv_rect(17, 102, 206, 8, hl >> PC_KEYS & 1u ? COL_TXT : COL_PANEL);
+    for (i = 1; i < 16; i++)
+        cv_rect(16 + i * 13, 102, 1, 8, hl >> PC_KEYS & 1u ? COL_ACC : COL_LINE);
+    for (i = 0; i < PC_N; i++)
+        if (hl >> i & 1u) {
+            n++;
+            last = i;
+        }
+    if (n == 1)                          /* 하나만 골랐으면 이름표를 붙인다 */
+        ui_text_center(120, 83, f, PC_NAME[last], COL_ACC);
+    else if (n >= 2 && n <= 4) {         /* 둘~넷: 이름을 이어서(K2 K3 K4, OCT- OCT+) */
+        char b[40];
+        int k = 0, j;
+        for (i = 0; i < PC_N; i++)
+            if (hl >> i & 1u) {
+                if (k)
+                    b[k++] = ' ';
+                for (j = 0; PC_NAME[i][j]; j++)
+                    b[k++] = PC_NAME[i][j];
+            }
+        b[k] = 0;
+        ui_text_center(120, 83, f, b, COL_ACC);
+    }
+}
+
 /* ---- 값 글자 ---- */
 static const uint8_t KIND_NAME[K_N] = {S_N_ALGO, S_N_FB, S_N_TRANS, S_N_RATIO, S_N_LEVEL, S_N_DETUNE, S_N_VSENS,
                                        S_N_R1, S_N_R2, S_N_R3, S_N_R4, S_N_L1, S_N_L2, S_N_L3, S_N_L4};
 
-static void value_text(const fm_patch_t *pt, int pid, char *b)
+static void value_fmt(int pid, int v, char *b)
 {
-    int v = lesson_param_get(pt, pid);
     if (LP_KIND(pid) == K_RATIO) {
         int_text(v / 100, b);
         while (*b)
@@ -269,6 +362,8 @@ static void value_text(const fm_patch_t *pt, int pid, char *b)
         int_text(v, b);
     }
 }
+
+static void value_text(const fm_patch_t *pt, int pid, char *b) { value_fmt(pid, lesson_param_get(pt, pid), b); }
 
 static void label_text(int pid, char *b)    /* "OP2 " 와 이름표 */
 {
@@ -308,6 +403,8 @@ static void learn_apply(int ev)
         L.played = L.wrong_flash = 0;
         L.lock_until = 0;
         L.skip_arm = L.skip_note = 0;
+        L.master0 = (uint16_t)audio_master_q12;
+        ui.toast = 0;
         ui.redraw = 1;
         learn_speak();
     }
@@ -370,6 +467,20 @@ static void learn_start(int unit)
     learn_apply(lesson_enter(&L.l, unit, s));
 }
 
+/* 수업 화면에서 쓰는 버튼: HOME, 소리를 들려줄 수 있으면 PLAY, 지금 단계의 목표가 누르기이면 그 버튼 */
+static uint32_t learn_buttons(void)
+{
+    const step_t *s = lesson_cur(&L.l);
+    uint32_t m = 1u << B_HOME;
+    unsigned i;
+    if (s->type != ST_PAGE || s->demo_note || s->a_note)
+        m |= 1u << B_PLAY;
+    for (i = 0; i < s->goal_n && s->type == ST_TRY && !L.l.solved; i++)
+        if (L_GOALS[s->goal_first + i].kind == GK_BTN)
+            m |= 1u << L_GOALS[s->goal_first + i].v;
+    return m;
+}
+
 static void learn_leave(int to_menu)
 {
     seq_stop();
@@ -414,6 +525,26 @@ static void learn_input(uint32_t pressed, int32_t sel_turn, const int32_t *enc)
         return;
     }
     s = lesson_cur(&L.l);
+    {                                    /* 둘러보기: 이 단계의 목표가 버튼·노브이면 눌림·돌림을 먼저 센다(SEL·HOME 은 이번 눌림이 목표에 쓰였으면 다른 일을 하지 않는다) */
+        int b;
+        for (b = 0; b < NB; b++)
+            if ((pressed >> b & 1u) && (ev = lesson_button(&L.l, b)) != 0) {
+                learn_apply(ev & ~LE_GOAL);
+                ui.redraw = 1;
+                if (b == B_SEL || b == B_HOME)
+                    pressed &= ~(1u << b);
+            }
+        for (b = 0; b < NE; b++)
+            if (b != EN_SELECT && enc[b] && (ev = lesson_turned(&L.l, b)) != 0) {
+                learn_apply(ev & ~LE_GOAL);
+                ui.redraw = 1;
+            }
+        if (sel_turn && (ev = lesson_turned(&L.l, EN_SELECT)) != 0) {
+            learn_apply(ev & ~LE_GOAL);
+            ui.redraw = 1;
+            sel_turn = 0;
+        }
+    }
     if (pressed & (1u << B_HOME)) {
         learn_leave(0);
         return;
@@ -494,6 +625,11 @@ static void learn_frame(void)
 {
     seq_run();
     if (ui.screen == SC_STEP) {
+        int d = (int)audio_master_q12 - (int)L.master0;       /* MASTER 를 돌렸나(둘러보기의 목표) */
+        if ((d >= 64 || d <= -64) && lesson_cur(&L.l)->type == ST_TRY && !L.l.solved) {
+            learn_apply(lesson_master(&L.l) & ~LE_GOAL);
+            ui.redraw = 1;
+        }
         if (L.lock_until && (int32_t)(plat_ms() - L.lock_until) >= 0) {
             L.lock_until = 0;
             L.skip_arm = L.skip_note = 0;
@@ -563,6 +699,8 @@ static void draw_quiz_cards(int f, const step_t *s)
             edge = COL_BAD;
         else if (on)
             edge = COL_ACC;
+        else if (seq.side == side + 1)
+            edge = COL_BLUE;                 /* 지금 들리는 쪽 */
         cv_rect(x, VIS_Y + 2, 112, 56, edge);
         cv_rect(x + 2, VIS_Y + 4, 108, 52, COL_PANEL);
         ui_text(x + 8, VIS_Y + 8, f, tag, edge == COL_LINE ? COL_DIM : edge);
@@ -584,7 +722,7 @@ static void draw_step(void)
     int_text(u->n, e);
     ui_text_right(232, 4, f, b, COL_DIM);
     switch (s->type == ST_QUIZ ? 99 : s->visual) {
-    case VIS_KEYS: ui_keyboard(8, VIS_Y + 12, play.keys, lesson_leds(&L.l)); break;
+    case VIS_PANEL: vis_draw_panel(f, s->hl); break;
     case 99: draw_quiz_cards(f, s); break;
     default: live_draw(f); break;
     }
@@ -592,22 +730,44 @@ static void draw_step(void)
         ui_para_p(8, 112, f, str(L.l.solved ? s->s_why : s->s_text), 224, 3, L.l.solved ? COL_OK : COL_TXT, LPITCH);
     else
         ui_para_p(8, 112, f, str(s->s_text), 224, s->type == ST_TRY ? 2 : 3, COL_TXT, LPITCH);
-    if (s->type == ST_TRY) {             /* 노브 값: 이름표 · 값(목표를 이루면 초록) */
+    if (s->type == ST_TRY) {             /* 노브 값: 이름표 · 지금 값 -> 목표(목표를 이루면 초록) */
         y = 156;
         for (i = 0; i < KN_N && shown < 3; i++) {
-            int pid = s->knob[i], g, ok = 0;
-            char lb[40], vb[12];
+            int pid = s->knob[i], g, ok = 0, tg = -1;
+            char lb[40], vb[40], *e;
             static const char *const TAG[KN_N] = {"K1", "K2", "K3", "K4", "ALGO", "PRESET"};
             if (!pid)
                 continue;
             for (g = 0; g < (int)s->goal_n; g++)
-                if (L_GOALS[s->goal_first + g].pid == pid && ((L.l.goal_done >> g) & 1))
-                    ok = 1;
+                if (L_GOALS[s->goal_first + g].pid == pid) {
+                    tg = g;
+                    if ((L.l.goal_done >> g) & 1)
+                        ok = 1;
+                }
             label_text(pid, lb);
             value_text(&L.l.patch, pid, vb);
+            if (tg >= 0 && !ok) {        /* 아직이면 "지금 -> 목표 이상" 으로 얼마나 남았는지 보인다 */
+                const goal_t *gl = &L_GOALS[s->goal_first + tg];
+                for (e = vb; *e; e++)
+                    ;
+                *e++ = ' ';
+                *e++ = '-';
+                *e++ = '>';
+                *e++ = ' ';
+                value_fmt(pid, gl->v, e);
+                if (gl->kind != GK_EQ) {
+                    const char *w = str(gl->kind == GK_GE ? S_N_GE : S_N_LE);
+                    while (*e)
+                        e++;
+                    *e++ = ' ';
+                    while (*w)
+                        *e++ = *w++;
+                    *e = 0;
+                }
+            }
             ui_text(8, y, f, TAG[i], COL_ACC);
             ui_text(i < 4 ? 44 : 64, y, f, lb, COL_TXT);
-            ui_text_right(232, y, f, vb, ok ? COL_OK : COL_TXT);
+            ui_text_right(232, y, f, vb, ok ? COL_OK : COL_ACC);
             y += 18;
             shown++;
         }
@@ -631,7 +791,7 @@ static void draw_step(void)
             msg = str(S_M_GOOD);
             col = COL_OK;
         } else if (s->type == ST_PAGE) {
-            msg = str(S_H_PAGE);
+            msg = str(s->demo_note || s->a_note ? S_H_PAGE : S_H_PAGE_NP);
         } else if (s->type == ST_TRY) {
             msg = str(S_H_TRY);
         } else {

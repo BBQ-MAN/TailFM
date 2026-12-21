@@ -14,6 +14,8 @@ id = "parts"
 type = "page"
 visual = "algo"
 preset = "epiano"
+demo = "C4"
+hl = [4, 3]
 
 [[step]]
 id = "try_body"

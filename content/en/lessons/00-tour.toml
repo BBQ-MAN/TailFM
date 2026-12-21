@@ -1,0 +1,43 @@
+title = "Tour of the FM-1"
+
+[intro]
+p = "Learn TailFM with this device's buttons and knobs. Press each one to learn its name and place."
+
+[try_sel]
+i = "Press the SEL button. From now on, SEL means OK and next."
+
+[try_select]
+i = "Turn the SELECT knob. It picks from a list."
+
+[try_play]
+i = "Press the PLAY button. It plays the sound again."
+
+[home]
+p = "HOME leaves the lesson. Do not press it now. Just see where it is."
+
+[try_k1]
+i = "Hold a key and turn the K1 knob. The loudness changes."
+
+[try_k234]
+i = "Now turn K2, K3 and K4 one by one. Hold a key to hear them."
+
+[try_algo]
+i = "Turn the ALGORITHM knob. It picks how operators connect."
+
+[try_preset]
+i = "Turn the PRESETS knob. Free play uses it to pick a sound."
+
+[try_oct]
+i = "Press OCT- and OCT+. In free play they shift the keyboard."
+
+[try_keys]
+i = "Press any key. A lit key means \"press me\"."
+
+[try_master]
+i = "Turn MASTER, the volume knob. Hold a key to hear it."
+
+[unused]
+p = "Other buttons (FX, ENV, LFO, EDIT, GLO, SAVE, ARP, SEQ, REC) are not used here."
+
+[wrap]
+p = "All done! On to unit 1. You can redo this tour any time from the top of the lesson list."

@@ -6,7 +6,8 @@ id = "lowhigh"
 type = "page"
 visual = "keys"
 preset = "sine"
-demo = "C4"
+a = { note = "C4" }
+b = { note = "C5" }
 
 [[step]]
 id = "names"
@@ -43,6 +44,8 @@ type = "page"
 visual = "keys"
 preset = "sine"
 mark = ["E4", "F4"]
+a = { note = "E4" }
+b = { note = "F4" }
 
 [[step]]
 id = "black"
@@ -65,7 +68,8 @@ type = "page"
 visual = "keys"
 preset = "sine"
 mark = ["C4", "C5"]
-demo = "C5"
+a = { note = "C4" }
+b = { note = "C5" }
 
 [[step]]
 id = "try_octave"
@@ -79,6 +83,6 @@ id = "quiz_c5"
 type = "quiz"
 visual = "keys"
 preset = "sine"
-answer = "B"
-a = { note = "C4" }
-b = { note = "C5" }
+answer = "A"
+a = { note = "C5" }
+b = { note = "C6" }

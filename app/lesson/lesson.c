@@ -77,6 +77,9 @@ static int goal_ok(const lesson_t *l, const goal_t *g)
     switch (g->kind) {
     case GK_KEY: return (l->keys_seen >> (g->v - LESSON_KEY_LO)) & 1;
     case GK_ANY: return l->keys_seen != 0;
+    case GK_BTN: return (l->btn_seen >> g->v) & 1;
+    case GK_ENC: return (l->enc_seen >> g->v) & 1;
+    case GK_MASTER: return l->master_seen;
     case GK_KEYS: {
         uint32_t x = l->keys_seen;
         int n = 0;
@@ -115,11 +118,12 @@ int lesson_enter(lesson_t *l, int unit, int step)
     l->step = (uint8_t)step;
     l->goal_done = l->pick = l->wrong = 0;
     l->keys_seen = 0;
+    l->btn_seen = l->enc_seen = l->master_seen = 0;
     s = lesson_cur(l);
     l->patch = L_PRESET[s->preset];
     apply_sets(&l->patch, s->set_first, s->set_n);
     l->solved = s->type == ST_PAGE;
-    if (s->demo_note)
+    if (s->demo_note || (s->type == ST_PAGE && s->a_note))
         ev |= LE_DEMO;
     return ev;
 }
@@ -135,6 +139,43 @@ int lesson_knob(lesson_t *l, int knob, int detents)
     if (eval(l))
         ev |= LE_SOLVED;
     return ev;
+}
+
+/* 이 단계의 목표에 kind·v 가 있나 */
+static int has_goal(const lesson_t *l, int kind, int v)
+{
+    const step_t *s = lesson_cur(l);
+    unsigned i;
+    if (s->type != ST_TRY || l->solved)
+        return 0;
+    for (i = 0; i < s->goal_n; i++)
+        if (L_GOALS[s->goal_first + i].kind == kind && (kind == GK_MASTER || L_GOALS[s->goal_first + i].v == v))
+            return 1;
+    return 0;
+}
+
+int lesson_button(lesson_t *l, int btn)
+{
+    if (!has_goal(l, GK_BTN, btn))
+        return 0;
+    l->btn_seen |= (uint16_t)(1u << btn);
+    return eval(l) ? LE_SOLVED : LE_GOAL;
+}
+
+int lesson_turned(lesson_t *l, int enc)
+{
+    if (!has_goal(l, GK_ENC, enc))
+        return 0;
+    l->enc_seen |= (uint8_t)(1u << enc);
+    return eval(l) ? LE_SOLVED : LE_GOAL;
+}
+
+int lesson_master(lesson_t *l)
+{
+    if (!has_goal(l, GK_MASTER, 0))
+        return 0;
+    l->master_seen = 1;
+    return eval(l) ? LE_SOLVED : LE_GOAL;
 }
 
 int lesson_key(lesson_t *l, int note)

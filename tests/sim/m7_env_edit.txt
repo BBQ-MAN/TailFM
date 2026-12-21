@@ -10,13 +10,13 @@ tap SEL
 wait 100
 expect screen 3
 expect fr_page 0
-screen_has SEL envelope edit
+screen_has SEL edit
 # 사인파 음색(알고리즘 32)의 오퍼레이터 1: 기본 R=99, L=99/99/99/0
 tap SEL
 wait 50
 expect fr_page 1
 screen_has Rate R1
-screen_has SEL next page
+screen_has SEL page
 expect r1 99
 expect r4 99
 turn K1 -49

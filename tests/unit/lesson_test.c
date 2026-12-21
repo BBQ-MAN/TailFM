@@ -54,6 +54,16 @@ static void satisfy(lesson_t *l, const goal_t *g)
     case GK_KEYS:
         for (n = 0; n < g->v; n++) lesson_key(l, LESSON_KEY_LO + n);
         break;
+    case GK_BTN:
+        CHECK_EQ(lesson_button(l, 0), 0);                     /* FX 는 어느 단계의 목표도 아니다: 세지 않는다 */
+        CHECK((lesson_button(l, g->v) & (LE_GOAL | LE_SOLVED)) != 0);
+        break;
+    case GK_ENC:
+        CHECK((lesson_turned(l, g->v) & (LE_GOAL | LE_SOLVED)) != 0);
+        break;
+    case GK_MASTER:
+        CHECK((lesson_master(l) & (LE_GOAL | LE_SOLVED)) != 0);
+        break;
     default:
         for (n = 0; n < KN_N; n++) if (s->knob[n] == g->pid) knob = n;
         CHECK(knob >= 0);

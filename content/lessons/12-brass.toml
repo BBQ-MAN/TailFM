@@ -14,6 +14,8 @@ id = "parts"
 type = "page"
 visual = "algo"
 preset = "brass"
+demo = "C4"
+hl = [1, 3, 5]
 
 [[step]]
 id = "late"

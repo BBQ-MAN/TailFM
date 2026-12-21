@@ -1,7 +1,7 @@
 title = "Pitch, loudness, length"
 
 [shake]
-p = "Sound is air shaking. The wavy line on the screen is that shaking."
+p = "Sound is air shaking. The wavy line is that shaking. Headphones help you hear it."
 
 [sine]
 p = "This sound is a sine wave. It is the smoothest, simplest shake, so it sounds pure and round."
@@ -16,7 +16,7 @@ i = "Press the far left key, then the far right one."
 q = "Listen to both. Which sound is higher?"
 a = "The first"
 b = "The second"
-why = "The first shook 440 times a second, the second 220. Shaking twice as fast sounds higher."
+why = "The first shook 880 times a second, the second 440. Shaking twice as fast sounds higher."
 
 [loud]
 p = "Loudness is the width of the shaking, called amplitude. Wider waves sound louder."
@@ -31,7 +31,7 @@ b = "The second"
 why = "The second had a bigger amplitude. A higher Level number means a louder sound."
 
 [length]
-p = "Length is how long a sound rings. That one was short. Every sound has its own length."
+p = "Length is how long a sound rings. The first was short, the next long."
 
 [quiz_long]
 q = "Which one rings longer? Listen to the very end."

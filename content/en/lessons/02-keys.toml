@@ -31,7 +31,7 @@ p = "12 semitones up from C4 is C5. This step is an octave: the frequency double
 i = "Press A3 and A4. A4's wave shakes twice as fast."
 
 [quiz_c5]
-q = "You will hear C4 and C5. Which one is C5?"
+q = "You will hear C5 and C6. Which one is C5?"
 a = "The first"
 b = "The second"
-why = "The second was C5. One octave up shakes exactly twice as fast. It is higher, yet sounds alike."
+why = "The first was C5. C6 is an octave up and shakes exactly twice as fast: higher, yet alike."

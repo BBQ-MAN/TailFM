@@ -6,8 +6,10 @@
 #include "fm_engine.h"
 
 enum { ST_PAGE, ST_TRY, ST_QUIZ };
-enum { VIS_NONE, VIS_WAVE, VIS_SPECTRUM, VIS_ENVELOPE, VIS_KEYS, VIS_ALGO };
-enum { GK_KEY, GK_ANY, GK_KEYS, GK_EQ, GK_GE, GK_LE };
+enum { VIS_NONE, VIS_WAVE, VIS_SPECTRUM, VIS_ENVELOPE, VIS_KEYS, VIS_ALGO, VIS_PANEL };
+enum { GK_KEY, GK_ANY, GK_KEYS, GK_EQ, GK_GE, GK_LE, GK_BTN, GK_ENC, GK_MASTER };   /* BTN: 버튼(v = B_*), ENC: 노브·다이얼(v = EN_*), MASTER: MASTER 다이얼을 돌렸다 */
+/* 기기 그림(VIS_PANEL)의 부품 번호: hl 의 비트. 버튼은 PC_BTN0 + B_* */
+enum { PC_MASTER, PC_SELECT, PC_PRESETS, PC_ALGO, PC_K1, PC_K2, PC_K3, PC_K4, PC_BTN0, PC_KEYS = PC_BTN0 + 14, PC_N };
 enum { KN_K1, KN_K2, KN_K3, KN_K4, KN_ALGO, KN_PRESET, KN_N };
 
 typedef struct { uint8_t pid; int16_t v; } pset_t;
@@ -20,6 +22,7 @@ typedef struct {
     uint32_t mark;
     uint8_t answer, a_note, b_note;
     uint16_t a_set_first, a_set_n, b_set_first, b_set_n;
+    uint32_t hl;                 /* 그림에서 강조할 것: 알고리즘 그림은 오퍼레이터 비트(OP1 = 비트 0), 기기 그림은 PC_* 비트 */
 } step_t;
 typedef struct { uint16_t title, first; uint8_t n; } unit_t;
 
@@ -35,11 +38,13 @@ typedef struct {
     uint8_t goal_done;           /* 목표별 달성 비트(한 번 이루면 유지, 목표는 단계마다 8개 이하) */
     uint8_t pick, wrong;         /* 퀴즈: 고른 쪽 0/1, 틀린 횟수 */
     uint32_t keys_seen;          /* 이 단계에서 누른 건반(비트 k = 음 F3+k) */
+    uint16_t btn_seen;           /* 이 단계에서 누른 버튼(비트 = B_*) */
+    uint8_t enc_seen, master_seen; /* 이 단계에서 돌린 노브·다이얼(비트 = EN_*), MASTER 를 돌렸다 */
     fm_patch_t patch;            /* 지금 소리(음색 + set + 노브로 바꾼 것) */
 } lesson_t;
 
 /* 이벤트(반환 비트) */
-enum { LE_PATCH = 1, LE_DEMO = 2, LE_STEP = 4, LE_DONE_UNIT = 8, LE_SOLVED = 16, LE_WRONG = 32, LE_REFUSED = 64, LE_SKIPPED = 128 };
+enum { LE_GOAL = 256, LE_PATCH = 1, LE_DEMO = 2, LE_STEP = 4, LE_DONE_UNIT = 8, LE_SOLVED = 16, LE_WRONG = 32, LE_REFUSED = 64, LE_SKIPPED = 128 };
 #define LESSON_KEY_LO 53         /* 맨 왼쪽 건반 F3 */
 
 int lesson_nunit(void);
@@ -55,6 +60,9 @@ int lesson_param_nudge(fm_patch_t *p, int pid, int detents);
 
 int lesson_enter(lesson_t *l, int unit, int step);        /* LE_PATCH|LE_STEP, 데모가 있으면 LE_DEMO */
 int lesson_knob(lesson_t *l, int knob, int detents);      /* 노브가 이 단계에서 쓰이면 값을 바꾼다 */
+int lesson_button(lesson_t *l, int btn);                  /* 버튼을 눌렀다: 이 단계의 목표 버튼이면 LE_GOAL(마지막이면 LE_SOLVED). 아니면 0 */
+int lesson_turned(lesson_t *l, int enc);                  /* 노브·다이얼(EN_*)을 돌렸다: 같은 규칙 */
+int lesson_master(lesson_t *l);                           /* MASTER 를 돌렸다: 같은 규칙 */
 int lesson_key(lesson_t *l, int note);                    /* 건반을 눌렀다 */
 int lesson_next(lesson_t *l);                             /* SEL: 설명=다음, 해 보기=마쳤으면 다음, 퀴즈=확인/다음 */
 int lesson_move(lesson_t *l, int dir);                    /* SELECT: -1 이전, +1 다음(마치기 전의 해 보기·퀴즈는 못 넘어간다) */

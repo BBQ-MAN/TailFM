@@ -13,6 +13,8 @@ id = "parts"
 type = "page"
 visual = "algo"
 preset = "bass"
+demo = "G3"
+hl = [6, 5]
 
 [[step]]
 id = "try_sub_ratio"

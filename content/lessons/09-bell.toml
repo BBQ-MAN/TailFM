@@ -14,6 +14,8 @@ id = "parts"
 type = "page"
 visual = "algo"
 preset = "bell"
+demo = "C5"
+hl = [2, 4]
 
 [[step]]
 id = "try_ratio"
@@ -62,6 +64,8 @@ id = "ring_why"
 type = "page"
 visual = "envelope"
 preset = "bell"
+demo = "C5"
+demo_ms = 4000
 
 [[step]]
 id = "try_decay"
