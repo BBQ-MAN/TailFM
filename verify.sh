@@ -4,6 +4,15 @@
 set -eu
 cd "$(dirname "$0")"
 mkdir -p build/sim
+
+# --device: 실기기에서 체감 시험(시험 빌드 FM1B_MIRROR=1 이 깔려 있어야 한다). FM1_PY: mido+python-rtmidi 가 있는 파이썬
+if [ "${1:-}" = "--device" ]; then
+    out=build/device
+    mkdir -p "$out"
+    .venv/bin/python tools/experience.py gen "$out" ko > /dev/null
+    "${FM1_PY:-python3}" tools/device_run.py "$out/exp_ko.txt" "$out"
+    exec .venv/bin/python -W ignore tools/experience.py check "$out" --md docs/device-report.md
+fi
 step() { printf '\n== %s ==\n' "$1"; }
 FAIL=0
 

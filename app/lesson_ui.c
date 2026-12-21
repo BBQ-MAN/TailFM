@@ -167,7 +167,8 @@ static int spec_hold_on(void)            /* 아직 내려오는 선이 있으면
     return 0;
 }
 
-static void vis_draw_spectrum(int f)
+/* 스펙트럼 막대. base: 막대 아래 줄의 y, num/den: 높이 배율(작은 칸에는 줄여서 그린다), labels: 1k~5k 글자 */
+static void vis_spec(int f, int base, int num, int den, int labels)
 {
     uint8_t sp[SCOPE_BARS];
     int i;
@@ -180,19 +181,35 @@ static void vis_draw_spectrum(int f)
     sp_t = now;
     scope_spectrum(&scope, sp);
     for (i = 0; i < SCOPE_BARS; i++) {
+        int h = sp[i] * num / den, hp;
         sp_pk[i] = sp_pk[i] > drop ? sp_pk[i] - drop : 0;
         if (sp[i] * 16 > sp_pk[i])
             sp_pk[i] = sp[i] * 16;
-        if (sp_pk[i] >= 16)              /* 잔상: 막대가 내려가도 봉우리까지 어두운 기둥이 남는다 */
-            cv_rect(8 + i * 4, VIS_Y + 62 - sp_pk[i] / 16, 3, sp_pk[i] / 16, COL_GHOST);
-        if (sp[i])
-            cv_rect(8 + i * 4, VIS_Y + 62 - sp[i], 3, sp[i], COL_BLUE);
-        if (sp_pk[i] >= 16)
-            cv_rect(8 + i * 4, VIS_Y + 62 - sp_pk[i] / 16, 3, 1, COL_ACC);
+        hp = sp_pk[i] / 16 * num / den;
+        if (hp >= 1)                     /* 잔상: 막대가 내려가도 봉우리까지 어두운 기둥이 남는다 */
+            cv_rect(8 + i * 4, base - hp, 3, hp, COL_GHOST);
+        if (h)
+            cv_rect(8 + i * 4, base - h, 3, h, COL_BLUE);
+        if (hp >= 1)
+            cv_rect(8 + i * 4, base - hp, 3, 1, COL_ACC);
     }
-    cv_rect(8, VIS_Y + 63, 224, 1, COL_LINE);
-    for (i = 0; i < 5; i++)
-        ui_text(8 + (i + 1) * 1000 * 224 / 5512 - 6, VIS_Y + 64, f, LB[i], COL_DIM);
+    cv_rect(8, base + 1, 224, 1, COL_LINE);
+    for (i = 0; labels && i < 5; i++)
+        ui_text(8 + (i + 1) * 1000 * 224 / 5512 - 6, base + 2, f, LB[i], COL_DIM);
+}
+
+static void vis_draw_spectrum(int f) { vis_spec(f, VIS_Y + 62, 1, 1, 1); }
+
+/* 자유 연주의 소리 그림 쪽: 위에 물결(반 높이), 아래에 스펙트럼(0.6 높이) */
+static void vis_draw_scope2(int f)
+{
+    int8_t w[SCOPE_WAVE_W];
+    int i, y0 = VIS_Y + 17;
+    scope_wave(&scope, w);
+    cv_rect(8, y0, 224, 1, COL_LINE);
+    for (i = 1; i < SCOPE_WAVE_W; i++)
+        cv_line(8 + i - 1, y0 - w[i - 1] / 2, 8 + i, y0 - w[i] / 2, COL_BLUE);
+    vis_spec(f, VIS_Y + 76, 3, 5, 0);
 }
 
 /* 한 오퍼레이터의 엔벨로프 모양. opi: 지금 울리는 소리에서 그 오퍼레이터의 자리를 점으로 보인다(-1 이면 안 보임). mode 0: 구간 이름표 R1~R4(수업), 1: 점 이름표 L1~L4(자유 연주의 레벨 편집) */

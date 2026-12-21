@@ -442,6 +442,10 @@ void app_ui_init(void)
     goto_screen(set.lang < TT_NLANG ? SC_MENU : SC_LANG, 0);
 }
 
+static struct {
+    uint32_t n, us_sum, us_max;          /* 화면 전체를 다시 그린 횟수, 걸린 시간(마이크로초) 합·최대 */
+} full;
+
 void app_frame(void)
 {
     static uint8_t last_screen = 0xFF, last_cur = 0xFF;
@@ -460,10 +464,61 @@ void app_frame(void)
             speak_id(MENU_ID[ui.cur]);
     }
     if (ui.redraw) {
+        uint32_t t0 = plat_ticks24(), dt;
         ui.redraw = 0;
         draw();
+        dt = (plat_ticks24() - t0) / PLAT_TICKS_PER_US;
+        full.n++;
+        full.us_sum += dt;
+        if (dt > full.us_max)
+            full.us_max = dt;
     }
     live_tick();
+}
+
+/* ---- 개발용 읽기: fm1_remote.py log 에 우리 줄이 찍힌다(한 줄 40자 이내) ---- */
+static char *put_u(char *p, const char *name, uint32_t v)
+{
+    char t[11];
+    int n = 0;
+    while (*name)
+        *p++ = *name++;
+    do {
+        t[n++] = (char)('0' + v % 10u);
+        v /= 10u;
+    } while (v);
+    while (n)
+        *p++ = t[--n];
+    *p++ = ' ';
+    return p;
+}
+
+void app_log(void (*line)(const char *t))
+{
+    char b[41], *p = b;
+    p = put_u(p, "cpu%", plat_cpu_pct());
+    p = put_u(p, "xrun", plat_xruns());
+    p = put_u(p, "voices", (uint32_t)fm_active_voices(&eng));
+    p = put_u(p, "up_s", plat_ms() / 1000u);
+    *p = 0;
+    line(b);
+    p = b;
+    p = put_u(p, "band_n", live.n);
+    p = put_u(p, "avg_us", live.n ? live.us_sum / live.n : 0);
+    p = put_u(p, "max_us", live.us_max);
+    *p = 0;
+    line(b);
+    p = b;
+    p = put_u(p, "blit_avg", live.n ? live.blit_sum / live.n : 0);
+    p = put_u(p, "blit_max", live.blit_max);
+    *p = 0;
+    line(b);
+    p = b;
+    p = put_u(p, "full_n", full.n);
+    p = put_u(p, "avg_us", full.n ? full.us_sum / full.n : 0);
+    p = put_u(p, "max_us", full.us_max);
+    *p = 0;
+    line(b);
 }
 
 /* ============================================================ 호스트 시험 도구 === */

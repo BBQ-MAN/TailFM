@@ -17,14 +17,15 @@ def walk(uid, want, name, first=False):
         L += ["tap SEL", "wait 60"]
     return L + ["wait 300", f"shot {name}.png"]
 for i, lang in enumerate(["ko", "en", "ja"]):
-    L = ["listen", "wait 600", f"turn SELECT {i}", "wait 30", f"shot {lang}_1_lang.png", "tap SEL", "wait 100", f"shot {lang}_2_menu.png"]
+    L = ["listen", "wait 600", f"turn SELECT {i}", "wait 30", f"shot {lang}_1_lang.png", "tap SEL", "wait 100", f"shot {lang}_2_menu.png", "tap ARP", "wait 100", f"shot {lang}_2b_toast.png", "wait 2700"]
     L += ["tap SEL", "wait 100", f"shot {lang}_3_units.png"]
     L += walk("u01", 1, f"{lang}_4_wave", True) + walk("u03", 4, f"{lang}_5_spectrum") + walk("u06", 2, f"{lang}_6_envelope") + walk("u08", 3, f"{lang}_7_algo")
     L += ["tap HOME", "wait 60", "tap HOME", "wait 60", "turn SELECT 1", "wait 30", "tap SEL", "wait 100", "turn PRESET 6", "wait 100", f"shot {lang}_8_free.png"]
+    L += ["tap SEL", "tap SEL", "tap SEL", "wait 100", "key 5 down 100", "wait 600", f"shot {lang}_8b_free_scope.png", "key 5 up", "wait 800", "tap SEL", "wait 100"]
     L += ["tap HOME", "wait 60", "turn SELECT 1", "wait 30", "tap SEL", "wait 100", f"shot {lang}_9_challenge.png"]
     # 넘기기: 첫 단원의 첫 해 보기에서 SEL 한 번(안내) -> 한 번 더(넘김) -> 목록의 표시
-    t0 = next(i for i, st in enumerate(units[0]["steps"]) if st["type"] == "try")
-    L += ["tap HOME", "wait 60", "turn SELECT -5", "wait 30", "tap SEL", "wait 100", "tap SEL", "wait 120"]
+    t0 = next(i for i, st in enumerate(units[1]["steps"]) if st["type"] == "try")      # 0단원은 기기 둘러보기: 넘기기는 1단원에서
+    L += ["tap HOME", "wait 60", "turn SELECT -5", "wait 30", "turn SELECT 1", "wait 30", "tap SEL", "wait 100", "tap SEL", "wait 120"]
     L += ["tap SEL", "wait 60"] * t0
     L += ["wait 300", f"shot {lang}_10_skip_try.png", "tap SEL", "wait 100", f"shot {lang}_11_skip_ask.png", "tap SEL", "wait 100",
           f"shot {lang}_12_skipped.png", "tap HOME", "wait 100", f"shot {lang}_13_units_skip.png"]
@@ -47,5 +48,16 @@ from pathlib import Path
 from PIL import Image
 for f in Path('docs/screenshots').glob('*.png'):
     Image.open(f).convert('RGB').quantize(256).save(f, optimize=True)
+PY
+# 0단원(기기 둘러보기)과 해 보기의 그림은 체감 시험이 찍은 것을 가져온다(verify.sh 가 build/exp/<언어>/ 에 둔다)
+.venv/bin/python - <<'PY'
+from pathlib import Path
+from PIL import Image
+for lang in ("ko", "en", "ja"):
+    for src, dst in (("u00_intro_1", "19_tour_intro"), ("u00_try_k1_after", "20_tour_k1"), ("u00_unused_1", "21_tour_unused"),
+                     ("u10_try_tine_level_after", "22_spectrum_hold"), ("u06_try_release_after", "23_envelope_dot")):
+        p = Path(f"build/exp/{lang}/{src}.png")
+        if p.exists():
+            Image.open(p).convert('RGB').quantize(256).save(f"docs/screenshots/{lang}_{dst}.png", optimize=True)
 PY
 ls docs/screenshots | wc -l

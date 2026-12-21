@@ -200,6 +200,7 @@ def free_and_chal():
     L += ["turn PRESET -6", "wait 60"]                                      # 반송파가 OP1 하나뿐인 음색(pad)에서 엔벨로프를 잰다
     L += ["tap SEL", "wait 80"] + probe("env_r", ["turn K1 -30"])           # 엔벨로프 화면(SEL): R1..R4, L1..L4
     L += ["tap SEL", "wait 80"] + probe("env_l", ["turn K3 -40"])
+    L += ["tap SEL", "wait 80", "turn PRESET -1", "wait 80", "key 14 down 100", "wait 600", "shot free_scope_on.png", "key 14 up", "wait 3000", "shot free_scope_off.png"]   # 소리 그림 쪽(물결+스펙트럼)
     L += ["tap HOME", "wait 80", "expect screen 1", "turn SELECT 1", "wait 30", "tap SEL", "wait 100", "expect screen 9"]   # 소리 맞히기
     for name, turn in [("ch_k1", ["turn K1 6"]), ("ch_k2", ["turn K2 -20"]), ("ch_k3", ["turn K3 4"])]:
         L += probe(name, turn)
@@ -394,6 +395,25 @@ def png_metrics(path):
             "peak_bar": max(range(56), key=lambda i: bars[i]) if any(bars) else -1, "peak_h": max(bars)}
 
 
+def scope2_metrics(path):
+    """자유 연주 소리 그림 쪽: 위 칸(y 32~66)의 파란 물결이 차지한 가로 칸 수·세로 줄 수, 아래 칸(y 68~110)의 스펙트럼 파란 점 수"""
+    from PIL import Image
+    im = Image.open(path).convert("RGB")
+    px = im.load()
+    blue = (96, 170, 255)
+    near = lambda c: all(abs(c[i] - blue[i]) <= 10 for i in range(3))
+    cols, rows, bars = set(), set(), 0
+    for y in range(32, 67):
+        for x in range(8, 232):
+            if near(px[x, y]):
+                cols.add(x)
+                rows.add(y)
+    for y in range(68, 111):
+        for x in range(8, 232):
+            bars += near(px[x, y])
+    return {"wave_cols": len(cols), "wave_rows": len(rows), "bar_px": bars}
+
+
 def band_diff(pa, pb, box=(0, 28, 240, 112)):
     from PIL import Image
     a, b = Image.open(pa).convert("RGB"), Image.open(pb).convert("RGB")
@@ -440,7 +460,7 @@ def sound_changed(b, a):
     return ok, f"크기 {dl:+.1f} dB, 밝기 x{dbr:.2f}, 높이 {dst:+.2f} 반음, 모양 {denv:.1f} dB, 띠 {dband:.1f} dB"
 
 
-def check_all(out):
+def check_all(out, md=None):
     out = Path(out)
     plan = json.loads((out / "plan.json").read_text(encoding="utf-8"))
     R = Rep()
@@ -560,9 +580,31 @@ def check_all(out):
         if name != "octplus" and not name.startswith("ch_"):
             dp = band_diff(out / f"{tag}_before.png", out / f"{tag}_after.png", (0, 0, 240, 240))       # 자유 연주는 값 줄도 그림이다
             R.add(tag, "노브를 돌리면 화면(값 줄·그림)이 바뀐다", dp > T["free_pic_diff"], f"바뀐 점 {dp:.4f}")
+    on, off = scope2_metrics(out / "free_scope_on.png"), scope2_metrics(out / "free_scope_off.png")
+    R.add("free_scope", "소리 그림 쪽: 소리가 날 때 물결·스펙트럼이 움직인다", on["wave_cols"] >= 150 and on["bar_px"] >= 40,
+          f"물결 가로 {on['wave_cols']} 칸, 막대 {on['bar_px']} 점")
+    R.add("free_scope", "소리가 끝나면 평평한 선·빈 스펙트럼", off["bar_px"] <= 5 and off["wave_rows"] <= 2, f"막대 {off['bar_px']} 점, 물결 높이 {off['wave_rows']} 줄")
     (out / "report.json").write_text(json.dumps(R.rows, ensure_ascii=False, indent=1), encoding="utf-8")
     print(f"체감 시험: 검사 {len(R.rows)}개, 실패 {R.fails}개")
+    if md:
+        write_md(out, R, md)
     return R.fails
+
+
+def write_md(out, R, path):
+    """실기기 결과 보고서(docs/device-report.md): 단계마다 통과/실패·잰 값, 그림 파일 위치, 기기 부하 줄"""
+    stats = out / "device_stats.txt"
+    L = ["# 실기기 체감 시험 보고서", "",
+         "<!-- 자동 생성: `./verify.sh --device` (tools/device_run.py + tools/experience.py check --md). 직접 고치지 않는다 -->",
+         f"검사 {len(R.rows)}개, 실패 {R.fails}개. 그림 파일(PNG)과 녹음(WAV)은 `{out}` 에 있다.", "",
+         "## 기기 읽기(`fm1_remote log`: 오디오 부하·끊김·그리는 시간)", "", "```", stats.read_text(encoding="utf-8").strip() if stats.exists() else "(없음)", "```", "",
+         "## 실패", ""]
+    bad = [r for r in R.rows if not r["ok"]]
+    L += ["| 단계 | 검사 | 잰 값 |", "|---|---|---|"] + [f"| {r['tag']} | {r['check']} | {r['detail']} |" for r in bad] if bad else ["없음"]
+    L += ["", "## 단계별 결과", "", "| 단계 | 검사 | 결과 | 잰 값 |", "|---|---|---|---|"]
+    L += [f"| {r['tag']} | {r['check']} | {'통과' if r['ok'] else '**실패**'} | {r['detail']} |" for r in R.rows]
+    Path(path).write_text("\n".join(L) + "\n", encoding="utf-8")
+    print(f"보고서 {path}")
 
 
 # ======================================================================== 표(문서) ===
@@ -626,6 +668,7 @@ def make_doc(units):
             "- 해 보기: PLAY 는 그 단원 설명 쪽과 같은 음으로 지금 소리를 들려준다. 건반 목표가 아닌 해 보기는 값을 바꾸기 전·후에 같은 시범을 녹음해 잰다.",
             "- 자유 연주 노브 시험은 노브마다 알맞은 음색에서 잰다: " + ", ".join(f"{n}({'음색 이동 ' + str(sh) if sh else '현재 음색'})" for n, _, sh in FREE_PROBES) + ".",
             "- 그림은 **실제 출력 소리**에서 떠 그린다(고정 시간 창 12 ms). 소리가 없으면 평평한 선이고, 소리가 나면 움직인다.",
+            "- 자유 연주의 소리 그림 쪽(SEL 을 세 번): 소리가 날 때 위 칸의 물결이 가로로 넓게 그려지고 아래 칸에 스펙트럼 막대가 서며, 끝나면 평평한 선·빈 칸이 된다(`free_scope`).",
             "- 자유 연주·소리 맞히기: 노브마다 건반을 누른 채 전·후를 녹음해 소리가 바뀌는지 잰다(`free_*`, `free_ch_*` 항목).",
             "- 설명 쪽끼리 연속한 두 쪽의 그림은 같지 않아야 한다(예외: " + "; ".join(f"{a}→{b}: {w}" for (a, b), w in SAME_PIC_OK.items()) + ").",
             "- 아래 안내 줄에 이름이 나온 버튼은 모두 실제로 쓰이는 버튼이어야 하고, 쓰지 않는 버튼을 누르면 안내가 뜬다(`tools/check_footers.py` 가 시험 스크립트 `m9_buttons.txt` 를 만든다).", "",
@@ -647,7 +690,8 @@ def main():
         (out / "plan.json").write_text(json.dumps(P, ensure_ascii=False, indent=1), encoding="utf-8")
         print(f"experience: 단계 {len(P)}개 -> {out}/exp_{lang}.txt")
     elif cmd == "check":
-        sys.exit(1 if check_all(sys.argv[2]) else 0)
+        md = sys.argv[sys.argv.index("--md") + 1] if "--md" in sys.argv else None
+        sys.exit(1 if check_all(sys.argv[2], md) else 0)
     elif cmd == "doc":
         text = make_doc(units)
         if "--check" in sys.argv:

@@ -71,7 +71,23 @@ expect l4 0
 turn K1 500
 wait 30
 expect l1 99
-# 한 바퀴 돌아 값 화면, HOME 으로 나갔다 들어오면 값 화면부터
+# 소리 그림 쪽(물결 + 스펙트럼)을 거쳐 한 바퀴 돌아 값 화면, HOME 으로 나갔다 들어오면 값 화면부터
+tap SEL
+wait 50
+expect fr_page 3
+screen_has SEL page
+tap SEL
+wait 50
+expect fr_page 0
+tap SEL
+wait 50
+expect fr_page 1
+tap SEL
+wait 50
+expect fr_page 2
+tap SEL
+wait 50
+expect fr_page 3
 tap SEL
 wait 50
 expect fr_page 0

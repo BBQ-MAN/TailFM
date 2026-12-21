@@ -4,7 +4,7 @@
 
 static struct {
     uint8_t preset, op;                  /* 고른 음색 번호, 편집 중인 오퍼레이터 0..5 */
-    uint8_t page;                        /* 0 값(비율·레벨·디튠·피드백), 1 엔벨로프 속도 R1~R4, 2 엔벨로프 레벨 L1~L4(D17) */
+    uint8_t page;                        /* 0 값(비율·레벨·디튠·피드백)+알고리즘 그림, 1 엔벨로프 속도 R1~R4, 2 엔벨로프 레벨 L1~L4(D17), 3 값+소리 그림(물결·스펙트럼) */
 } fr;
 static struct {
     fm_patch_t target, mine;
@@ -27,8 +27,8 @@ static void free_input(uint32_t pressed, int32_t sel_turn, const int32_t *enc)
 {
     static const uint8_t KR[4] = {EN_K1, EN_K2, EN_K3, EN_K4};
     int ch_ = 0, d, i;
-    if (pressed & (1u << B_SEL)) {        /* SEL: 값 → 엔벨로프 속도 → 엔벨로프 레벨 → 값 */
-        fr.page = (uint8_t)((fr.page + 1) % 3);
+    if (pressed & (1u << B_SEL)) {        /* SEL: 값 → 엔벨로프 속도 → 엔벨로프 레벨 → 소리 그림 → 값 */
+        fr.page = (uint8_t)((fr.page + 1) % 4);
         ui.redraw = 1;
     }
     if (sel_turn) {
@@ -44,7 +44,7 @@ static void free_input(uint32_t pressed, int32_t sel_turn, const int32_t *enc)
         ch_ = 1;
     }
     ch_ |= lesson_param_nudge(&cur_patch, LP_PID(K_ALGO, 0), (int)enc[EN_ALGO]);
-    if (fr.page == 0) {
+    if (fr.page == 0 || fr.page == 3) {
         ch_ |= lesson_param_nudge(&cur_patch, LP_PID(K_RATIO, fr.op), (int)enc[EN_K1]);
         ch_ |= lesson_param_nudge(&cur_patch, LP_PID(K_LEVEL, fr.op), (int)enc[EN_K2]);
         ch_ |= lesson_param_nudge(&cur_patch, LP_PID(K_DETUNE, fr.op), (int)enc[EN_K3]);
@@ -82,7 +82,7 @@ static void draw_free(void)
         ui_text_right(160, 4, f, t, COL_TXT);
     }
     ui_text(8, 112, f, str(lesson_preset_name(fr.preset)), COL_ACC);
-    if (fr.page == 0) {
+    if (fr.page == 0 || fr.page == 3) {
         live_draw(f);
         a[0] = 'A'; a[1] = 'L'; a[2] = 'G'; a[3] = 'O'; a[4] = ' ';
         int_text(cur_patch.algo + 1, a + 5);
@@ -91,7 +91,7 @@ static void draw_free(void)
         param_row(154, f, "K2", &cur_patch, LP_PID(K_LEVEL, fr.op), COL_TXT);
         param_row(172, f, "K3", &cur_patch, LP_PID(K_DETUNE, fr.op), COL_TXT);
         param_row(190, f, "K4", &cur_patch, LP_PID(K_FB, 0), COL_TXT);
-        ui_footer(f, str(S_H_FREE));
+        ui_footer(f, str(fr.page == 3 ? S_H_FREE_ENV : S_H_FREE));
         return;
     }
     live_draw(f);                        /* 고른 오퍼레이터의 엔벨로프 모양 + 지금 소리의 자리 */
@@ -253,6 +253,7 @@ static struct {
     uint32_t last;
     uint8_t quiet;                       /* 마지막으로 그린 그림이 조용한 상태였다 */
     uint32_t n, us_sum, us_max;          /* 띠를 그려 보낸 횟수, 걸린 시간(마이크로초) 합·최대 */
+    uint32_t blit_sum, blit_max;         /* 그중 lcd_blit 호출 하나(이미 보낸 것을 기다림 포함하지 않음) */
 } live;
 
 /* 지금 화면에 실시간 그림이 있으면 그리고 1. f < 0 이면 그리지 않고 있는지만 */
@@ -276,6 +277,8 @@ static int live_draw(int f)
         if (!dry) {
             if (fr.page == 0)
                 vis_draw_algo(f, &cur_patch, 1u << fr.op);
+            else if (fr.page == 3)
+                vis_draw_scope2(f);
             else
                 vis_draw_env_op(f, &cur_patch.op[fr.op], fr.page == 2, fr.op);
         }
@@ -307,7 +310,14 @@ static void live_tick(void)
     scr_mute(1);
     live_draw(cur_font());
     scr_mute(0);
-    lcd_blit(0, BAND_Y, SCR_W, BAND_H, cv_px + BAND_Y * SCR_W);
+    {
+        uint32_t tb = plat_ticks24(), bd;
+        lcd_blit(0, BAND_Y, SCR_W, BAND_H, cv_px + BAND_Y * SCR_W);
+        bd = (plat_ticks24() - tb) / PLAT_TICKS_PER_US;
+        live.blit_sum += bd;
+        if (bd > live.blit_max)
+            live.blit_max = bd;
+    }
     dt = (plat_ticks24() - t0) / PLAT_TICKS_PER_US;
     live.n++;
     live.us_sum += dt;

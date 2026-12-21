@@ -23,6 +23,10 @@ int tailfm_ble_on(void);
 #define APP_REDRAW
 void app_redraw(void);
 
+/* 개발용 읽기(fm1_remote.py log): 오디오 부하·끊김·화면 그리는 시간. 실기기 측정용 */
+#define APP_LOG
+void app_log(void (*line)(const char *t));
+
 void app_init(void);                     /* 부팅: 엔진, 저장된 설정 */
 void app_render(int32_t *lr, uint32_t n, uint32_t master_q12);   /* 오디오 인터럽트: 스테레오 n 프레임, 24비트 */
 void app_panic(void);                    /* 지금 조용히(플래시를 다시 쓰기 전) */
