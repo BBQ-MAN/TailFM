@@ -1,0 +1,158 @@
+# M8: 블루투스 MIDI(D7) — 설정 화면, 처음 안내, 켜기·끄기(저장), 연결 상태, 들어온 음이 USB 와 같은 길로 소리·수업에 닿음,
+#     FM-1 이 친 음이 블루투스로도 나감, 건반 찾기·연결·끊기. (무선 자체는 시뮬레이터의 대역이 흉내 낸다: 실기기에서만 확인할 수 있다)
+listen
+wait 1500
+expect ble 2
+expect bt_on 1
+expect bt_seen 0
+# 언어 영어 -> 메뉴 -> 설정 -> Bluetooth 줄
+turn SELECT 1
+tap SEL
+wait 100
+turn SELECT 3
+tap SEL
+wait 100
+expect screen 4
+screen_has Bluetooth
+turn SELECT 1
+wait 50
+expect cursor 1
+tap SEL
+wait 100
+# 처음이라 안내 한 화면
+expect screen 12
+screen_has Leave Bluetooth on
+screen_has FM1-
+screen_has SEL next
+shot m8_bt_info_en.png
+tap SEL
+wait 100
+expect screen 10
+expect bt_seen 1
+screen_has Bluetooth: on
+screen_has Find a keyboard
+screen_has Phone/computer: waiting
+screen_has Keyboard: none
+shot m8_bt_en.png
+# 폰·컴퓨터가 붙는다
+ble connect
+wait 100
+expect bt_pc 2
+screen_has Phone/computer: linked
+# 블루투스로 들어온 음은 USB 와 똑같이 소리가 난다(F3 = 53 = 0x35)
+midi BLE 90 35 64
+wait 30
+expect voices 1
+midi BLE 80 35 00
+wait 30
+expect voices 0
+midi USB 90 35 64
+wait 30
+expect voices 1
+midi USB 80 35 00
+wait 30
+expect voices 0
+# 끄기: 저장되고, 끈 채로 다시 켜도 꺼져 있다
+turn SELECT -1
+wait 50
+expect cursor 0
+tap SEL
+wait 100
+expect bt_on 0
+expect ble 0
+screen_has Bluetooth: off
+screen_has Phone/computer: off
+shot m8_bt_off_en.png
+reboot
+wait 1500
+expect bt_on 0
+expect ble 0
+expect bt_seen 1
+# 다시 켜기
+turn SELECT 3
+tap SEL
+wait 100
+turn SELECT 1
+tap SEL
+wait 100
+expect screen 10
+screen_has Bluetooth: off
+tap SEL
+wait 1500
+expect bt_on 1
+expect ble 2
+screen_has Bluetooth: on
+# 건반 찾기: 찾고, 고르고, 연결하고, 끊는다
+turn SELECT 1
+wait 50
+tap SEL
+wait 100
+expect screen 11
+screen_has Looking...
+wait 800
+screen_has BLE MIDI
+screen_not Type this number
+shot m8_bt_find_en.png
+tap SEL
+wait 600
+expect bt_dev 2
+screen_has Connected
+screen_has SEL disconnect
+midi BLE-DEV 90 35 64
+wait 30
+expect voices 1
+expect midi_in_from 8
+midi BLE-DEV 80 35 00
+wait 30
+expect voices 0
+tap SEL
+wait 100
+expect bt_dev 0
+tap HOME
+wait 50
+expect screen 10
+tap HOME
+wait 50
+expect screen 4
+tap HOME
+wait 50
+expect screen 1
+# 자유 연주에서 FM-1 이 치는 음은 USB 와 블루투스(폰·건반) 둘 다로 나간다
+turn SELECT -2
+tap SEL
+wait 100
+expect screen 3
+ble connect
+wait 50
+out
+key 5 down 100
+wait 50
+key 5 up
+wait 50
+expect_out USB 90 3A 64
+expect_out BLE 90 3A 64
+tap HOME
+wait 50
+# 수업: 블루투스로 온 음이 건반처럼 단계를 푼다(맨 왼쪽 F3 = 0x35, 맨 오른쪽 G5 = 0x4F)
+turn SELECT -1
+tap SEL
+wait 80
+expect screen 2
+tap SEL
+wait 80
+expect screen 7
+tap SEL
+wait 40
+tap SEL
+wait 40
+tap SEL
+wait 40
+expect step 3
+screen_has Press the far left key
+expect solved 0
+midi BLE 90 35 64
+wait 100
+expect solved 0
+midi BLE 90 4F 64
+wait 100
+expect solved 1

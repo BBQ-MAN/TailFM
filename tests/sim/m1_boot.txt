@@ -61,7 +61,7 @@ wait 50
 tap SEL
 wait 100
 expect lang 0
-turn SELECT 1
+turn SELECT 2
 wait 20
 tap SEL
 wait 50

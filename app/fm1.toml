@@ -6,11 +6,16 @@ usb_product = "TailFM FM-1"
 o2 = ["engine/fm_engine.c"]    # 소리 계산은 따로 -O2 로 컴파일
 include = ["engine", "text", "lesson", "gen"]
 words = "words.tsv"
-# 블루투스·와이파이는 쓰지 않는다(플래시·RAM 절약, 외부 통신 없음)
+# 블루투스 MIDI 만 켠다(D7). 자체 스택이라 JieLi 라이브러리·SDK 가 필요 없다.
+# 와이파이와 블루투스 오디오(A2DP)는 켜지 않는다.
+ble = true
+ble_stack = "own"
+ble_pairing = true             # 짝짓기와 암호화 링크(본딩 유지)
+ble_central = true             # FM-1 이 블루투스 MIDI 건반에 직접 붙는다(한 번에 한 기기)
 tagline = "처음부터 배우는 FM 신시사이저"
 repo = ""
 licence = "MPL-2.0"
-credits = "fm1-base (MPL-2.0), felucca-bsp (MPL-2.0), Noto Sans KR/JP (OFL-1.1), MSFA (Apache-2.0)"
+credits = "fm1-base (MPL-2.0), felucca-bsp (MPL-2.0), Optimist Bluetooth stack by Henri David (MPL-2.0), Noto Sans KR/JP (OFL-1.1), MSFA (Apache-2.0)"
 author = "TailFM"
 description = "음악을 전혀 몰라도 FM 신시사이저를 처음부터 배우는 학습 펌웨어(한국어·English·日本語). 설명을 읽고, 건반과 노브로 해 보고, 퀴즈로 확인한다."
 tags = ["synth", "utility"]

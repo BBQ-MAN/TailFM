@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>꼬리FM 검토 보고서 2회차 (2026-12-21)</title>
+<title>꼬리FM 검토 보고서 2회차 (2026-12-21, 블루투스 MIDI 포함)</title>
 <style>
   body { font-family: -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; max-width: 860px; margin: 2rem auto; padding: 0 1rem; line-height: 1.7; color: #222; }
   h1 { border-bottom: 3px solid #ffb040; padding-bottom: .3rem; }
@@ -24,7 +24,8 @@
 
 <div class="box">
 <b>한 줄 요약:</b> 이름을 <b>꼬리FM</b>으로 확정했고, 해 보기를 <b>못 풀어도 넘길 수 있게</b> 했고, 자유 연주에 <b>엔벨로프 편집</b>을 넣었어요. 화면 문제 3개(알고리즘 그림 겹침, 일본어 줄바꿈, 안내 줄 잘림)와 노브를 돌릴 때 소리가 계단처럼 뛰는 것도 고쳤고, 모두 다시 생기면 시험이 실패하도록 시험을 붙였어요.
-<br><span class="warn">블루투스는 이번에 켜지 않았고, 진짜 FM-1에도 설치하지 않았어요. 기기에서 확인할 것은 1절에 모았어요.</span>
+<br><b>블루투스 MIDI도 켰어요</b>(말씀하신 "블루투스 midi만 켜기"). 설정 → 블루투스에서 켜고 끌 수 있고, 폰·컴퓨터의 건반 앱으로 연주하거나 블루투스 건반을 직접 연결할 수 있어요. 와이파이와 블루투스 오디오(이어폰·스피커)는 끈 채예요.
+<br><span class="warn">진짜 FM-1에는 설치하지 않았어요. 특히 블루투스 무선 연결은 컴퓨터 안의 흉내(시뮬레이터)로만 확인했어요. 기기에서 확인할 것은 1절에 모았어요.</span>
 </div>
 
 <h2>1. 먼저 보실 것 (기기에서 직접 확인할 것)</h2>
@@ -34,6 +35,8 @@
 <tr><td>자유 연주 <b>엔벨로프 화면</b>이 읽기 편한지</td><td>14픽셀 글자와 곡선 그림이 실제 액정에서 어떻게 보일지는 사진으로만 봤어요.</td></tr>
 <tr><td>노브 돌릴 때 소리가 <b>부드러운지, 너무 굼뜨지 않은지</b></td><td>따라가는 시간(약 12밀리초)은 계산과 호스트 시험으로 정했어요. 귀로 느끼는 정도는 기기에서만 알 수 있어요.</td></tr>
 <tr><td>일본어 줄바꿈, 아래 안내 줄 오른쪽 끝</td><td>시뮬레이터 화면에서는 맞아요. 실제 액정 가장자리에서 잘리는지는 한 번 봐 주세요.</td></tr>
+<tr><td><b>블루투스(새로)</b>: 폰·컴퓨터 앱과 짝지어지는지, 건반 앱으로 친 음이 소리 나는지, FM-1 건반이 앱에 들어가는지</td><td>시뮬레이터는 블루투스 칩을 흉내 낸 것이라 실제 짝짓기·맥·아이폰·안드로이드 연결은 시험하지 못했어요. 앱에서 <code>FM1-</code> 로 시작하는 이름을 고르세요. 연결이 안 되면 폰에서 FM-1을 "잊기" 하고 다시 해 보세요.</td></tr>
+<tr><td><b>블루투스 건반</b>을 FM-1에 직접 연결(설정 → 블루투스 → 건반 찾기)</td><td>실제 건반이 목록에 뜨는지, 연결되는지, 건반이 번호를 물으면 FM-1 화면에 번호가 나오는지(시뮬레이터는 번호가 없는 경우만 흉내 내요). 건반을 잇는 동안은 폰·컴퓨터가 붙지 못해요(한 번에 한 기기).</td></tr>
 <tr><td>1회차 확인 목록</td><td><b>M-Flasher 전체 백업</b>, 8음 CPU 여유, 퀴즈가 귀로 구별되는지 등은 1회차 보고서 그대로 남아 있어요. 기기에는 설치하지 않았어요.</td></tr>
 <tr><td>저장 형식이 바뀜</td><td>넘기기를 저장하려고 저장 칸이 40 → 72바이트로 늘었어요. 1회차 빌드를 써 본 기기는 처음 한 번 언어를 다시 골라요(진도는 초기화돼요).</td></tr>
 </table>
@@ -44,7 +47,7 @@
 <tr><td>이름: 꼬리FM</td><td class="ok">확정. 화면·문서·코드 주석의 "가칭"을 모두 없앴어요.</td></tr>
 <tr><td>진행 방식: 넘기기 가능</td><td class="ok">해 보기에서 SEL을 한 번 누르면 안내가 뜨고, 안내가 떠 있는 동안(약 2.5초) 한 번 더 누르면 넘어가요. 푼 단계와 넘긴 단계를 따로 저장하고, 넘긴 단계가 있는 단원은 목록에 <b>주황 표시</b>가 남아 다시 해 볼 수 있어요. 조작 방법은 화면 아래 안내에 세 언어로 나와요.</td></tr>
 <tr><td>자유 연주에 추가(엔벨로프 편집)</td><td class="ok">SEL로 화면을 넘겨요(값 → 엔벨로프 속도 R1~R4 → 엔벨로프 레벨 L1~L4). 오퍼레이터를 고르고 K1~K4로 바꾸며, 화면에 엔벨로프 모양이 그려져요. 바꾼 값이 실제 소리에 반영되는 것을 소리 파일로 확인했어요.</td></tr>
-<tr><td>블루투스 켜면 뭐가 좋은가? (질문)</td><td>켜지 않았어요. 답은 4절 ①.</td></tr>
+<tr><td>블루투스 켜면 뭐가 좋은가? (질문) → "블루투스 midi만 켜기"</td><td class="ok">켰어요(MIDI만). 폰·컴퓨터의 건반 앱으로 연주하고 블루투스 건반을 직접 연결해요. 블루투스로 들어온 음은 USB와 똑같이 소리가 나고, <b>수업의 "건반 누르기"도 풀어요</b>(USB·TRS로 들어온 음도 이제 그래요. 전에는 소리만 났어요). FM-1 건반으로 친 음은 USB와 블루투스 둘 다로 나가요. 자세한 것은 4절 ①.</td></tr>
 </table>
 
 <h2>3. 화면 맛보기</h2>
@@ -53,33 +56,32 @@
 <p><b>한국어</b><br><img src="../screenshots/ko_10_skip_try.png" alt=""><img src="../screenshots/ko_11_skip_ask.png" alt=""><img src="../screenshots/ko_12_skipped.png" alt=""><img src="../screenshots/ko_13_units_skip.png" alt=""><img src="../screenshots/ko_14_env_rate.png" alt=""><img src="../screenshots/ko_15_env_level.png" alt=""></p>
 <p><b>English</b><br><img src="../screenshots/en_10_skip_try.png" alt=""><img src="../screenshots/en_11_skip_ask.png" alt=""><img src="../screenshots/en_12_skipped.png" alt=""><img src="../screenshots/en_13_units_skip.png" alt=""><img src="../screenshots/en_14_env_rate.png" alt=""><img src="../screenshots/en_15_env_level.png" alt=""></p>
 <p><b>日本語</b><br><img src="../screenshots/ja_10_skip_try.png" alt=""><img src="../screenshots/ja_11_skip_ask.png" alt=""><img src="../screenshots/ja_12_skipped.png" alt=""><img src="../screenshots/ja_13_units_skip.png" alt=""><img src="../screenshots/ja_14_env_rate.png" alt=""><img src="../screenshots/ja_15_env_level.png" alt=""></p>
+<p>블루투스(처음 안내 · 설정 · 건반 찾기):<br>
+<img src="../screenshots/ko_16_bt_info.png" alt=""><img src="../screenshots/ko_17_bt.png" alt=""><img src="../screenshots/ko_18_bt_find.png" alt="">
+<img src="../screenshots/en_16_bt_info.png" alt=""><img src="../screenshots/en_17_bt.png" alt=""><img src="../screenshots/en_18_bt_find.png" alt="">
+<img src="../screenshots/ja_16_bt_info.png" alt=""><img src="../screenshots/ja_17_bt.png" alt=""><img src="../screenshots/ja_18_bt_find.png" alt=""></p>
 <p>고친 알고리즘 그림과 일본어 줄바꿈: <img src="../screenshots/ko_7_algo.png" alt=""><img src="../screenshots/ja_7_algo.png" alt=""><img src="../screenshots/ja_6_envelope.png" alt=""></p>
 </div>
 
 <h2>4. 정해 주실 것 (결정 대기만 모았어요)</h2>
 <p>모두 <code>docs/decisions.md</code>에 선택지·추천·이유가 있어요. 아래 추천안으로 진행했으니, 말씀이 없으면 그대로 가요.</p>
 
-<h3>① 블루투스를 켤까요? — D7 ("블루투스 켜면 뭐가 좋은가?"에 대한 답)</h3>
+<h3>① 블루투스 MIDI를 켠 채로 내보낼까요? — D7 (켰어요, 기기 확인 뒤 최종 결정)</h3>
+<p>"블루투스 midi만 켜기"대로 켰어요. 고른 방식과 이유:</p>
 <table>
-<tr><th>켜면 좋은 점</th><th>켜면 나쁜 점·부담</th></tr>
-<tr><td>
-<ul>
-<li><b>선 없이</b> 폰·태블릿·컴퓨터의 음악 앱과 MIDI로 연결돼요. 기반(fm1-base) 문서에 맥·아이폰과 GarageBand로 해 봤다고 적혀 있어요.</li>
-<li>블루투스 키보드·컨트롤러를 꼬리FM에 연결해 연주할 수 있어요.</li>
-<li>(기반의 자체 블루투스 방식을 쓰면) 이어폰·스피커로 소리를 보낼 수 있어요. 다만 소리가 <b>0.15~0.3초 늦어서</b> 연주보다는 듣기용이에요.</li>
-</ul>
-</td><td>
-<ul>
-<li>지금도 <b>USB로 MIDI가 나가요.</b> 블루투스는 "선이 없는 편의"를 더할 뿐, 새로운 배움 기능은 아니에요.</li>
-<li><b>만들기가 어려워져요.</b> JieLi의 큰 개발 도구(SDK)를 따로 받거나, 기반의 자체 방식을 골라야 해요. 이 컴퓨터에서는 시험하지 못했어요.</li>
-<li><b>메모리·용량:</b> 기반 문서에 따르면 JieLi 방식은 블루투스와 와이파이를 함께 못 켜요. 꼬리FM에서 얼마나 쓰는지는 <u>재 보지 못했어요</u>.</li>
-<li>짝짓기 화면이 늘고, <b>기기에서만 확인할 수 있는</b> 부분이 커져요.</li>
-<li>한 번에 한 기기만 연결돼요.</li>
-<li>"기기 밖으로 데이터가 나가지 않는다"는 방침에 무선 입구가 하나 생겨요.</li>
-</ul>
-</td></tr>
+<tr><th>고른 것</th><th>이유</th></tr>
+<tr><td>기반(fm1-base)의 <b>자체 블루투스 스택</b></td><td>JieLi의 큰 개발 도구(SDK)를 따로 받지 않아도 되고, JieLi 방식보다 작아요. 빌드가 "JieLi 코드가 안 들어갔는지"를 스스로 검사해요.</td></tr>
+<tr><td><b>짝짓기</b> 켬(본딩 유지)</td><td>한 번 짝지으면 다음에 다시 붙어요. 대신 "그냥 짝짓기(Just Works)" 방식이라 근처 사람이 붙어서 <b>음을 칠 수는 있어요</b>(진도·설정은 오가지 않아요). 켜 둔 동안 <code>FM1-XXXX</code> 이름이 근처에 보여요.</td></tr>
+<tr><td><b>블루투스 건반 직접 연결</b>(중앙 장치) 켬</td><td>FM-1이 블루투스 MIDI 건반에 붙어요. 건반이 번호를 물으면 FM-1 화면에 번호가 나와요. 한 번에 한 링크라서 <b>건반을 잇는 동안은 폰·컴퓨터가 못 붙어요</b>.</td></tr>
+<tr><td>끈 것: 와이파이, <b>블루투스 오디오</b>(A2DP)</td><td>이어폰·스피커로 보내면 소리가 0.15~0.3초 늦어서 연주에 못 쓰고, 켜는 동안 FM-1 자체 소리가 꺼지고 메모리를 더 써요.</td></tr>
 </table>
-<p><b>추천: 이번에는 끈 채로 두기.</b> 켜고 싶으시면 "자체 블루투스 방식 + 저장 칸·MIDI 연결 + 기기에서 확인"을 한 회차로 따로 잡는 게 안전해요. 켜시겠다고 하시면 말씀해 주세요.</p>
+<p><b>드는 비용(잰 값):</b> 펌웨어 +64,888 B(190,620 → 255,508 B, 앱 영역의 약 44%), RAM +12,432 B(43,804 → 56,236 B, 전체의 약 57%). 아직 여유가 있어요.</p>
+<p><b>정해 주실 것:</b></p>
+<ul>
+<li><b>켜진 채로(기본 켜짐) 내보내도 될까요?</b> 추천: 기기에서 위 1절의 확인을 한 뒤에 결정. 문제가 있으면 기본을 꺼짐으로 바꾸는 것은 한 줄이에요.</li>
+<li>블루투스 오디오(이어폰·스피커)를 나중에 더할까요? 추천: 지금은 안 함(소리 지연).</li>
+<li>노브에 MIDI CC를 이을까요(폰 앱으로 노브 돌리기)? 지금은 USB와 같게 "모든 음 끄기"만 받아요. 추천: 안 함(필요하다는 말씀이 있을 때).</li>
+</ul>
 
 <h3>② 퀴즈도 넘길 수 있게 할까요? — D15 후속</h3>
 <table>
@@ -111,12 +113,12 @@
 <h2>6. 숫자</h2>
 <table>
 <tr><th>항목</th><th>값</th></tr>
-<tr><th>펌웨어 크기</th><td>190,620 B (앱 영역 581,564 B 중 약 33%). 1회차 185,336 B에서 +5,284 B</td></tr>
-<tr><th>RAM(정적)</th><td>43,804 B / 98,304 B (1회차 43,596 B에서 +208 B)</td></tr>
+<tr><th>펌웨어 크기</th><td>255,508 B (앱 영역 581,564 B 중 약 44%). 블루투스 MIDI를 켜기 전 190,620 B에서 <b>+64,888 B</b> (1회차 185,336 B)</td></tr>
+<tr><th>RAM(정적)</th><td>56,236 B / 98,304 B. 블루투스를 켜기 전 43,804 B에서 <b>+12,432 B</b> (1회차 43,596 B)</td></tr>
 <tr><th>화면 풀</th><td>115,204 B (변화 없음)</td></tr>
 <tr><th>글꼴·문장</th><td>글꼴 한국어 19,939 B · 일본어 15,895 B, 문장 언어마다 268개(합계 45,636 B)</td></tr>
-<tr><th>단위 시험</th><td class="ok">3,013개 모두 통과 (글자 332 · 알고리즘 도표 3 · 엔진 440 · 수업 2,022 · 도전 216)</td></tr>
-<tr><th>시뮬레이터 스크립트</th><td class="ok">확인 약 2,000개 통과 (엔벨로프 편집 29, 넘기기 66 포함)</td></tr>
+<tr><th>단위 시험</th><td class="ok">3,024개 모두 통과 (글자 343 · 알고리즘 도표 3 · 엔진 440 · 수업 2,022 · 도전 216)</td></tr>
+<tr><th>시뮬레이터 스크립트</th><td class="ok">확인 약 2,060개 통과 (엔벨로프 편집 29, 넘기기 66, <b>블루투스 59</b> 포함)</td></tr>
 <tr><th>엔진 부하(호스트)</th><td>블록(128샘플)당 약 9.5~10 µs, 보간을 넣어도 거의 같아요. 기기 값은 여전히 <b>측정 못 함</b></td></tr>
 </table>
 
@@ -125,7 +127,8 @@
 <li>기기에서의 확인 전부(1절). 특히 CPU 여유, 화면 가독성, 노브·버튼 감촉.</li>
 <li>일본어 줄바꿈은 통계 모델(BudouX)이 정해요. 새 일본어 문장을 쓰면 화면 사진으로 한 번 보세요. 낱말이 쪼개지면 <code>content/ja/nobreak.txt</code>에 한 줄 적으면 돼요.</li>
 <li>ALGO 노브를 돌리는 순간의 소리 바뀜은 보간하지 않아요(연결 구조가 바뀌는 것이라 섞을 수 없어요).</li>
-<li>퀴즈 넘기기 여부(4절 ②), 블루투스(4절 ①), 진도 저장 방식(4절 ④)은 정해지면 다음 회차에서 해요.</li>
+<li>퀴즈 넘기기 여부(4절 ②), 블루투스를 켠 채로 낼지(4절 ①), 진도 저장 방식(4절 ④)은 정해지면 다음 회차에서 해요.</li>
+<li>블루투스: 시뮬레이터가 못 잡는 것(짝짓기, 실제 기기 연결, 번호 입력 화면, 지연)은 기기에서 확인해야 해요. 마지막 블루투스 실행이 죽었다면 다음 전원에서는 자동으로 시작하지 않는다고 기반 문서에 적혀 있어요(손으로 시작해야 해요).</li>
 <li>일본어·영어 문장의 원어민 수준 다듬기는 사람이 한 번 읽어 주세요.</li>
 <li><code>./build.sh web</code>(브라우저 에뮬레이터)은 이번 회차에 다시 돌리지 않았어요.</li>
 </ul>
@@ -134,6 +137,6 @@
 <pre>./verify.sh --fw        # 전체 검증 + 펌웨어 빌드
 tools/shots.sh          # README용 화면 다시 찍기 (세 언어 × 15장)
 tools/demo.sh           # 시연</pre>
-<p>커밋은 모두 <b>로컬</b>이고 푸시하지 않았어요: <code>947a62a</code> 화면 결함 3건 · <code>50e02ca</code> 파라미터 보간 · <code>f160bb5</code> 넘기기 · <code>02b3319</code> 엔벨로프 편집 · 그다음 문서·화면 캡처.</p>
+<p>커밋은 모두 <b>로컬</b>이고 푸시하지 않았어요: <code>947a62a</code> 화면 결함 3건 · <code>50e02ca</code> 파라미터 보간 · <code>f160bb5</code> 넘기기 · <code>02b3319</code> 엔벨로프 편집 · <code>928e9f2</code> 문서·화면 캡처 · 그다음 블루투스 MIDI(D7).</p>
 </body>
 </html>

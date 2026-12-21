@@ -19,6 +19,19 @@ static float gain_now;                    /* MASTER 로 부드럽게 따라가�
 static volatile uint32_t audio_notes;     /* 눌린 음 수(시험·화면용) */
 static volatile int32_t audio_last_note = -1;
 
+/* 바깥(USB·TRS·블루투스)에서 들어온 눌린 음을 화면 쪽에 알리는 줄: 수업이 건반 대신 받는다. 가득 차면 버린다 */
+#define EQ_N 16u
+static uint8_t ext_q[EQ_N];
+static volatile uint32_t ext_w, ext_r;
+static int audio_ext_pop(void)
+{
+    uint32_t r = ext_r;
+    if (r == ext_w)
+        return -1;
+    ext_r = r + 1u;
+    return ext_q[r % EQ_N];
+}
+
 static void audio_push(uint8_t t, uint8_t a, uint8_t b)
 {
     uint32_t w = aq_w;
@@ -50,7 +63,7 @@ static void audio_set_patch(const fm_patch_t *p)
     ap_seq++;
 }
 
-static void audio_midi_in(void)           /* 오디오 인터럽트: USB·TRS 로 들어온 음 */
+static void audio_midi_in(void)           /* 오디오 인터럽트: USB·TRS·블루투스로 들어온 음(어느 길이든 같다) */
 {
     uint32_t pkt;
     int port;
@@ -59,6 +72,10 @@ static void audio_midi_in(void)           /* 오디오 인터럽트: USB·TRS �
         if ((st & 0xF0u) == 0x90u && d2) {
             fm_note_on(&eng, (uint8_t)d1, (uint8_t)d2);
             audio_last_note = (int32_t)d1;
+            if (ext_w - ext_r < EQ_N) {
+                ext_q[ext_w % EQ_N] = (uint8_t)d1;
+                ext_w++;
+            }
         } else if ((st & 0xF0u) == 0x80u || (st & 0xF0u) == 0x90u) {
             fm_note_off(&eng, (uint8_t)d1);
         } else if ((st & 0xF0u) == 0xB0u && d1 == 123u) {

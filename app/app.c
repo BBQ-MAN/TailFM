@@ -15,11 +15,12 @@ typedef struct {
     uint8_t lang;                        /* 0..TT_NLANG-1, 아직 안 골랐으면 LANG_NONE */
     uint8_t ver;
     uint8_t best;                        /* 소리 맞히기 최고 점수 */
-    uint8_t rsv;
+    uint8_t bt;                          /* 블루투스: bit0 = 꺼 둠(0 이면 켜짐, 기본), bit1 = 처음 안내를 봤음 */
     uint8_t done[32];                    /* 푼 수업 단계(비트) */
     uint8_t skip[32];                    /* 풀지 않고 넘긴 해 보기(비트). 나중에 풀면 푼 것이 우선(D15) */
 } settings_t;
 static settings_t set;
+_Static_assert(sizeof(settings_t) == 72, "저장 형식이 바뀌면 옛 진도가 지워진다(D21): ver 을 올리고 일부러 바꿀 것");
 
 static void settings_defaults(void)
 {
@@ -27,7 +28,7 @@ static void settings_defaults(void)
     set.magic = SET_MAGIC;
     set.lang = LANG_NONE;
     set.ver = 2;
-    set.best = set.rsv = 0;
+    set.best = set.bt = 0;
     for (i = 0; i < sizeof set.done; i++)
         set.done[i] = set.skip[i] = 0;
 }
@@ -35,14 +36,17 @@ static void settings_defaults(void)
 static void settings_load(void)
 {
     if (plat_store_load(OBJ_SETTINGS, &set, sizeof set) != (int)sizeof set || set.magic != SET_MAGIC ||
-        (set.lang != LANG_NONE && set.lang >= TT_NLANG))
+        (set.lang != LANG_NONE && set.lang >= TT_NLANG) || set.bt > 3u)
         settings_defaults();
 }
 
 static int settings_save(void) { return plat_store_save(OBJ_SETTINGS, &set, sizeof set); }
 
+/* 플랫폼이 부팅 때 묻는다(app.h APP_BLE_AT_BOOT): 설정을 읽은 뒤에 불린다 */
+int tailfm_ble_on(void) { return !(set.bt & 1u); }
+
 /* ================================================================== 화면 상태 === */
-enum { SC_LANG, SC_MENU, SC_LEARN, SC_FREE, SC_SETTINGS, SC_RESET, SC_ABOUT, SC_STEP, SC_UDONE, SC_CHAL, SC_N };
+enum { SC_LANG, SC_MENU, SC_LEARN, SC_FREE, SC_SETTINGS, SC_RESET, SC_ABOUT, SC_STEP, SC_UDONE, SC_CHAL, SC_BT, SC_BTDEV, SC_BTINFO, SC_N };
 static struct {
     uint8_t screen;
     uint8_t cur;                         /* 목록에서 고른 줄 */
@@ -118,7 +122,7 @@ void app_init(void)
 
 static void learn_key(int note);          /* lesson_ui.c */
 
-/* 건반: 눌림·뗌을 소리와 USB-MIDI 로 보낸다. enable 0 이면 누르고 있던 것을 모두 놓는다 */
+/* 건반: 눌림·뗌을 소리와 USB-MIDI·블루투스 MIDI 로 보낸다. enable 0 이면 누르고 있던 것을 모두 놓는다 */
 static void play_keys(int enable)
 {
     uint32_t k, keys;
@@ -137,10 +141,10 @@ static void play_keys(int enable)
             audio_note_on((uint8_t)note, (uint8_t)v);
             if (ui.screen == SC_STEP)
                 learn_key(note);
-            plat_midi_send(0x09u | 0x90u << 8 | (uint32_t)note << 16 | v << 24, TO_USB);
+            plat_midi_send(0x09u | 0x90u << 8 | (uint32_t)note << 16 | v << 24, TO_USB | TO_BLE);
         } else if (!(keys & bit) && (play.keys & bit) && play.held[k] >= 0) {
             audio_note_off((uint8_t)play.held[k]);
-            plat_midi_send(0x08u | 0x80u << 8 | (uint32_t)play.held[k] << 16, TO_USB);
+            plat_midi_send(0x08u | 0x80u << 8 | (uint32_t)play.held[k] << 16, TO_USB | TO_BLE);
             play.held[k] = -1;
         }
     }
@@ -151,6 +155,7 @@ static void play_keys(int enable)
 
 #include "lesson_ui.c"
 #include "free_ui.c"
+#include "bt_ui.c"
 
 /* ==================================================================== 입력 === */
 #define MENU_N 4
@@ -168,7 +173,8 @@ static void input(void)
     case SC_LANG: n = TT_NLANG; break;
     case SC_LEARN: n = lesson_nunit(); break;
     case SC_MENU: n = MENU_N; break;
-    case SC_SETTINGS: n = 3; break;
+    case SC_SETTINGS: n = 4; break;
+    case SC_BT: n = 2; break;
     case SC_RESET: n = 2; break;
     default: break;
     }
@@ -184,6 +190,18 @@ static void input(void)
     if (ui.screen == SC_CHAL) {
         chal_input(pressed, enc);
         pressed = 0;
+    }
+    if (ui.screen == SC_BT || ui.screen == SC_BTDEV || ui.screen == SC_BTINFO) {
+        bt_input(pressed, e);
+        pressed = 0;
+    }
+    if (ui.screen == SC_STEP) {          /* 바깥(USB·TRS·블루투스)에서 온 음도 건반처럼 수업에 쓰인다 */
+        int note;
+        while ((note = audio_ext_pop()) >= 0)
+            learn_key(note);
+    } else {
+        while (audio_ext_pop() >= 0)
+            ;
     }
     if (ui.screen == SC_LEARN || ui.screen == SC_STEP || ui.screen == SC_UDONE) {
         learn_input(pressed, ui.screen == SC_STEP ? e : 0, enc);
@@ -217,6 +235,8 @@ static void input(void)
                 ui.lang_from_settings = 1;
                 goto_screen(SC_LANG, set.lang < TT_NLANG ? set.lang : 0);
             } else if (ui.cur == 1) {
+                bt_open();
+            } else if (ui.cur == 2) {
                 goto_screen(SC_RESET, 1);   /* 처음 고른 칸은 '그만두기' */
             } else {
                 goto_screen(SC_ABOUT, 0);
@@ -230,9 +250,9 @@ static void input(void)
                 set.best = 0;
                 settings_save();
             }
-            goto_screen(SC_SETTINGS, 1);
+            goto_screen(SC_SETTINGS, 2);
             break;
-        case SC_ABOUT: goto_screen(SC_SETTINGS, 2); break;
+        case SC_ABOUT: goto_screen(SC_SETTINGS, 3); break;
         default: break;
         }
     }
@@ -241,8 +261,8 @@ static void input(void)
         case SC_FREE:
         case SC_SETTINGS: goto_screen(SC_MENU, ui.screen == SC_FREE ? 1 : 3); break;
         case SC_LANG: goto_screen(ui.lang_from_settings ? SC_SETTINGS : SC_MENU, 0); break;
-        case SC_RESET: goto_screen(SC_SETTINGS, 1); break;
-        case SC_ABOUT: goto_screen(SC_SETTINGS, 2); break;
+        case SC_RESET: goto_screen(SC_SETTINGS, 2); break;
+        case SC_ABOUT: goto_screen(SC_SETTINGS, 3); break;
         default: break;
         }
     }
@@ -255,7 +275,7 @@ static void input(void)
     }
     play_keys(ui.screen == SC_FREE || ui.screen == SC_STEP || ui.screen == SC_CHAL);
     plat_glow(1);
-    plat_leds((ui.screen == SC_MENU || ui.screen == SC_SETTINGS || ui.screen == SC_LEARN || ui.screen == SC_STEP || ui.screen == SC_CHAL || ui.screen == SC_FREE ? 1u << B_SEL : 0u) |
+    plat_leds((ui.screen == SC_MENU || ui.screen == SC_SETTINGS || ui.screen == SC_BT || ui.screen == SC_BTDEV || ui.screen == SC_BTINFO || ui.screen == SC_LEARN || ui.screen == SC_STEP || ui.screen == SC_CHAL || ui.screen == SC_FREE ? 1u << B_SEL : 0u) |
                   (ui.screen == SC_STEP || ui.screen == SC_CHAL ? 1u << B_PLAY : 0u) |
                   (ui.screen != SC_MENU && ui.screen != SC_LANG ? 1u << B_HOME : 0u) |
                   (ui.screen == SC_FREE ? (1u << B_OCTDN | 1u << B_OCTUP) : 0u),
@@ -291,10 +311,10 @@ static void draw_menu(void)
 
 static void draw_settings(void)
 {
-    static const uint8_t ID[3] = {S_M_SET_LANG, S_M_SET_RESET, S_M_SET_ABOUT};
+    static const uint8_t ID[4] = {S_M_SET_LANG, S_M_SET_BT, S_M_SET_RESET, S_M_SET_ABOUT};
     int i, f = cur_font();
     ui_header(f, str(S_T_SETTINGS));
-    for (i = 0; i < 3; i++)
+    for (i = 0; i < 4; i++)
         ui_list_row(44 + i * 34, f, str(ID[i]), i == ui.cur);
     ui_footer(f, str(S_H_SETTINGS));
 }
@@ -332,6 +352,9 @@ static void draw(void)
     case SC_SETTINGS: draw_settings(); break;
     case SC_RESET: draw_reset(); break;
     case SC_ABOUT: draw_about(); break;
+    case SC_BT: draw_bt(); break;
+    case SC_BTDEV: draw_btdev(); break;
+    case SC_BTINFO: draw_bt_info(); break;
     default: break;
     }
     cv_blit(0, 0);
@@ -349,6 +372,7 @@ void app_frame(void)
     static uint8_t last_screen = 0xFF, last_cur = 0xFF;
     input();
     learn_frame();
+    bt_frame();
     if (ui.screen != last_screen || ui.cur != last_cur) {
         last_screen = ui.screen;
         last_cur = ui.cur;
@@ -419,6 +443,14 @@ int app_expect(const char *what, int *got)
         *got = lesson_unit_skips(set.done, set.skip, ui.cur < lesson_nunit() ? ui.cur : 0);
     else if (!strcmp(what, "skip_arm"))
         *got = L.skip_arm;
+    else if (!strcmp(what, "bt_on"))         /* 설정의 블루투스(1 켜짐) */
+        *got = bt_on();
+    else if (!strcmp(what, "bt_seen"))       /* 처음 안내를 봤다 */
+        *got = (set.bt >> 1) & 1;
+    else if (!strcmp(what, "bt_pc"))         /* 폰·컴퓨터: 0 꺼짐 1 기다림 2 연결됨 */
+        *got = bt_pc_state();
+    else if (!strcmp(what, "bt_dev"))        /* 건반: 0 없음 1 연결 중 2 연결됨 */
+        *got = bt_dev_state();
     else
         return 0;
     return 1;

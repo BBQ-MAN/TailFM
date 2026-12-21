@@ -1,5 +1,5 @@
 #!/bin/sh
-# README 용 주요 화면: 언어마다 메뉴·수업(그림 종류별)·자유 연주·소리 맞히기를 찍어 docs/screenshots/ 에 둔다.
+# README 용 주요 화면: 언어마다 메뉴·수업(그림 종류별)·자유 연주·소리 맞히기·넘기기·엔벨로프·블루투스를 찍어 docs/screenshots/ 에 둔다.
 set -eu
 cd "$(dirname "$0")/.."
 ./build.sh host > build/shots_build.log 2>&1 || { tail -20 build/shots_build.log; exit 1; }
@@ -32,6 +32,10 @@ for i, lang in enumerate(["ko", "en", "ja"]):
     L += ["tap HOME", "wait 60", "turn SELECT 1", "wait 30", "tap SEL", "wait 100", "turn SELECT 1", "wait 30",
           "tap SEL", "wait 100", "turn K2 -12", "wait 60", f"shot {lang}_14_env_rate.png", "tap SEL", "wait 100", "turn K1 -8", "wait 60",
           f"shot {lang}_15_env_level.png"]
+    # 블루투스(D7): 처음 안내 -> 설정 화면(폰·컴퓨터가 붙은 모습) -> 건반 찾기(시뮬레이터의 대역 장치)
+    L += ["tap HOME", "wait 60", "turn SELECT 2", "wait 30", "tap SEL", "wait 100", "turn SELECT 1", "wait 30", "tap SEL", "wait 100",
+          f"shot {lang}_16_bt_info.png", "tap SEL", "wait 100", "ble connect", "wait 100", f"shot {lang}_17_bt.png",
+          "turn SELECT 1", "wait 30", "tap SEL", "wait 1000", f"shot {lang}_18_bt_find.png"]
     Path(f"build/shots/shots_{lang}.txt").write_text("\n".join(L) + "\n", encoding="utf-8")
 PY
 for lang in ko en ja; do

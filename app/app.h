@@ -10,9 +10,14 @@
 #define APP_TOUCH                        /* 건반의 세기(velocity)를 쓴다 (lib/touch.h) */
 #define APP_CANVAS_PX (240u * 240u)      /* 화면 전체를 한 번에 그린다(풀 RAM 115 KB) */
 
-/* 저장 공간: 설정+진도, 그리고 플랫폼의 패널 보정 */
-enum { OBJ_SETTINGS, OBJ_PANEL, OBJ_NOBJ };
-#define APP_STORE_MAP {0xFC000u, 0xDC000u}
+/* 저장 공간: 설정+진도, 플랫폼의 패널 보정, 블루투스의 주소와 본딩(플랫폼이 쓴다) */
+enum { OBJ_SETTINGS, OBJ_PANEL, OBJ_BLE, OBJ_NOBJ };
+#define APP_STORE_MAP {0xFC000u, 0xDC000u, 0xDE000u}
+
+/* 블루투스 MIDI(D7): 장치 찾기 화면(lib/btdev.h)과, 켜고 끈 설정을 부팅 때 따른다 */
+#define APP_BTDEV
+#define APP_BLE_AT_BOOT (tailfm_ble_on())
+int tailfm_ble_on(void);
 
 void app_init(void);                     /* 부팅: 엔진, 저장된 설정 */
 void app_render(int32_t *lr, uint32_t n, uint32_t master_q12);   /* 오디오 인터럽트: 스테레오 n 프레임, 24비트 */

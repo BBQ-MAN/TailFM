@@ -2,7 +2,7 @@
 # 꼬리FM 빌드 묶음: 콘텐츠 변환 -> (host | web | fw)
 #   ./build.sh host   호스트 시뮬레이터  app/build/host/tailfm_host
 #   ./build.sh web    브라우저 에뮬레이터 app/build/emu/ (도커 필요, Emscripten 은 컨테이너 안)
-#   ./build.sh fw     펌웨어 .fwsc       app/build/tailfm-usb.fwsc (--no-ble: 블루투스 없음)
+#   ./build.sh fw     펌웨어 .fwsc       app/build/tailfm.fwsc (블루투스 MIDI 포함, D7)
 set -eu
 cd "$(dirname "$0")"
 [ -x .venv/bin/python ] || uv sync --frozen
@@ -14,6 +14,6 @@ case "${1:-host}" in
           docker image inspect tailfm-web >/dev/null 2>&1 || docker build -q -t tailfm-web -f tools/web.Dockerfile tools
           docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp -e TAILFM_CONTENT -v "$PWD":/work -w /work \
               ${TAILFM_CONTENT:+-v "$TAILFM_CONTENT":"$TAILFM_CONTENT"} tailfm-web python3 base/tools/build.py app --web ;;
-    fw)   base/.venv/bin/python base/tools/build.py app --no-ble ;;
+    fw)   base/.venv/bin/python base/tools/build.py app ;;
     *) echo "사용법: ./build.sh host|web|fw" >&2; exit 2 ;;
 esac
