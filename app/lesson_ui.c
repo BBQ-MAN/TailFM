@@ -215,7 +215,7 @@ static void vis_draw_env_op(int f, const fm_op_t *o, int mode)
         int r = i < 3 ? o->eg.r[i] : o->eg.r[3];
         dl = dl < 0.0f ? -dl : dl;
         t = dl / fm_rate_speed(r);
-        w[i] = fm_clampf(t * 60.0f, 6.0f, 64.0f);
+        w[i] = fm_clampf(t * 60.0f, 9.0f, 64.0f);
     }
     w[4] = 0.0f;
     tot = w[0] + w[1] + w[2] + 36.0f + w[3];
@@ -244,7 +244,7 @@ static void vis_draw_env_op(int f, const fm_op_t *o, int mode)
     if (mode == 1) {                     /* 점 이름표 L1..L4: 점 위에, 위가 모자라면 아래에 */
         for (i = 0; i < 4; i++) {
             char t[4] = {'L', (char)('1' + i), 0, 0};
-            int j = i < 3 ? i + 1 : 4, ty = y[j] - 19;
+            int j = i < 3 ? i + 1 : 4, ty = (i & 1) ? y[j] + 3 : y[j] - 19;   /* 번갈아 위·아래에 놓아 가까운 점의 이름표가 안 겹치게 */
             if (ty < VIS_Y)
                 ty = y[j] + 3;
             ui_text_center(px[j], ty, f, t, COL_DIM);

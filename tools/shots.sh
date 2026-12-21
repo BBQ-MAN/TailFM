@@ -22,6 +22,16 @@ for i, lang in enumerate(["ko", "en", "ja"]):
     L += walk("u01", 1, f"{lang}_4_wave", True) + walk("u03", 4, f"{lang}_5_spectrum") + walk("u06", 2, f"{lang}_6_envelope") + walk("u08", 3, f"{lang}_7_algo")
     L += ["tap HOME", "wait 60", "tap HOME", "wait 60", "turn SELECT 1", "wait 30", "tap SEL", "wait 100", "turn PRESET 6", "wait 100", f"shot {lang}_8_free.png"]
     L += ["tap HOME", "wait 60", "turn SELECT 1", "wait 30", "tap SEL", "wait 100", f"shot {lang}_9_challenge.png"]
+    # 넘기기: 첫 단원의 첫 해 보기에서 SEL 한 번(안내) -> 한 번 더(넘김) -> 목록의 표시
+    t0 = next(i for i, st in enumerate(units[0]["steps"]) if st["type"] == "try")
+    L += ["tap HOME", "wait 60", "turn SELECT -5", "wait 30", "tap SEL", "wait 100", "tap SEL", "wait 120"]
+    L += ["tap SEL", "wait 60"] * t0
+    L += ["wait 300", f"shot {lang}_10_skip_try.png", "tap SEL", "wait 100", f"shot {lang}_11_skip_ask.png", "tap SEL", "wait 100",
+          f"shot {lang}_12_skipped.png", "tap HOME", "wait 100", f"shot {lang}_13_units_skip.png"]
+    # 자유 연주 엔벨로프 편집(앞의 자유 연주 화면에서 고른 종 음색): 속도 화면, 레벨 화면
+    L += ["tap HOME", "wait 60", "turn SELECT 1", "wait 30", "tap SEL", "wait 100", "turn SELECT 1", "wait 30",
+          "tap SEL", "wait 100", "turn K2 -12", "wait 60", f"shot {lang}_14_env_rate.png", "tap SEL", "wait 100", "turn K1 -8", "wait 60",
+          f"shot {lang}_15_env_level.png"]
     Path(f"build/shots/shots_{lang}.txt").write_text("\n".join(L) + "\n", encoding="utf-8")
 PY
 for lang in ko en ja; do

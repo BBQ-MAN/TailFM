@@ -8,6 +8,7 @@
 | felucca-bsp | 칩 드라이버(fm1-base 의 `bsp/` 서브모듈) | MPL-2.0 | <https://github.com/hugelton/felucca-bsp> `033f827` |
 | music-synthesizer-for-android (MSFA) | `app/engine/fm_engine.c` 의 **알고리즘 32개 표**(`FmCore::algorithms` 와 같은 데이터). 나머지 엔진 코드는 직접 썼다 | Apache-2.0, Copyright 2012 Google Inc. (전문 `LICENSES/Apache-2.0.txt`) | <https://github.com/google/music-synthesizer-for-android> `f67d41d` |
 | Noto Sans KR · Noto Sans JP | 화면 글꼴. 쓰는 글자만 뽑아 비트맵으로 `app/gen/`에 만든다(원본 ttf 는 저장소에 없고 `tools/fetch_fonts.sh` 가 받는다) | SIL Open Font License 1.1, "Copyright 2014-2021 Adobe (http://www.adobe.com/), with Reserved Font Name 'Source'" (전문 `assets/fonts/OFL-NotoSans.txt`) | google/fonts 저장소 커밋 `ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9`, SHA-256 은 `tools/fetch_fonts.sh` 에 고정 |
+| BudouX 0.11.0 (Python) | **빌드할 때만** 쓴다. 일본어 문장의 줄바꿈 가능 위치(문절 경계)를 정해 `app/gen/` 문자열 표에 표시로 넣는다. 펌웨어와 에뮬레이터에는 들어가지 않는다 | Apache-2.0 (Google LLC) | PyPI `budoux==0.11.0`, `pyproject.toml`·`uv.lock` 에 고정 |
 | JieLi AC79 SDK 의 일부 파일(`uboot.boot`, `cfg_tool.bin`, `eq_cfg_hw.bin`) | 펌웨어 패키지(.fwsc)에 들어간다. 저장소에는 없고 빌드 때 툴체인 내려받기에서 읽는다 | Apache-2.0 (Zhuhai Jieli Technology Co., Ltd.) | `base/LICENSING.md` "Not part of fm1-base" 표 |
 | Barlow Semi Condensed | fm1-base 의 기본 글꼴 묶음(빌드 로그의 `font set barlow`). 꼬리FM 화면은 Noto 글꼴을 쓰지만 fm1-base 빌드가 함께 만든다 | SIL OFL 1.1 (The Barlow Project Authors) | `base/assets/fonts/Barlow-OFL.txt` |
 
