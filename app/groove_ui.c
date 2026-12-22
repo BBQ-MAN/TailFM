@@ -464,6 +464,14 @@ static void put_str(char *b, int *k, const char *s)
     b[*k] = 0;
 }
 
+/* 세로 자리: 글 한 줄은 y+5 ~ y+18 에 그려진다(아래로 내려오는 g·y 포함). 칸 표의 테두리(47~)와 아래 안내 줄 위의 선(212~)에 닿지 않아야 한다 */
+#define GR_TEXT_H 19
+#define GR_PAT_Y 27                      /* 패턴 줄 */
+#define GR_GRID_Y 48                     /* 칸 표 첫 줄 */
+#define GT_ROW_Y 191                     /* 따라 하기의 값 줄(맞춘 칸·저장할 칸) */
+_Static_assert(GR_PAT_Y + GR_TEXT_H <= GR_GRID_Y - 1, "패턴 이름이 칸 표에 가린다");
+_Static_assert(GT_ROW_Y + GR_TEXT_H <= 212, "값 줄이 안내 줄 위의 선에 닿는다");
+
 /* 위쪽 박자 표(헤더·패턴 줄·4트랙×16칸). tut = 따라 하기: 제목·단계 막대·눌러야 할 칸 표시 */
 static void groove_grid_draw(int f, int tut)
 {
@@ -493,12 +501,12 @@ static void groove_grid_draw(int f, int tut)
     t[k++] = ' ';
     t[k] = 0;
     put_str(t, &k, str(p->origin < GROOVE_EX_N ? GROOVE_EX_NAME[p->origin] : S_N_GR_CUSTOM));
-    ui_text(8, 30, f, t, COL_TXT);
+    ui_text(8, GR_PAT_Y, f, t, COL_TXT);
     {
         int32_t x = 232;
         if (ge.rec && !tut) {
             x -= 36;
-            ui_text(x, 30, f, "REC", COL_BAD);
+            ui_text(x, GR_PAT_Y, f, "REC", COL_BAD);
         }
         if (grv.chain_on && !tut) {
             char c[12];
@@ -506,12 +514,12 @@ static void groove_grid_draw(int f, int tut)
             put_str(c, &q, "CHAIN ");
             int_text(grv.chain_len, c + q);
             x -= 80;
-            ui_text(x, 30, f, c, COL_OK);
+            ui_text(x, GR_PAT_Y, f, c, COL_OK);
         }
     }
     /* 칸 표 */
     for (tr = 0; tr < 4; tr++) {
-        int32_t y = 48 + tr * 22;
+        int32_t y = GR_GRID_Y + tr * 22;
         uint16_t col = GCOL[tr];
         int muted = !groove_audible(&grv, tr), solo = grv.solo >> tr & 1;
         static const char *const TL[4] = {"DR", "BS", "CH", "LD"};
@@ -602,7 +610,7 @@ static void draw_groove_tut(int f)
     int solved = gt_solved(), act = g->kind != GTK_INFO;
     uint16_t id = g->kind == GTK_SAVE && !gt.nempty ? S_P_GT_NOSLOT : g->text;
     groove_grid_draw(f, 1);
-    ui_para_p(8, 136, f, str(id), 224, 3, act && solved ? COL_OK : COL_TXT, LPITCH);
+    ui_para_p(8, 132, f, str(id), 224, 3, act && solved ? COL_OK : COL_TXT, LPITCH);
     if (g->kind == GTK_KEYS) {                       /* 맞춘 칸 수 */
         char c[12];
         int n = 0, have = 0, k;
@@ -616,12 +624,12 @@ static void draw_groove_tut(int f)
             k++;
         c[k++] = '/';
         int_text(n, c + k);
-        row_text(196, f, "", str(S_N_GT_CELLS), c, solved ? COL_OK : COL_TXT);
+        row_text(GT_ROW_Y, f, "", str(S_N_GT_CELLS), c, solved ? COL_OK : COL_TXT);
     } else if (g->kind == GTK_SAVE && gt.nempty) {   /* 저장할 빈 칸 */
         char c[8];
         c[0] = 'P';
         int_text(gt.dest + 1, c + 1);
-        row_text(196, f, "ALGORITHM", str(S_N_GT_SLOT), c, gt.saved ? COL_OK : COL_ACC);
+        row_text(GT_ROW_Y, f, "ALGORITHM", str(S_N_GT_SLOT), c, gt.saved ? COL_OK : COL_ACC);
     }
     if (ge.msg == 4 && (int32_t)(plat_ms() - ge.msg_until) < 0) {
         cv_rect(8, 212, SCR_W - 16, 28, COL_BG);

@@ -230,8 +230,8 @@ static void test_status_row(void)
         CHECK(tt_wrap(f, TT_STR[l][S_P_LOWBAT], 212, 8, ln) <= 2);
         /* 상단 줄: 제목(왼쪽)과 오른쪽 글(HDR_RX 180 에 오른쪽을 맞춘다) 사이에 3 칸 이상. 배터리는 184 부터 */
         {
-            struct { const char *key; const char *right; } R[] = {{"t_groove", "BPM 300"}, {"t_free", "OCT -2"}};
-            for (k = 0; k < 2; k++) {
+            struct { const char *key; const char *right; } R[] = {{"t_groove", "BPM 300"}, {"t_gtut", "BPM 300"}, {"t_free", "OCT -2"}};
+            for (k = 0; k < 3; k++) {
                 int id, tw, rw = tt_width(f, R[k].right, (uint32_t)strlen(R[k].right));
                 for (id = 0; id < TT_NSTR && strcmp(TT_KEY[id], R[k].key); id++)
                     ;
