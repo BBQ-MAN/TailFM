@@ -12,3 +12,15 @@ int perf_vel(int curve, int vel);                                  /* 1..127 */
 int perf_snap(int scale, int root, int note);                      /* 가장 가까운 음계 음, 같으면 낮은 쪽 */
 int perf_in_scale(int scale, int root, int note);
 int perf_chord(int type, int note, int *out);                      /* 화음 음들(근음 먼저), 개수 */
+
+/* 저장하는 연주 설정(D55). 홀드와 아르페지오 켜짐은 저장하지 않는다(켤 때 소리가 저절로 나지 않게) */
+#define PERF_CFG_MAGIC 0x50463031u                                 /* "PF01": 형식을 바꾸면 끝 숫자를 올리고 옮겨 읽는 길을 만든다 */
+typedef struct {
+    uint32_t magic;
+    int8_t transpose;                                              /* -12..12 */
+    uint8_t vcurve, scale, root, chord;                            /* VC_*, SCL_*, 0..11, PCH_* */
+    uint8_t amode, arate, aoct;                                    /* 아르페지오 방식(0..n_amode-1), 속도 0..7, 범위 1..4 */
+} perf_cfg_t;
+void perf_cfg_default(perf_cfg_t *c);
+int perf_cfg_valid(const perf_cfg_t *c, int n_amode);              /* 이름표와 모든 값이 범위 안이면 1 */
+int perf_cfg_eq(const perf_cfg_t *a, const perf_cfg_t *b);

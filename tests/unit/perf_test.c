@@ -38,6 +38,37 @@ int main(void)
     n = perf_chord(PCH_SEVENTH, 60, out); CHECK_EQ(n, 4); CHECK_EQ(out[3], 70);
     n = perf_chord(PCH_NONE, 60, out); CHECK_EQ(n, 1);
     n = perf_chord(PCH_SEVENTH, 120, out); CHECK_EQ(n, 3);   /* 127 을 넘는 음은 뺀다(120+10 = 130) */
+    /* 저장하는 연주 설정(D55): 처음 값은 올바르고, 범위를 벗어난 값·다른 이름표는 거른다 */
+    {
+        perf_cfg_t c, d;
+        uint8_t *raw = (uint8_t *)&c;
+        unsigned i;
+        perf_cfg_default(&c);
+        CHECK(perf_cfg_valid(&c, 4));
+        CHECK_EQ(c.arate, 3); CHECK_EQ(c.aoct, 1); CHECK_EQ(c.transpose, 0);
+        d = c;
+        CHECK(perf_cfg_eq(&c, &d));
+        d.transpose = 7;
+        CHECK(!perf_cfg_eq(&c, &d));
+        d = c; d.chord = 1; CHECK(!perf_cfg_eq(&c, &d));
+        d = c; d.aoct = 4; CHECK(perf_cfg_valid(&d, 4)); CHECK(!perf_cfg_eq(&c, &d));
+        d = c; d.magic ^= 1u; CHECK(!perf_cfg_valid(&d, 4));
+        d = c; d.transpose = 13; CHECK(!perf_cfg_valid(&d, 4));
+        d = c; d.transpose = -13; CHECK(!perf_cfg_valid(&d, 4));
+        d = c; d.transpose = -12; CHECK(perf_cfg_valid(&d, 4));
+        d = c; d.vcurve = VC_N; CHECK(!perf_cfg_valid(&d, 4));
+        d = c; d.scale = SCL_N; CHECK(!perf_cfg_valid(&d, 4));
+        d = c; d.root = 12; CHECK(!perf_cfg_valid(&d, 4));
+        d = c; d.chord = PCH_N; CHECK(!perf_cfg_valid(&d, 4));
+        d = c; d.amode = 4; CHECK(!perf_cfg_valid(&d, 4));
+        d = c; d.arate = 8; CHECK(!perf_cfg_valid(&d, 4));
+        d = c; d.aoct = 0; CHECK(!perf_cfg_valid(&d, 4));
+        d = c; d.aoct = 5; CHECK(!perf_cfg_valid(&d, 4));
+        for (i = 0; i < sizeof c; i++) raw[i] = 0xFF;          /* 지워진 플래시 */
+        CHECK(!perf_cfg_valid(&c, 4));
+        for (i = 0; i < sizeof c; i++) raw[i] = 0;
+        CHECK(!perf_cfg_valid(&c, 4));
+    }
     note = 0; (void)note;
     return t_done("perf_test");
 }

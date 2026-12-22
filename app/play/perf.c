@@ -57,3 +57,24 @@ int perf_chord(int type, int note, int *out)
             out[n++] = note + IV[type][i];
     return n;
 }
+
+void perf_cfg_default(perf_cfg_t *c)
+{
+    c->magic = PERF_CFG_MAGIC;
+    c->transpose = 0;
+    c->vcurve = c->scale = c->root = c->chord = c->amode = 0;
+    c->arate = 3;
+    c->aoct = 1;
+}
+
+int perf_cfg_valid(const perf_cfg_t *c, int n_amode)
+{
+    return c->magic == PERF_CFG_MAGIC && c->transpose >= -12 && c->transpose <= 12 && c->vcurve < VC_N && c->scale < SCL_N &&
+           c->root < 12 && c->chord < PCH_N && c->amode < n_amode && c->arate < 8 && c->aoct >= 1 && c->aoct <= 4;
+}
+
+int perf_cfg_eq(const perf_cfg_t *a, const perf_cfg_t *b)
+{
+    return a->magic == b->magic && a->transpose == b->transpose && a->vcurve == b->vcurve && a->scale == b->scale && a->root == b->root &&
+           a->chord == b->chord && a->amode == b->amode && a->arate == b->arate && a->aoct == b->aoct;
+}

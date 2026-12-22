@@ -31,6 +31,7 @@ CTX = {
     "udone": ("h_unit_done", {"SEL", "HOME"}),
     "free": ("h_free", {"SEL", "HOME", "OCT-", "OCT+", "FX", "GLO", "SAVE", "ARP", "PLAY"}),
     "free_env": ("h_free_env", {"SEL", "HOME", "OCT-", "OCT+", "FX", "GLO", "SAVE", "ARP", "PLAY"}),
+    "play": ("h_play", {"SEL", "HOME", "OCT-", "OCT+", "FX", "GLO", "SAVE", "ARP", "PLAY", "EDIT"}),
     "groove": ("h_groove", {"SEL", "HOME", "PLAY", "REC", "ENV", "LFO", "GLO", "EDIT", "SAVE", "SEQ", "OCT-", "OCT+"}),
     "chal": ("h_chal", {"SEL", "HOME", "PLAY"}),
     "settings": ("h_settings", {"SEL", "HOME"}),
@@ -100,7 +101,7 @@ def block(ctx, text):
     for n in sorted(use - {"SEL"}):                       # 쓰는 버튼은 안내를 띄우지 않는다(SEL 은 화면마다 다른 동작이라 건너뛴다)
         if n in ("PLAY",):
             L += [f"tap {n}", "expect toast -1", "wait 400"]
-            if ctx in ("free", "free_env", "groove"):          # PLAY 는 자유 연주에서 홀드, 그루브박스에서 시작: 한 번 더 눌러 되돌린다
+            if ctx in ("free", "free_env", "play", "groove"):          # PLAY 는 자유 연주에서 홀드, 그루브박스에서 시작: 한 번 더 눌러 되돌린다
                 L += [f"tap {n}", "wait 200"]
     return L
 
@@ -140,6 +141,7 @@ def build(units, lang="ko"):
     L += ["tap HOME", "wait 60", "turn SELECT -3", "turn SELECT 1", "tap SEL", "wait 100", "expect screen 3"]
     L += block("free", foot["free"])
     L += ["tap SEL", "wait 80"] + block("free_env", foot["free_env"])
+    L += ["tap GLO", "wait 60"] + block("play", foot["play"]) + ["tap HOME", "wait 60"]        # 연주 설정 화면(EDIT = 처음 값)
     L += ["tap HOME", "wait 60", "turn SELECT 1", "tap SEL", "wait 100", "expect screen 13"] + block("groove", foot["groove"])
     L += ["tap HOME", "wait 60", "turn SELECT 1", "tap SEL", "wait 100", "expect screen 9"] + block("chal", foot["chal"])
     L += ["tap HOME", "wait 60", "turn SELECT 1", "tap SEL", "wait 100", "expect screen 4"] + block("settings", foot["settings"])

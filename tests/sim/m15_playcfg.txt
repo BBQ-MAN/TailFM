@@ -1,0 +1,135 @@
+# 4회차 M2(D55): 연주 설정이 껐다 켜도 남는다. 홀드·아르페지오 켜짐은 저장하지 않는다. 모아서 한 번만 쓴다. EDIT 로 처음 값.
+listen
+wait 600
+turn SELECT 1
+tap SEL
+wait 100
+turn SELECT 1
+tap SEL
+wait 100
+expect screen 3
+expect store_writes 1
+# 설정 1/2: 옮기기 +3, 세기 곡선 하나, 음계 하나, 기준음 +2
+tap GLO
+wait 50
+turn K1 3
+turn K2 1
+turn K3 2
+turn K4 2
+wait 50
+expect pf_trans 3
+expect pf_vc 1
+expect pf_scale 2
+expect pf_root 2
+# 설정 2/2: 화음 하나, 아르페지오 방식 2, 속도 +1(4), 범위 3
+tap GLO
+wait 50
+turn K1 1
+turn K2 2
+turn K3 1
+turn K4 2
+wait 50
+expect pf_chord 1
+expect pf_amode 2
+expect pf_arate 4
+expect pf_aoct 3
+tap HOME
+wait 50
+# 홀드와 아르페지오는 켠다(저장하지 않는다)
+tap PLAY
+tap ARP
+wait 50
+expect pf_hold 1
+expect pf_arp 1
+# 값이 바뀌는 동안(3 초 안)에는 쓰지 않는다: 몇 번을 돌려도 쓰기 0
+expect store_writes 1
+wait 1500
+turn K1 0
+expect store_writes 1
+# 홀드로 소리가 이어지는 동안은 미룬다(3 초가 지나도 쓰지 않는다)
+key 16 down 100
+wait 100
+key 16 up
+wait 4000
+expect store_writes 1
+# 홀드를 풀면 모아서 한 번 쓴다
+tap PLAY
+wait 3500
+expect pf_hold 0
+expect store_writes 2
+# 더 기다려도 더 쓰지 않는다(값이 같다)
+wait 6000
+expect store_writes 2
+# 같은 값으로 돌아오는 변경은 쓰지 않는다: +1 → -1 을 3 초 안에
+tap GLO
+turn K1 1
+wait 200
+turn K1 -1
+wait 4000
+expect store_writes 2
+tap HOME
+wait 50
+# --- 껐다 켜기: 설정은 남고 홀드·아르페지오는 꺼져 있다 ---
+reboot
+wait 800
+turn SELECT 1
+tap SEL
+wait 100
+turn SELECT 1
+tap SEL
+wait 100
+expect screen 3
+expect pf_trans 3
+expect pf_vc 1
+expect pf_scale 2
+expect pf_root 2
+expect pf_chord 1
+expect pf_amode 2
+expect pf_arate 4
+expect pf_aoct 3
+expect pf_hold 0
+expect pf_arp 0
+tap GLO
+wait 50
+screen_has Transpose
+shot m15_play_saved.png
+# --- 처음 값으로(EDIT): 1/2 쪽과 2/2 쪽 모두, 그리고 그것도 저장된다 ---
+tap EDIT
+wait 50
+expect pf_trans 0
+expect pf_vc 0
+expect pf_scale 0
+expect pf_root 0
+expect pf_chord 0
+expect pf_amode 0
+expect pf_arate 3
+expect pf_aoct 1
+shot m15_play_reset.png
+wait 3500
+reboot
+wait 800
+turn SELECT 1
+tap SEL
+wait 100
+turn SELECT 1
+tap SEL
+wait 100
+expect pf_trans 0
+expect pf_scale 0
+expect pf_chord 0
+expect pf_aoct 1
+# --- 깨진 연주 설정 개체: 처음 값으로 시작한다 ---
+tap GLO
+turn K1 5
+wait 3500
+expect pf_trans 5
+store_junk 7
+reboot
+wait 800
+turn SELECT 1
+tap SEL
+wait 100
+turn SELECT 1
+tap SEL
+wait 100
+expect pf_trans 0

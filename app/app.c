@@ -86,6 +86,7 @@ void app_say(const char *a, const char *b)
 
 static void groove_load(void);            /* groove_ui.c */
 
+static void pf_load(void);
 void app_init(void)
 {
     uint32_t i;
@@ -98,6 +99,7 @@ void app_init(void)
     settings_load();
     user_load();
     groove_load();
+    pf_load();
 }
 
 static void learn_key(int note);          /* lesson_ui.c */
@@ -111,6 +113,36 @@ static struct {
     uint8_t arp_on, amode, arate, aoct;  /* 아르페지오: 켬, 방식, 속도 0..7, 범위 1..4 */
 } pf = {0, 0, 0, 0, 0, 0, 0, 0, 3, 1};
 
+/* ---- 연주 설정 저장(D55): 따로 둔 개체 OBJ_PLAY. 바뀐 뒤 PF_SAVE_MS 동안 가만히 있고, 건반·홀드·그루브 재생이 없을 때 한꺼번에 한 번만 쓴다 ---- */
+#define PF_SAVE_MS 3000u
+static perf_cfg_t pf_saved;              /* 플래시에 있는 값(같으면 쓰지 않는다) */
+static perf_cfg_t pf_seen;               /* 지난 프레임의 값(바뀐 때를 잡는다) */
+static uint32_t pf_chg_ms;
+
+static void pf_to_cfg(perf_cfg_t *c)
+{
+    c->magic = PERF_CFG_MAGIC; c->transpose = pf.transpose; c->vcurve = pf.vcurve; c->scale = pf.scale; c->root = pf.root;
+    c->chord = pf.chord; c->amode = pf.amode; c->arate = pf.arate; c->aoct = pf.aoct;
+}
+static void pf_from_cfg(const perf_cfg_t *c)
+{
+    pf.transpose = c->transpose; pf.vcurve = c->vcurve; pf.scale = c->scale; pf.root = c->root;
+    pf.chord = c->chord; pf.amode = c->amode; pf.arate = c->arate; pf.aoct = c->aoct;
+}
+static void pf_load(void)
+{
+    perf_cfg_t c;
+    if (plat_store_load(OBJ_PLAY, &c, sizeof c) != (int)sizeof c || !perf_cfg_valid(&c, ARP_NMODE))
+        perf_cfg_default(&c);                    /* 없거나 깨졌으면 처음 값 */
+    pf_from_cfg(&c);
+    pf_saved = pf_seen = c;
+}
+static void pf_reset(void)                       /* 연주 설정을 처음 값으로(홀드·아르페지오 켜짐은 그대로) */
+{
+    perf_cfg_t c;
+    perf_cfg_default(&c);
+    pf_from_cfg(&c);
+}
 #define SUS_N 24
 static uint8_t sus_note[SUS_N];          /* 홀드로 이어지는 음(건반은 이미 뗐다) */
 static uint8_t sus_n;
@@ -218,6 +250,8 @@ static uint32_t active_buttons(void)
     case SC_STEP: m |= learn_buttons(); break;
     case SC_FREE:
         m |= 1u << B_HOME | 1u << B_OCTDN | 1u << B_OCTUP | 1u << B_FX | 1u << B_GLO | 1u << B_SAVE | 1u << B_ARP | 1u << B_PLAY;
+        if (fr.page == PG_PLAY_A || fr.page == PG_PLAY_B)
+            m |= 1u << B_EDIT;           /* EDIT: 연주 설정 처음 값(D55) */
         break;
     case SC_GROOVE:
         m |= 1u << B_HOME;
@@ -423,6 +457,7 @@ static void input(void)
         play_keys(ui.screen == SC_FREE || ui.screen == SC_STEP || ui.screen == SC_CHAL);
     }
     perf_sync();
+    pf_autosave();
     plat_glow(1);
     plat_leds(active_buttons(), ui.screen == SC_GROOVE ? groove_leds() : play.keys | (ui.screen == SC_STEP ? lesson_leds(&L.l) : 0u));
 }
@@ -734,6 +769,14 @@ int app_expect(const char *what, int *got)
         *got = pf.vcurve;
     else if (!nm_eq(what, "pf_chord"))
         *got = pf.chord;
+    else if (!nm_eq(what, "pf_root"))
+        *got = pf.root;
+    else if (!nm_eq(what, "pf_amode"))
+        *got = pf.amode;
+    else if (!nm_eq(what, "pf_arate"))
+        *got = pf.arate;
+    else if (!nm_eq(what, "pf_aoct"))
+        *got = pf.aoct;
     else if (!nm_eq(what, "pf_page"))
         *got = fr.page;
     else if (!nm_eq(what, "user_n")) {
@@ -864,7 +907,7 @@ int app_sysex(const uint8_t *p, uint32_t n)
         play.oct = 0;
         if (ui.screen == SC_GROOVE)
             groove_leave();
-        pf.transpose = 0; pf.vcurve = pf.scale = pf.root = pf.chord = pf.hold = pf.arp_on = pf.amode = 0; pf.arate = 3; pf.aoct = 1;
+        pf_reset(); pf.hold = pf.arp_on = 0;
         sus_release_all();
         ch.phase = ch.round = ch.score = 0;
         seq_stop();
@@ -999,4 +1042,13 @@ int app_host_cmd(const char *cmd, const char *a, const char *b, const char *c, c
 }
 
 int app_host_fails(void) { return host_fails; }
+
+void app_host_reboot(void)
+{
+    perf_cfg_t c;
+    perf_cfg_default(&c);
+    pf_from_cfg(&c);
+    pf.hold = pf.arp_on = 0;
+    sus_n = 0;
+}
 #endif

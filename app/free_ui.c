@@ -51,6 +51,25 @@ static void perf_sync(void)
     arp.on = (uint8_t)(pf.arp_on && ui.screen == SC_FREE);
 }
 
+static void pf_autosave(void)
+{
+    perf_cfg_t c;
+    pf_to_cfg(&c);
+    if (!perf_cfg_eq(&c, &pf_seen)) {
+        pf_seen = c;
+        pf_chg_ms = plat_ms();
+    }
+    if (perf_cfg_eq(&c, &pf_saved) || plat_ms() - pf_chg_ms < PF_SAVE_MS)
+        return;
+    if (play.keys || sus_n || pf.hold || grv.running || seq.n)     /* 소리가 나는 동안은 미룬다(쓰는 동안 소리가 멈춘다) */
+        return;
+    app_panic();
+    if (plat_store_save(OBJ_PLAY, &c, sizeof c) == 0)
+        pf_saved = c;
+    else
+        pf_chg_ms = plat_ms();                   /* 실패하면 잠시 뒤 다시 */
+}
+
 static void save_open(void)
 {
     int i, first = 0, k = 0;
@@ -121,6 +140,10 @@ static void free_input(uint32_t pressed, int32_t sel_turn, const int32_t *enc)
     } else if ((pressed & (1u << B_SAVE)) && fr.page != PG_SAVE) {
         save_open();
         pressed &= ~(1u << B_SEL);
+    }
+    if ((pressed & (1u << B_EDIT)) && (fr.page == PG_PLAY_A || fr.page == PG_PLAY_B)) {      /* EDIT: 연주 설정을 처음 값으로 */
+        pf_reset();
+        ui.redraw = 1;
     }
     if (pressed & (1u << B_ARP)) {
         pf.arp_on ^= 1u;
