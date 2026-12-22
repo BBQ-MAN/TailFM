@@ -1,34 +1,19 @@
 title = "Make your first beat"
 
 [intro]
-p = "A basic beat has kick (boom), snare (clap) and hi-hat (tss). The drum track comes first."
-
-[try_pattern]
-i = "Turn the ALGORITHM knob to pick an empty pattern."
+p = "A basic beat is kick (boom), snare (clap) and hi-hat (tss). Build it on the drum row."
 
 [kick]
-p = "Kick goes on steps 1 and 9. Press the 1st and 9th keys: the step turns on or off."
+p = "Kick goes on steps 1 and 9. In the Groovebox, the 1st and 9th keys turn those steps on or off."
 
 [try_kick]
-i = "Press the two lit keys to place the kick."
-
-[try_lane]
-i = "Turn KNOB1 to switch the sound to snare."
+i = "The 2 lit keys are the kick's places. Press them."
 
 [try_snare]
-i = "The snare goes on steps 5 and 13. Press the two lit keys."
+i = "Snare goes on steps 5 and 13. Press the 2 lit keys."
 
 [hat]
-p = "Hi-hat works the same: pick it with KNOB1 and turn on every other step."
-
-[try_play]
-i = "Press PLAY/STOP to hear your beat."
-
-[try_rec]
-i = "Press REC, then play from the 16th key."
-
-[try_save]
-i = "Press SAVE to store it. It stays after power off."
+p = "Hi-hat goes between the beats: steps 3, 7, 11, 15. Together: boom, tss, clap, tss."
 
 [wrap]
-p = "Your first beat is done! Stack bass, chord and lead by switching tracks with SELECT."
+p = "Now make it for real! Press SEL and the Groovebox walks you through it step by step."

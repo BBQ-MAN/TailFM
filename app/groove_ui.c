@@ -104,6 +104,23 @@ static uint32_t groove_hash(void)        /* 패턴 전체의 지문(시험: 저�
     return h;
 }
 
+static void gt_abort(void);
+static uint32_t groove_pat_hash1(int n)               /* 패턴 하나의 지문(시험: 어느 패턴이 그대로인지) */
+{
+    const uint8_t *p = (const uint8_t *)&grv.pat[n];
+    uint32_t h = 2166136261u;
+    int i;
+    for (i = 0; i < (int)sizeof(gpat_t); i++)
+        h = (h ^ p[i]) * 16777619u;
+    return h;
+}
+static void groove_pat_hashes(uint32_t *out)
+{
+    int n;
+    for (n = 0; n < GV_NPAT; n++)
+        out[n] = groove_pat_hash1(n);
+}
+
 static gpat_t *gp(void) { return &grv.pat[grv.cur]; }
 static int g_page16(void) { return (grv.running && grv.played >= 0 ? grv.played : ge.cur) / 16; }
 
@@ -141,6 +158,7 @@ static void groove_enter(void)
 
 static void groove_leave(void)
 {
+    gt_abort();
     audio_groove_stop();
     audio_all_off();
     gv_mode = 0;
@@ -153,6 +171,15 @@ static void groove_toast(int m)
     ge.msg = (uint8_t)m;
     ge.msg_until = plat_ms() + 2500u;
     ui.redraw = 1;
+}
+
+#include "groove_tut.c"
+
+static void groove_tut_open(void)                   /* 그루브박스를 열고 따라 하기를 시작한다(메뉴·15단원 끝에서) */
+{
+    groove_enter();
+    gt_start();
+    goto_screen(SC_GROOVE, 0);
 }
 
 /* 건반 0~15: 박자 칸을 켜고 끈다 */
@@ -242,6 +269,10 @@ static void groove_input(uint32_t pressed, int32_t sel_turn, const int32_t *enc)
 {
     gpat_t *p = gp();
     int d;
+    if (gt.on) {                          /* 따라 하기 중: 안내가 쓰는 입력만 받는다(D56) */
+        gt_input(pressed, sel_turn, enc);
+        return;
+    }
     if (ge.page == GP_EX) {
         if (sel_turn) {
             ge.ex = (uint8_t)clamp((int)ge.ex + sel_turn, 0, GROOVE_EX_N - 1);
@@ -401,9 +432,11 @@ static void groove_input(uint32_t pressed, int32_t sel_turn, const int32_t *enc)
 static uint32_t groove_leds(void)
 {
     uint32_t m = 0;
-    int k, pg = g_page16();
+    int k, pg = g_page16(), d = gt.on ? gt_diff() : 0;
     if (ge.page != GP_MAIN)
         return play.keys;
+    if (d)                                /* 따라 하기: 눌러야 할 건반만 켠다 */
+        return (uint32_t)d | (play.keys & ~0xFFFFu);
     for (k = 0; k < 16; k++) {
         int on = step_on(ge.track, pg * 16 + k);
         if (grv.running && grv.played >= 0 && grv.played == pg * 16 + k)
@@ -431,12 +464,15 @@ static void put_str(char *b, int *k, const char *s)
     b[*k] = 0;
 }
 
-static void draw_groove_main(int f)
+/* 위쪽 박자 표(헤더·패턴 줄·4트랙×16칸). tut = 따라 하기: 제목·단계 막대·눌러야 할 칸 표시 */
+static void groove_grid_draw(int f, int tut)
 {
-    char t[40], v[16], nb[24];
-    int k = 0, tr, s, pg = g_page16();
+    char t[40], v[16];
+    int k = 0, tr, s, pg = g_page16(), diff = tut ? gt_diff() : 0;
     const gpat_t *p = gp();
-    ui_header(f, str(S_T_GROOVE));
+    ui_header(f, str(tut ? S_T_GTUT : S_T_GROOVE));
+    if (tut)
+        cv_rect(8, 26, (SCR_W - 16) * (gt.step + 1) / GT_N, 2, COL_ACC);
     int_text(p->tempo, v);
     put_str(t, &k, "BPM ");
     put_str(t, &k, v);
@@ -460,11 +496,11 @@ static void draw_groove_main(int f)
     ui_text(8, 30, f, t, COL_TXT);
     {
         int32_t x = 232;
-        if (ge.rec) {
+        if (ge.rec && !tut) {
             x -= 36;
             ui_text(x, 30, f, "REC", COL_BAD);
         }
-        if (grv.chain_on) {
+        if (grv.chain_on && !tut) {
             char c[12];
             int q = 0;
             put_str(c, &q, "CHAIN ");
@@ -499,12 +535,22 @@ static void draw_groove_main(int f)
             cv_rect(x, y, 10, 14, on ? (muted ? COL_DIM : col) : COL_PANEL);
             if (on && tr == 0 && (p->drum[st] & GV_ACCENT))
                 cv_rect(x + 3, y + 3, 4, 8, COL_BG);
-            if (head)
+            if (tut && tr == (GT_STEPS[gt.step].arg >> 4) && (diff >> s & 1))      /* 눌러야 할 칸: 켜야 하면 주황, 꺼야 하면 빨강 */
+                box(x - 1, y - 1, 12, 16, on ? COL_BAD : COL_ACC);
+            else if (head)
                 box(x - 1, y - 1, 12, 16, COL_TXT);
             else if (tr == ge.track && st == ge.cur)
                 box(x - 1, y - 1, 12, 16, col);
         }
     }
+}
+
+static void draw_groove_main(int f)
+{
+    char nb[24];
+    int k = 0;
+    const gpat_t *p = gp();
+    groove_grid_draw(f, 0);
     /* 고른 트랙의 값 */
     {
         int tr_ = ge.track;
@@ -548,6 +594,46 @@ static void draw_groove_main(int f)
         return;
     }
     ui_footer(f, str(S_H_GROOVE));
+}
+
+static void draw_groove_tut(int f)
+{
+    const gtstep_t *g = &GT_STEPS[gt.step];
+    int solved = gt_solved(), act = g->kind != GTK_INFO;
+    uint16_t id = g->kind == GTK_SAVE && !gt.nempty ? S_P_GT_NOSLOT : g->text;
+    groove_grid_draw(f, 1);
+    ui_para_p(8, 136, f, str(id), 224, 3, act && solved ? COL_OK : COL_TXT, LPITCH);
+    if (g->kind == GTK_KEYS) {                       /* 맞춘 칸 수 */
+        char c[12];
+        int n = 0, have = 0, k;
+        for (k = 0; k < 16; k++) {
+            n += g->need >> k & 1;
+            have += (g->need >> k & 1) && (gt_cells(g->arg >> 4, g->arg & 15) >> k & 1);
+        }
+        int_text(have, c);
+        k = 0;
+        while (c[k])
+            k++;
+        c[k++] = '/';
+        int_text(n, c + k);
+        row_text(196, f, "", str(S_N_GT_CELLS), c, solved ? COL_OK : COL_TXT);
+    } else if (g->kind == GTK_SAVE && gt.nempty) {   /* 저장할 빈 칸 */
+        char c[8];
+        c[0] = 'P';
+        int_text(gt.dest + 1, c + 1);
+        row_text(196, f, "ALGORITHM", str(S_N_GT_SLOT), c, gt.saved ? COL_OK : COL_ACC);
+    }
+    if (ge.msg == 4 && (int32_t)(plat_ms() - ge.msg_until) < 0) {
+        cv_rect(8, 212, SCR_W - 16, 28, COL_BG);
+        ui_text(8, 218, f, str(S_H_GT_ARM), COL_ACC);
+        return;
+    }
+    if (ge.msg == 1 && (int32_t)(plat_ms() - ge.msg_until) < 0) {
+        cv_rect(8, 212, SCR_W - 16, 28, COL_BG);
+        ui_text(8, 218, f, str(S_N_MSG_SAVED), COL_OK);
+        return;
+    }
+    ui_footer(f, str(act && !solved ? S_H_GT_SKIP : S_H_GT_NEXT));
 }
 
 static void draw_groove_set(int f)
@@ -599,7 +685,9 @@ static void draw_groove_ex(int f)
 static void draw_groove(void)
 {
     int f = cur_font();
-    if (ge.page == GP_MAIN)
+    if (gt.on)
+        draw_groove_tut(f);
+    else if (ge.page == GP_MAIN)
         draw_groove_main(f);
     else if (ge.page == GP_EX)
         draw_groove_ex(f);
@@ -612,6 +700,8 @@ static void groove_frame(void)
 {
     if (ui.screen != SC_GROOVE)
         return;
+    if (gt.on)
+        gt_frame();
     if (grv.played != ge.last_played) {
         ge.last_played = grv.played;
         ui.redraw = 1;

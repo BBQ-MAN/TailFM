@@ -68,6 +68,7 @@ rm -rf build/sim_gen
 .venv/bin/python tools/gen_lesson_tests.py build/sim_gen
 .venv/bin/python tools/check_footers.py static || FAIL=1                  # 안내 줄의 버튼 이름 ⊆ 그 화면에서 쓰는 버튼
 .venv/bin/python tools/check_footers.py gen build/sim_gen          # 화면마다 쓰는 버튼·안 쓰는 버튼 안내(m9_buttons.txt)
+.venv/bin/python tools/gen_gtut_tests.py build/sim_gen             # 그루브박스 따라 하기를 끝까지 따라 하며 소리·화면을 잰다(D56)
 for t in build/sim_gen/*.txt; do run_sim "$t"; done
 
 step "체감 시험(단계마다 학습자가 보고 듣는 것을 재서 확인한다: docs/experience-checks.md)"

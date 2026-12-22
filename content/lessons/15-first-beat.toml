@@ -1,20 +1,13 @@
-# 15단원: 내 첫 비트 만들기. 그루브박스의 드럼 트랙에 킥·스네어·하이햇을 올리고 재생·녹음·저장한다. 건반 1~16번째 = F3~A4.
+# 15단원: 내 첫 비트 만들기. 킥·스네어·하이햇의 자리를 건반으로 익히고, 마치면 그루브박스 따라 하기(D56)로 이어진다. 건반 1~16번째 = F3~A4.
 id = "u15"
+next = "groove_tut"       # 단원을 마치면 SEL 이 그루브박스 따라 하기를 연다(D56)
 
 [[step]]
 id = "intro"
 type = "page"
 visual = "panel"
 preset = "sine"
-hl = ["KEYS"]
-
-[[step]]
-id = "try_pattern"
-type = "try"
-visual = "panel"
-preset = "sine"
-hl = ["ALGORITHM"]
-goal = [ { turn = "ALGORITHM" } ]
+hl = ["KEYS", "PLAY"]
 
 [[step]]
 id = "kick"
@@ -34,14 +27,6 @@ mark = ["F3", "C#4"]
 goal = [ { key = "F3" }, { key = "C#4" } ]
 
 [[step]]
-id = "try_lane"
-type = "try"
-visual = "panel"
-preset = "sine"
-hl = ["K1"]
-goal = [ { turn = "K1" } ]
-
-[[step]]
 id = "try_snare"
 type = "try"
 visual = "panel"
@@ -56,30 +41,6 @@ type = "page"
 visual = "panel"
 preset = "sine"
 hl = ["KEYS"]
-
-[[step]]
-id = "try_play"
-type = "try"
-visual = "panel"
-preset = "sine"
-hl = ["PLAY"]
-goal = [ { button = "PLAY" } ]
-
-[[step]]
-id = "try_rec"
-type = "try"
-visual = "panel"
-preset = "sine"
-hl = ["REC"]
-goal = [ { button = "REC" } ]
-
-[[step]]
-id = "try_save"
-type = "try"
-visual = "panel"
-preset = "sine"
-hl = ["SAVE"]
-goal = [ { button = "SAVE" } ]
 
 [[step]]
 id = "wrap"

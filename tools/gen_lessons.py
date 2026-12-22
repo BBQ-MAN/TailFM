@@ -321,7 +321,10 @@ def load_units(langs, presets):
                 raise Fail(f"{m['code']}/lessons/{f.name}: 구조에 없는 단계 {sorted(extra)}")
         if not steps:
             raise Fail(f"{w}: 단계가 없다")
-        units.append({"id": uid, "steps": steps})
+        nxt = t.get("next", "")
+        if nxt not in ("", "groove_tut"):
+            raise Fail(f"{w}: next 는 비우거나 \"groove_tut\" (단원을 마친 뒤 SEL 이 여는 곳)")
+        units.append({"id": uid, "steps": steps, "next": nxt})
     return units, strings
 
 
@@ -436,7 +439,7 @@ def c_tables(units, presets, ids):
                 st["type"].upper(), st["visual"].upper(), st["vis_op"] - 1, names.index(st["preset"]), st["demo"],
                 (st["demo_ms"] + 99) // 100, tx, a, b, why, sf, sn, gf, len(st["goal"]), ", ".join(map(str, knob)), st["mark"], st["answer"],
                 st["a"]["note"] if st["a"] else 0, st["b"]["note"] if st["b"] else 0, af, an, bf, bn, st["hl"], sid))
-        ulist.append("    {%s, %d, %d}, /* %s */" % (ids[f"t_{u['id']}"], first, len(u["steps"]), u["id"]))
+        ulist.append("    {%s, %d, %d, %s}, /* %s */" % (ids[f"t_{u['id']}"], first, len(u["steps"]), "U_NEXT_GTUT" if u["next"] == "groove_tut" else "U_NEXT_NONE", u["id"]))
     L.append("static const pset_t L_SETS[] = {")
     L += [f"    {{{pid}, {v}}}," for pid, v in sets] or ["    {0, 0},"]
     L.append("};")
@@ -449,7 +452,7 @@ def c_tables(units, presets, ids):
     L += steps or ["    {0},"]
     L.append("};")
     L.append("static const unit_t L_UNITS[] = {")
-    L += ulist or ["    {0, 0, 0},"]
+    L += ulist or ["    {0, 0, 0, 0},"]
     L.append("};")
     L.append(f"#define L_NUNIT {len(ulist)}")
     L.append(f"#define L_NSTEP {len(steps)}")
@@ -481,5 +484,5 @@ def describe(units, presets, langs, per):
                     e["knob"] = next(k for k, pid in st["knobs"].items() if pid == g["pid"])
                 d["goal"].append(e)
             steps.append(d)
-        out.append({"id": u["id"], "steps": steps})
+        out.append({"id": u["id"], "next": u["next"], "steps": steps})
     return out

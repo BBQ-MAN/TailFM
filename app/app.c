@@ -233,8 +233,8 @@ static void play_keys(int enable)
 #include "bt_ui.c"
 
 /* ==================================================================== 입력 === */
-#define MENU_N 5
-static const uint16_t MENU_ID[MENU_N] = {S_M_LEARN, S_M_FREE, S_M_GROOVE, S_M_CHAL, S_M_SETTINGS};   /* (S_ 번호는 키 이름순이라 직접 적는다) */
+#define MENU_N 6
+static const uint16_t MENU_ID[MENU_N] = {S_M_LEARN, S_M_FREE, S_M_GROOVE, S_M_GTUT, S_M_CHAL, S_M_SETTINGS};   /* (S_ 번호는 키 이름순이라 직접 적는다) */
 
 /* 지금 화면에서 쓰는 버튼(비트 = B_*). 버튼 LED·'쓰지 않는 버튼' 안내·시험이 모두 이 하나를 따른다.
  * 아래 안내 줄(ui.toml 의 h_*)에 이름이 나온 버튼은 모두 여기에 들어 있어야 한다(tests 가 대조) */
@@ -255,7 +255,9 @@ static uint32_t active_buttons(void)
         break;
     case SC_GROOVE:
         m |= 1u << B_HOME;
-        if (ge.page == GP_MAIN)
+        if (gt.on)
+            m |= gt_buttons();
+        else if (ge.page == GP_MAIN)
             m |= 1u << B_PLAY | 1u << B_REC | 1u << B_ENV | 1u << B_LFO | 1u << B_GLO | 1u << B_EDIT | 1u << B_SAVE | 1u << B_SEQ | 1u << B_OCTDN | 1u << B_OCTUP;
         else if (ge.page != GP_EX)
             m |= 1u << B_GLO;
@@ -299,6 +301,7 @@ static void draw_toast(void)
 /* 시험용: 앱이 받은 노브 칸 수(부호 있는 합)와 버튼 눌림 횟수. 개발용 읽기와 시험용 SysEx 가 읽는다 */
 static int32_t dbg_enc[NE];
 static uint16_t dbg_btn[NB];
+static uint32_t dbg_led_keys;            /* 마지막으로 건반 불빛에 보낸 값 */
 
 static void input(void)
 {
@@ -379,7 +382,9 @@ static void input(void)
             } else if (ui.cur == 2) {
                 groove_enter();
                 goto_screen(SC_GROOVE, 0);
-            } else if (ui.cur == 3) {
+            } else if (ui.cur == 3) {            /* 비트 따라 만들기: 그루브박스를 열고 안내를 얹는다(D56) */
+                groove_tut_open();
+            } else if (ui.cur == 4) {
                 chal_enter();
                 goto_screen(SC_CHAL, 0);
             } else {
@@ -418,7 +423,9 @@ static void input(void)
         pressed &= ~(1u << B_HOME);
     }
     if ((pressed & (1u << B_HOME)) && ui.screen == SC_GROOVE) {
-        if (ge.page != GP_MAIN) {
+        if (gt.on) {                     /* 따라 하기 그만두기: 원래 패턴을 되돌리고 그루브박스에 남는다 */
+            gt_end();
+        } else if (ge.page != GP_MAIN) {
             ge.page = GP_MAIN;
             ui.redraw = 1;
         } else {
@@ -430,7 +437,7 @@ static void input(void)
     if ((pressed & (1u << B_HOME)) && set.lang < TT_NLANG) {
         switch (ui.screen) {
         case SC_FREE:
-        case SC_SETTINGS: goto_screen(SC_MENU, ui.screen == SC_FREE ? 1 : 4); break;
+        case SC_SETTINGS: goto_screen(SC_MENU, ui.screen == SC_FREE ? 1 : 5); break;
         case SC_LANG: goto_screen(ui.lang_from_settings ? SC_SETTINGS : SC_MENU, 0); break;
         case SC_RESET: goto_screen(SC_SETTINGS, 2); break;
         case SC_ABOUT: goto_screen(SC_SETTINGS, 3); break;
@@ -459,7 +466,8 @@ static void input(void)
     perf_sync();
     pf_autosave();
     plat_glow(1);
-    plat_leds(active_buttons(), ui.screen == SC_GROOVE ? groove_leds() : play.keys | (ui.screen == SC_STEP ? lesson_leds(&L.l) : 0u));
+    dbg_led_keys = ui.screen == SC_GROOVE ? groove_leds() : play.keys | (ui.screen == SC_STEP ? lesson_leds(&L.l) : 0u);
+    plat_leds(active_buttons(), dbg_led_keys);
 }
 
 void app_input_only(void) { input(); }
@@ -486,7 +494,7 @@ static void draw_menu(void)
     int i, f = cur_font();
     ui_header(f, str(S_T_APP));
     for (i = 0; i < MENU_N; i++)
-        ui_list_row(44 + i * 34, f, str(MENU_ID[i]), i == ui.cur);
+        ui_list_row(34 + i * 29, f, str(MENU_ID[i]), i == ui.cur);
     ui_footer(f, str(S_H_MENU));
 }
 
@@ -668,7 +676,7 @@ static int nm_pre(const char *a, const char *b, int n)
     return 0;
 }
 
-static uint32_t hash_mark;                   /* host 의 mark_hash 명령이 적어 둔 패턴 지문(저장 → 재시작 뒤 같은지 비교) */
+static uint32_t hash_mark, hash_pat[GV_NPAT];                   /* host 의 mark_hash 명령이 적어 둔 패턴 지문(저장 → 재시작 뒤 같은지 비교) */
 
 int app_expect(const char *what, int *got)
 {
@@ -742,6 +750,28 @@ int app_expect(const char *what, int *got)
         *got = (int)(groove_hash() & 0x7FFFFFFFu);
     else if (!nm_eq(what, "g_lane"))
         *got = ge.lane;
+    else if (!nm_eq(what, "gt_on"))                /* 따라 하기: 켜짐·단계·판정·저장 칸·저장함·빈 칸 수·위쪽 표의 레인 칸(gt_l<레인>.<칸>) */
+        *got = gt.on;
+    else if (!nm_eq(what, "gt_step"))
+        *got = gt.step;
+    else if (!nm_eq(what, "gt_solved"))
+        *got = gt.on ? gt_solved() : -1;
+    else if (!nm_eq(what, "gt_dest"))
+        *got = gt.dest;
+    else if (!nm_eq(what, "gt_saved"))
+        *got = gt.saved;
+    else if (!nm_eq(what, "gt_empty"))
+        *got = gt.nempty;
+    else if (!nm_eq(what, "gt_work"))
+        *got = gt.work;
+    else if (!nm_eq(what, "g_cur_pat"))
+        *got = grv.cur;
+    else if (what[0] == 'g' && what[1] == 'l' && what[2] >= '0' && what[2] <= '5' && what[3] == '.')   /* gl<레인>.<칸>: 드럼 레인 칸이 켜졌나 */
+        *got = (grv.pat[grv.cur].drum[atoi(what + 4) & 31] >> (what[2] - '0')) & 1;
+    else if (!nm_eq(what, "key_leds"))               /* 건반 불빛으로 보낸 마지막 값(눌러야 할 건반 안내 시험) */
+        *got = (int)dbg_led_keys;
+    else if (!strncmp(what, "g_same", 6) && what[6] >= '0' && what[6] <= '9')   /* g_same<패턴>: 그 패턴이 mark_hash 때 그대로인가 */
+        *got = groove_pat_hash1(atoi(what + 6) % GV_NPAT) == hash_pat[atoi(what + 6) % GV_NPAT];
     else if (!nm_eq(what, "g_hash_mark"))
         *got = groove_hash() == hash_mark;
     else if (what[0] == 'g' && (what[1] == 's' || what[1] == 'n') && what[2] >= '0' && what[2] <= '3' && what[3] == '.' && what[4] >= '0' && what[4] <= '9' && (!what[5] || (what[5] >= '0' && what[5] <= '9' && !what[6])))
@@ -1006,6 +1036,7 @@ int app_host_cmd(const char *cmd, const char *a, const char *b, const char *c, c
     }
     if (!strcmp(cmd, "mark_hash")) {
         hash_mark = groove_hash();
+        groove_pat_hashes(hash_pat);
         printf("  ok mark_hash %08x\n", (unsigned)hash_mark);
         return 1;
     }

@@ -2,6 +2,7 @@
 """시뮬레이터가 남긴 WAV 를 재서 연주 보조·그루브박스 기능을 확인한다(numpy 필요: .venv/bin/python).
   wav_check.py play DIR      tests/sim/m11_play.txt 가 남긴 파일: 옮기기·음계 고정·세기 곡선·화음·홀드·아르페지오
   wav_check.py groove DIR    tests/sim/m12_groove.txt 가 남긴 파일: 박자 오차·스윙·뮤트/솔로·예제 14개
+  wav_check.py gtut DIR      gtut_<언어>.txt 가 남긴 파일: 따라 하기 단계마다 소리가 문장대로 바뀌는지(킥만 → 스네어 → 하이햇 → 베이스)
 각 항목은 "ok/실패 이름: 잰 값" 한 줄로 찍고, 하나라도 실패하면 종료 코드 1."""
 import sys
 import wave
@@ -200,9 +201,35 @@ def check_groove(d):
         check(f"예제 {i:02d} 소리", 0.05 < pk < 0.98 and db > -42 and len(on) >= 6, f"최대 {pk:.2f}, RMS {db:.1f} dB, 시작점 {len(on)}개")
 
 
+def gap_stats(x, rate):
+    """100 ms 안의 겹친 검출을 합친 시작점 사이의 간격(ms) 중앙값과 시작점 수"""
+    on = []
+    for t in onsets(x, rate, hi=0.12, lo=0.03, win=0.002):
+        if not on or t - on[-1] > 0.1:
+            on.append(t)
+    return (float(np.median(np.diff(on))) * 1000 if len(on) > 1 else 0.0), len(on)
+
+
+def check_gtut(d):
+    S = 60.0 / 110 / 4 * 1000                                  # 110 BPM 의 16분음표(ms)
+    band = {}
+    for name, step, per in (("gt_kick", "킥 2개(1박·3박)", 8 * S), ("gt_snare", "스네어 추가(2박·4박마다)", 4 * S), ("gt_hat", "하이햇 추가(박 사이마다)", 2 * S)):
+        x, r = load(d / f"{name}.wav")
+        gap, n = gap_stats(x, r)
+        f, sp = spectrum(x, r, 0.2, 4.2)
+        band[name] = (float(np.sqrt((sp[(f >= 50) & (f < 90)] ** 2).sum())), float(np.sqrt((sp[(f >= 5000) & (f < 12000)] ** 2).sum())))
+        check(f"따라 하기 소리 {step}: 시작점 간격 {per:.0f} ms", n >= 4 and abs(gap - per) / per <= 0.04 and rms_db(x, r, 0.2, 4.2) > -50, f"중앙값 {gap:.0f} ms, 시작점 {n}개, RMS {rms_db(x, r, 0.2, 4.2):.1f} dB")
+    x, r = load(d / "gt_bass.wav")
+    f, sp = spectrum(x, r, 0.2, 4.2)
+    band["gt_bass"] = (float(np.sqrt((sp[(f >= 50) & (f < 90)] ** 2).sum())), float(np.sqrt((sp[(f >= 5000) & (f < 12000)] ** 2).sum())))
+    check("따라 하기 소리: 스네어를 더하면 고음(5 kHz 이상)이 4배 이상", band["gt_snare"][1] >= 4 * band["gt_kick"][1], f"{band['gt_kick'][1]:.0f} → {band['gt_snare'][1]:.0f}")
+    check("따라 하기 소리: 하이햇을 더하면 고음이 1.5배 이상", band["gt_hat"][1] >= 1.5 * band["gt_snare"][1], f"{band['gt_snare'][1]:.0f} → {band['gt_hat'][1]:.0f}")
+    check("따라 하기 소리: 베이스를 더하면 저음(50~90 Hz)이 10 % 이상", band["gt_bass"][0] >= 1.10 * band["gt_hat"][0], f"{band['gt_hat'][0]:.0f} → {band['gt_bass'][0]:.0f}")
+
+
 if __name__ == "__main__":
     kind, d = sys.argv[1], Path(sys.argv[2])
-    {"play": check_play, "groove": check_groove}[kind](d)
+    {"play": check_play, "groove": check_groove, "gtut": check_gtut}[kind](d)
     if FAILS:
         print(f"실패 {len(FAILS)}개: {', '.join(FAILS)}")
         sys.exit(1)

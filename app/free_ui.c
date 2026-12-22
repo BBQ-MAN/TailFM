@@ -473,7 +473,7 @@ static void chal_leave(void)
     audio_all_off();
     seq_cur = &cur_patch;
     audio_set_patch(&cur_patch);
-    goto_screen(SC_MENU, 3);
+    goto_screen(SC_MENU, 4);
 }
 
 static void chal_input(uint32_t pressed, const int32_t *enc)

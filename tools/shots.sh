@@ -25,7 +25,7 @@ for i, lang in enumerate(["ko", "en", "ja"]):
     L += walk("u01", 1, f"{lang}_4_wave", True) + walk("u03", 4, f"{lang}_5_spectrum") + walk("u06", 2, f"{lang}_6_envelope") + walk("u08", 3, f"{lang}_7_algo")
     L += ["tap HOME", "wait 60", "tap HOME", "wait 60"] + menu(1) + ["turn PRESET 6", "wait 100", f"shot {lang}_8_free.png"]
     L += ["tap SEL", "tap SEL", "tap SEL", "wait 100", "key 5 down 100", "wait 600", f"shot {lang}_8b_free_scope.png", "key 5 up", "wait 800", "tap SEL", "wait 100"]
-    L += ["tap HOME", "wait 60"] + menu(3) + [f"shot {lang}_9_challenge.png"]
+    L += ["tap HOME", "wait 60"] + menu(4) + [f"shot {lang}_9_challenge.png"]
     # 넘기기: 첫 단원의 첫 해 보기에서 SEL 한 번(안내) -> 한 번 더(넘김) -> 목록의 표시
     t0 = next(i for i, st in enumerate(units[1]["steps"]) if st["type"] == "try")      # 0단원은 기기 둘러보기: 넘기기는 1단원에서
     L += ["tap HOME", "wait 60"] + menu(0) + ["turn SELECT -20", "wait 30", "turn SELECT 1", "wait 30", "tap SEL", "wait 120"]
@@ -37,7 +37,7 @@ for i, lang in enumerate(["ko", "en", "ja"]):
           "tap SEL", "wait 100", "turn K2 -12", "wait 60", f"shot {lang}_14_env_rate.png", "tap SEL", "wait 100", "turn K1 -8", "wait 60",
           f"shot {lang}_15_env_level.png"]
     # 블루투스(D7): 처음 안내 -> 설정 화면(폰·컴퓨터가 붙은 모습) -> 건반 찾기(시뮬레이터의 대역 장치)
-    L += ["tap HOME", "wait 60"] + menu(4) + ["turn SELECT 1", "wait 30", "tap SEL", "wait 100",
+    L += ["tap HOME", "wait 60"] + menu(5) + ["turn SELECT 1", "wait 30", "tap SEL", "wait 100",
           f"shot {lang}_16_bt_info.png", "tap SEL", "wait 100", "ble connect", "wait 100", f"shot {lang}_17_bt.png",
           "turn SELECT 1", "wait 30", "tap SEL", "wait 1000", f"shot {lang}_18_bt_find.png"]
     # 3회차: 자유 연주의 음색 고르기(FX)·연주 설정(GLO)·소리 저장(SAVE), 그루브박스 메인·예제 목록·설정

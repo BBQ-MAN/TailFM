@@ -101,6 +101,11 @@ def main():
                 L += solve(u["steps"][t0]) + ["expect solved 1", "tap SEL", "wait 40", "tap HOME", "wait 40", "expect screen 2",
                                               "expect skipped 0", "expect done 1"]
                 continue
+            if u.get("next") == "groove_tut":      # 그루브박스 단원: 마치고 SEL 을 누르면 따라 하기가 열린다(D56). 마지막 단원이어야 이어 쓰는 스크립트가 맞는다
+                assert ui == len(units) - 1, "next 가 있는 단원은 마지막이어야 한다"
+                L += ["expect screen 8", "screen_has SEL", "tap SEL", "wait 200", "expect screen 13", "expect gt_on 1", "expect gt_step 0", "tap HOME", "wait 60",
+                      "expect gt_on 0", "tap HOME", "wait 60", "expect screen 1"]
+                continue
             L += ["expect screen 8", "tap SEL", "wait 40", "expect screen 2", "expect done 1"]
         if persist:     # 첫 단원만 끝내고 다시 켜도 완료 표시가 남는다
             L += ["reboot", "wait 600", "tap SEL", "wait 80", "expect screen 2", "turn SELECT 1", "wait 30", f"expect cursor {FIRST}", "expect done 1"]

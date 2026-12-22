@@ -24,7 +24,8 @@ typedef struct {
     uint16_t a_set_first, a_set_n, b_set_first, b_set_n;
     uint32_t hl;                 /* 그림에서 강조할 것: 알고리즘 그림은 오퍼레이터 비트(OP1 = 비트 0), 기기 그림은 PC_* 비트 */
 } step_t;
-typedef struct { uint16_t title, first; uint8_t n; } unit_t;
+enum { U_NEXT_NONE, U_NEXT_GTUT };      /* 단원을 마친 뒤 SEL 이 여는 곳: 없음(목록), 그루브박스 따라 하기(D56) */
+typedef struct { uint16_t title, first; uint8_t n, next; } unit_t;
 
 /* 값 식별자(pid) = (종류+1)*8 + (오퍼레이터-1 또는 0) */
 enum { K_ALGO, K_FB, K_TRANS, K_RATIO, K_LEVEL, K_DETUNE, K_VSENS, K_R1, K_R2, K_R3, K_R4, K_L1, K_L2, K_L3, K_L4, K_N };

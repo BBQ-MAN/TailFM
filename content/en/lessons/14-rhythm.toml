@@ -22,7 +22,7 @@ p = "Swing delays every second step so the beat bounces. Set it on the GLO scree
 p = "Press HOME to reach the menu, turn SELECT to \"Groovebox\" and press SEL to open it."
 
 [try_play]
-i = "Press PLAY/STOP. The beat starts and stops."
+i = "Press PLAY/STOP. In the Groovebox it starts the beat."
 
 [wrap]
 p = "You know beats, tempo and 16 steps! Next, make your first beat."

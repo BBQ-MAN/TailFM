@@ -511,6 +511,8 @@ static void learn_apply(int ev)
     }
 }
 
+static void groove_tut_open(void);                    /* groove_ui.c */
+
 static void mark_done(int k)
 {
     if (!((set.done[k >> 3] >> (k & 7)) & 1)) {
@@ -614,8 +616,12 @@ static void learn_input(uint32_t pressed, int32_t sel_turn, const int32_t *enc)
         return;
     }
     if (ui.screen == SC_UDONE) {
-        if (pressed & ((1u << B_SEL) | (1u << B_HOME)))
+        if ((pressed & (1u << B_SEL)) && lesson_unit(L.l.unit)->next == U_NEXT_GTUT) {   /* 그루브박스 단원을 마치면 SEL 이 따라 하기를 연다(D56) */
             learn_leave(0);
+            groove_tut_open();
+        } else if (pressed & ((1u << B_SEL) | (1u << B_HOME))) {
+            learn_leave(0);
+        }
         return;
     }
     s = lesson_cur(&L.l);
@@ -897,5 +903,5 @@ static void draw_unit_done(void)
     ui_text_center(120, 70, f, str(S_M_UNIT_DONE), COL_OK);
     if (lesson_unit_skips(set.done, set.skip, L.l.unit))
         ui_para_p(8, 110, f, str(S_P_UNIT_SKIPS), 224, 3, COL_ACC, LPITCH);
-    ui_footer(f, str(S_H_UNIT_DONE));
+    ui_footer(f, str(lesson_unit(L.l.unit)->next == U_NEXT_GTUT ? S_H_UNIT_DONE_GROOVE : S_H_UNIT_DONE));
 }

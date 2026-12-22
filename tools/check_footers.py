@@ -29,10 +29,12 @@ CTX = {
     "try": ("h_try", {"SEL", "HOME", "PLAY"}),
     "quiz": ("h_quiz", {"SEL", "HOME", "PLAY"}),
     "udone": ("h_unit_done", {"SEL", "HOME"}),
+    "udone_groove": ("h_unit_done_groove", {"SEL", "HOME"}),       # 15단원을 마친 화면(SEL = 그루브박스 따라 하기)
     "free": ("h_free", {"SEL", "HOME", "OCT-", "OCT+", "FX", "GLO", "SAVE", "ARP", "PLAY"}),
     "free_env": ("h_free_env", {"SEL", "HOME", "OCT-", "OCT+", "FX", "GLO", "SAVE", "ARP", "PLAY"}),
     "play": ("h_play", {"SEL", "HOME", "OCT-", "OCT+", "FX", "GLO", "SAVE", "ARP", "PLAY", "EDIT"}),
     "groove": ("h_groove", {"SEL", "HOME", "PLAY", "REC", "ENV", "LFO", "GLO", "EDIT", "SAVE", "SEQ", "OCT-", "OCT+"}),
+    "gtut": ("h_gt_next", {"SEL", "HOME"}),                 # 따라 하기 첫 화면(PLAY 는 두 번째 단계부터)
     "chal": ("h_chal", {"SEL", "HOME", "PLAY"}),
     "settings": ("h_settings", {"SEL", "HOME"}),
 }
@@ -143,7 +145,8 @@ def build(units, lang="ko"):
     L += ["tap SEL", "wait 80"] + block("free_env", foot["free_env"])
     L += ["tap GLO", "wait 60"] + block("play", foot["play"]) + ["tap HOME", "wait 60"]        # 연주 설정 화면(EDIT = 처음 값)
     L += ["tap HOME", "wait 60", "turn SELECT 1", "tap SEL", "wait 100", "expect screen 13"] + block("groove", foot["groove"])
-    L += ["tap HOME", "wait 60", "turn SELECT 1", "tap SEL", "wait 100", "expect screen 9"] + block("chal", foot["chal"])
+    L += ["tap HOME", "wait 60", "turn SELECT 1", "tap SEL", "wait 100", "expect screen 13", "expect gt_on 1"] + block("gtut", foot["gtut"])
+    L += ["tap HOME", "wait 60", "expect gt_on 0", "tap HOME", "wait 60", "turn SELECT 2", "tap SEL", "wait 100", "expect screen 9"] + block("chal", foot["chal"])
     L += ["tap HOME", "wait 60", "turn SELECT 1", "tap SEL", "wait 100", "expect screen 4"] + block("settings", foot["settings"])
     missing = {"page_snd", "page_np", "try", "quiz"} - seen
     if missing:
