@@ -546,13 +546,13 @@ static void learn_start(int unit)
     const unit_t *u = lesson_unit(unit);
     int s = 0, k;
     for (; s < u->n; s++) {              /* 이어서: 풀지도 넘기지도 않은 첫 단계 */
-        k = u->first + s;
+        k = lesson_step_slot(unit, s);
         if (!step_bit(set.done, k) && !step_bit(set.skip, k))
             break;
     }
     if (s >= u->n)                       /* 다 다뤘으면 넘긴 첫 단계(다시 해 보기), 그것도 없으면 처음 */
         for (s = 0; s < u->n; s++) {
-            k = u->first + s;
+            k = lesson_step_slot(unit, s);
             if (!step_bit(set.done, k) && step_bit(set.skip, k))
                 break;
         }
@@ -662,7 +662,7 @@ static void learn_input(uint32_t pressed, int32_t sel_turn, const int32_t *enc)
             ui.redraw = 1;
         }
     } else if (sel_turn) {
-        int k = lesson_step_index(L.l.unit, L.l.step);
+        int k = lesson_step_slot(L.l.unit, L.l.step);
         ev = lesson_move(&L.l, sel_turn > 0 ? 1 : -1);
         if (sel_turn > 0 && (ev & (LE_STEP | LE_DONE_UNIT)))
             mark_done(k);
@@ -680,7 +680,7 @@ static void learn_input(uint32_t pressed, int32_t sel_turn, const int32_t *enc)
         }
     }
     if (pressed & (1u << B_SEL)) {
-        int k = lesson_step_index(L.l.unit, L.l.step);
+        int k = lesson_step_slot(L.l.unit, L.l.step);
         s = lesson_cur(&L.l);
         ev = lesson_next(&L.l);
         if ((ev & LE_REFUSED) && s->type == ST_TRY) {      /* 못 푼 해 보기: 한 번 누르면 안내, 안내가 떠 있는 동안 한 번 더 누르면 넘긴다(D15) */
@@ -752,7 +752,7 @@ static void draw_learn_list(void)
         int u = top + i, y = 34 + i * 29, d = 0, k, sk = lesson_unit_skips(set.done, set.skip, u);
         char b[12];
         for (k = 0; k < lesson_unit(u)->n; k++) {
-            int g = lesson_unit(u)->first + k;
+            int g = lesson_step_slot(u, k);
             d += (set.done[g >> 3] >> (g & 7)) & 1;
         }
         ui_list_row(y, f, str(lesson_unit(u)->title), u == ui.cur);

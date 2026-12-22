@@ -50,7 +50,7 @@ enum { LE_GOAL = 256, LE_PATCH = 1, LE_DEMO = 2, LE_STEP = 4, LE_DONE_UNIT = 8, 
 int lesson_nunit(void);
 const unit_t *lesson_unit(int u);
 const step_t *lesson_cur(const lesson_t *l);
-int lesson_step_index(int unit, int step);     /* 전체 단계 번호(진행 저장 비트) */
+int lesson_step_slot(int unit, int step);      /* 단계의 고정 번호(진도 저장 비트의 자리, D54) */
 int lesson_nstep_total(void);
 int lesson_preset_name(int preset);            /* 음색 이름의 문자열 id */
 

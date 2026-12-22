@@ -13,7 +13,7 @@ static const struct { int16_t lo, hi, step; } LP_RANGE[K_N] = {
 int lesson_nunit(void) { return L_NUNIT; }
 const unit_t *lesson_unit(int u) { return (u >= 0 && u < L_NUNIT) ? &L_UNITS[u] : 0; }
 const step_t *lesson_cur(const lesson_t *l) { return &L_STEPS[L_UNITS[l->unit].first + l->step]; }
-int lesson_step_index(int unit, int step) { return L_UNITS[unit].first + step; }
+int lesson_step_slot(int unit, int step) { return L_SLOT[L_UNITS[unit].first + step]; }
 int lesson_nstep_total(void) { return L_NSTEP; }
 int lesson_preset_name(int preset) { return L_PRESET_NAME[preset]; }
 
@@ -266,7 +266,7 @@ int lesson_unit_complete(const uint8_t *done_bits, int unit)
 {
     int i, n = L_UNITS[unit].n;
     for (i = 0; i < n; i++) {
-        int k = L_UNITS[unit].first + i;
+        int k = L_SLOT[L_UNITS[unit].first + i];
         if (!((done_bits[k >> 3] >> (k & 7)) & 1))
             return 0;
     }
@@ -279,7 +279,7 @@ int lesson_unit_handled(const uint8_t *done_bits, const uint8_t *skip_bits, int 
 {
     int i, n = L_UNITS[unit].n;
     for (i = 0; i < n; i++) {
-        int k = L_UNITS[unit].first + i;
+        int k = L_SLOT[L_UNITS[unit].first + i];
         if (!bit(done_bits, k) && !bit(skip_bits, k))
             return 0;
     }
@@ -290,7 +290,7 @@ int lesson_unit_skips(const uint8_t *done_bits, const uint8_t *skip_bits, int un
 {
     int i, n = L_UNITS[unit].n, c = 0;
     for (i = 0; i < n; i++) {
-        int k = L_UNITS[unit].first + i;
+        int k = L_SLOT[L_UNITS[unit].first + i];
         c += !bit(done_bits, k) && bit(skip_bits, k);
     }
     return c;

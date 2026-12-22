@@ -1,0 +1,49 @@
+# 4회차 M1(D54): 저장 데이터가 깨졌을 때 안전하게 기본값으로 시작한다(설정·진도, 사용자 음색, 그루브 패턴·설정)
+listen
+wait 600
+mark_hash
+expect lang -1
+turn SELECT 1
+tap SEL
+wait 100
+expect lang 1
+# 자유 연주에서 소리 하나를 사용자 칸에 저장한다
+turn SELECT 1
+tap SEL
+wait 100
+tap SAVE
+wait 50
+tap SEL
+wait 100
+expect user_n 1
+tap HOME
+wait 100
+turn SELECT 1
+# 그루브박스에서 패턴 하나를 고치고 저장한다(첫 켬의 지문과 달라진다)
+tap SEL
+wait 200
+expect screen 13
+key 3 down 100
+wait 20
+key 3 up
+wait 50
+tap SAVE
+wait 300
+reboot
+wait 800
+expect lang 1
+expect g_hash_mark 0
+expect user_n 1
+# 설정·그루브 개체 셋에 쓰레기: 다시 켜면 언어는 처음(-1), 패턴은 예제로 돌아온다
+store_junk 0
+store_junk 4
+store_junk 5
+store_junk 6
+store_junk 3
+reboot
+wait 800
+expect lang -1
+expect g_hash_mark 1
+expect user_n 0
+expect g_pat 0
+expect g_len 16

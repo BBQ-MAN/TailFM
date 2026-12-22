@@ -30,6 +30,62 @@ class Fail(Exception):
     pass
 
 
+SLOT_MAX = 256                      # 진도 비트 칸 수(settings_t.done 32바이트). 넘으면 저장 형식을 키워야 한다(D54)
+
+
+def read_slots(path=None):
+    """content/lessons/slots.txt: 줄마다 `단원id.단계id 번호`. 번호는 한 번 붙으면 영영 같은 단계의 것이다(D54)"""
+    path = path or CONTENT / "lessons" / "slots.txt"
+    m = {}
+    if not path.exists():
+        return m
+    for n, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+        line = line.split("#")[0].strip()
+        if not line:
+            continue
+        parts = line.split()
+        if len(parts) != 2 or not parts[1].isdigit():
+            raise Fail(f"slots.txt {n}째 줄: `단원id.단계id 번호` 형식이 아니다")
+        if parts[0] in m or int(parts[1]) in m.values():
+            raise Fail(f"slots.txt {n}째 줄: {parts[0]} 또는 번호 {parts[1]} 가 겹친다")
+        m[parts[0]] = int(parts[1])
+    return m
+
+
+def assign_slots(manifest, keys):
+    """-> 새 표(manifest 에 없던 keys 만 가장 큰 번호 다음부터 붙인다). 빠진 단계의 번호는 남겨 둔다(다시 쓰지 않는다)"""
+    out = dict(manifest)
+    nxt = max(out.values(), default=-1) + 1
+    for k in keys:
+        if k not in out:
+            out[k] = nxt
+            nxt += 1
+    if out and max(out.values()) >= SLOT_MAX:
+        raise Fail(f"진도 칸이 {SLOT_MAX}개를 넘는다: settings_t.done/skip 을 키우고 저장 형식 ver 을 올릴 것(D54)")
+    return out
+
+
+def write_slots(path, m):
+    lines = ["# 단계마다 고정 번호(진도 비트의 자리). 한 번 붙은 번호는 바꾸거나 다시 쓰지 않는다 — 단계를 지워도 줄은 남긴다. docs/decisions.md D54",
+             "# 새 단계는 gen_content.py 가 맨 뒤 번호를 붙여 이 파일에 적는다(커밋할 것)."]
+    lines += [f"{k} {v}" for k, v in sorted(m.items(), key=lambda kv: kv[1])]
+    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+
+def apply_slots(units, write):
+    """단계마다 st['slot'] 을 붙인다. write 이면 새 단계를 slots.txt 에 적는다. -> 새로 붙은 개수"""
+    path = CONTENT / "lessons" / "slots.txt"
+    old = read_slots(path)
+    keys = [f"{u['id']}.{st['id']}" for u in units for st in u["steps"]]
+    new = assign_slots(old, keys)
+    for u in units:
+        for st in u["steps"]:
+            st["slot"] = new[f"{u['id']}.{st['id']}"]
+    if new != old and write:
+        write_slots(path, new)
+    return len(new) - len(old)
+
+
 def note_num(name, where):
     m = re.fullmatch(r"([A-G])(#?)(-?\d)", name)
     if not m:
@@ -397,6 +453,8 @@ def c_tables(units, presets, ids):
     L.append("};")
     L.append(f"#define L_NUNIT {len(ulist)}")
     L.append(f"#define L_NSTEP {len(steps)}")
+    L.append("/* 단계 번호 -> 진도 비트의 자리(고정 번호, D54) */")
+    L.append("static const uint8_t L_SLOT[L_NSTEP] = {" + ", ".join(str(st["slot"]) for u in units for st in u["steps"]) + "};")
     return "\n".join(L) + "\n"
 
 
@@ -407,7 +465,7 @@ def describe(units, presets, langs, per):
         steps = []
         for st in u["steps"]:
             sid = f"{u['id']}_{st['id']}"
-            d = {"id": st["id"], "type": st["type"], "answer": st["answer"], "demo": st["demo"], "goal": [], "text": {}, "why": {}, "visual": st["visual"], "vis_op": st["vis_op"], "preset": st["preset"], "set": st["set"], "demo_ms": st["demo_ms"], "a": st["a"], "b": st["b"], "hl": st["hl"], "mark": st["mark"]}
+            d = {"id": st["id"], "slot": st["slot"], "type": st["type"], "answer": st["answer"], "demo": st["demo"], "goal": [], "text": {}, "why": {}, "visual": st["visual"], "vis_op": st["vis_op"], "preset": st["preset"], "set": st["set"], "demo_ms": st["demo_ms"], "a": st["a"], "b": st["b"], "hl": st["hl"], "mark": st["mark"]}
             key = {"page": "p", "try": "i", "quiz": "q"}[st["type"]] + "_" + sid
             for m in langs:
                 d["text"][m["code"]] = per[m["code"]][key]

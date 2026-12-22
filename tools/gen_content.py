@@ -183,6 +183,9 @@ def main():
     keys, per = load_strings(langs)
     presets = gen_lessons.load_presets()
     units, extra = gen_lessons.load_units(langs, presets)
+    added = gen_lessons.apply_slots(units, write=not check)
+    if added:
+        print(f"gen_content: 새 단계 {added}개에 진도 번호를 붙였다 -> content/lessons/slots.txt 를 커밋할 것")
     for k, v in extra.items():
         if k in per[langs[0]["code"]]:
             raise Fail(f"수업 문장 키 {k} 가 ui.toml 과 겹친다")

@@ -11,52 +11,7 @@
 #include "lesson.c"
 
 /* ================================================================ 설정과 진도 === */
-#define SET_MAGIC 0x54464D31u            /* "TFM1" */
-#define LANG_NONE 0xFFu
-typedef struct {
-    uint32_t magic;
-    uint8_t lang;                        /* 0..TT_NLANG-1, 아직 안 골랐으면 LANG_NONE */
-    uint8_t ver;
-    uint8_t best;                        /* 소리 맞히기 최고 점수 */
-    uint8_t bt;                          /* 블루투스: bit0 = 꺼 둠(0 이면 켜짐, 기본), bit1 = 처음 안내를 봤음 */
-    uint8_t done[32];                    /* 푼 수업 단계(비트) */
-    uint8_t skip[32];                    /* 풀지 않고 넘긴 해 보기(비트). 나중에 풀면 푼 것이 우선(D15) */
-} settings_t;
-static settings_t set;
-_Static_assert(sizeof(settings_t) == 72, "저장 형식이 바뀌면 옛 진도가 지워진다(D21): ver 을 올리고 일부러 바꿀 것");
-
-static void settings_defaults(void)
-{
-    uint32_t i;
-    set.magic = SET_MAGIC;
-    set.lang = LANG_NONE;
-    set.ver = 3;
-    set.best = set.bt = 0;
-    for (i = 0; i < sizeof set.done; i++)
-        set.done[i] = set.skip[i] = 0;
-}
-
-static void settings_load(void)
-{
-    if (plat_store_load(OBJ_SETTINGS, &set, sizeof set) != (int)sizeof set || set.magic != SET_MAGIC ||
-        (set.lang != LANG_NONE && set.lang >= TT_NLANG) || set.bt > 3u)
-        settings_defaults();
-    else if (set.ver == 2) {             /* 둘러보기(0단원)가 맨 앞에 들어와 단계 번호가 밀렸다: 옛 진도를 그만큼 뒤로 옮긴다 */
-        int shift = L_UNITS[0].n, i;
-        uint8_t nd[32] = {0}, ns[32] = {0};
-        for (i = 0; i + shift < 256; i++) {
-            nd[(i + shift) >> 3] |= (uint8_t)(((set.done[i >> 3] >> (i & 7)) & 1u) << ((i + shift) & 7));
-            ns[(i + shift) >> 3] |= (uint8_t)(((set.skip[i >> 3] >> (i & 7)) & 1u) << ((i + shift) & 7));
-        }
-        for (i = 0; i < 32; i++) {
-            set.done[i] = nd[i];
-            set.skip[i] = ns[i];
-        }
-        set.ver = 3;
-    }
-}
-
-static int settings_save(void) { return plat_store_save(OBJ_SETTINGS, &set, sizeof set); }
+#include "settings.c"
 
 /* 플랫폼이 부팅 때 묻는다(app.h APP_BLE_AT_BOOT): 설정을 읽은 뒤에 불린다 */
 int tailfm_ble_on(void) { return !(set.bt & 1u); }
@@ -995,6 +950,15 @@ int app_host_cmd(const char *cmd, const char *a, const char *b, const char *c, c
         }
         bat.acc = 0, bat.shown = -1, bat.next = 0;
         printf("  ok batt %s\n", a ? a : "");
+        return 1;
+    }
+    if (!strcmp(cmd, "store_junk")) {        /* store_junk N: 저장 개체 N 에 쓰레기를 쓴다(깨진 저장 데이터 시험, D54) */
+        uint8_t junk[200];
+        int i;
+        for (i = 0; i < (int)sizeof junk; i++)
+            junk[i] = 0xA5;
+        i = a ? atoi(a) : 0;
+        printf("  ok store_junk %d rc %d\n", i, plat_store_save((uint32_t)i, junk, sizeof junk));
         return 1;
     }
     if (!strcmp(cmd, "mark_hash")) {

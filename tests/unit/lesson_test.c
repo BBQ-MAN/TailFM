@@ -119,7 +119,7 @@ static void test_walk(void)
                 CHECK_EQ(lesson_next(&l), LE_SOLVED);
                 CHECK(l.solved);
             }
-            done[lesson_step_index(u, s) >> 3] |= (uint8_t)(1u << (lesson_step_index(u, s) & 7));
+            done[lesson_step_slot(u, s) >> 3] |= (uint8_t)(1u << (lesson_step_slot(u, s) & 7));
             total++;
             ev = lesson_next(&l);
             if (s + 1 < un->n) {
@@ -130,7 +130,7 @@ static void test_walk(void)
             }
         }
         CHECK(lesson_unit_complete(done, u));
-        done[lesson_step_index(u, 0) >> 3] &= (uint8_t)~(1u << (lesson_step_index(u, 0) & 7));
+        done[lesson_step_slot(u, 0) >> 3] &= (uint8_t)~(1u << (lesson_step_slot(u, 0) & 7));
         CHECK(!lesson_unit_complete(done, u));
     }
     CHECK_EQ(total, lesson_nstep_total());
@@ -150,7 +150,7 @@ static void test_skip(void)
         for (s = 0; s < un->n; s++) {
             lesson_t l;
             const step_t *st;
-            int ev, k = lesson_step_index(u, s);
+            int ev, k = lesson_step_slot(u, s);
             lesson_enter(&l, u, s);
             st = lesson_cur(&l);
             ev = lesson_skip(&l);
@@ -187,8 +187,8 @@ static void test_skip(void)
         if (tries) {
             int k = 0;
             for (s = 0; s < un->n; s++)                        /* 넘긴 해 보기 하나를 풀면 그만큼 줄고, skip 비트가 남아도 푼 것이 우선 */
-                if (lesson_step_index(u, s) >= 0 && ((skip[lesson_step_index(u, s) >> 3] >> (lesson_step_index(u, s) & 7)) & 1)) {
-                    k = lesson_step_index(u, s);
+                if (lesson_step_slot(u, s) >= 0 && ((skip[lesson_step_slot(u, s) >> 3] >> (lesson_step_slot(u, s) & 7)) & 1)) {
+                    k = lesson_step_slot(u, s);
                     break;
                 }
             done[k >> 3] |= (uint8_t)(1u << (k & 7));
