@@ -10,7 +10,7 @@ p = "The white keys have names. In order they are C D E F G A B, and then it sta
 p = "C is the white key just left of each group of two black keys. The pattern repeats."
 
 [try_c4]
-i = "Press the marked key, C4. The 4 numbers its pitch zone (octave)."
+i = "Press the marked key, C4. The 4 is its octave number."
 
 [try_scale]
 i = "Play the white keys from C4 up to C5, one by one, in order."

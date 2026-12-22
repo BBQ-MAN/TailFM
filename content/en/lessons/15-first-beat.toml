@@ -1,7 +1,7 @@
 title = "Make your first beat"
 
 [intro]
-p = "A basic beat is kick (boom), snare (clap) and hi-hat (tss). Build it on the drum row."
+p = "A basic beat is kick (boom), snare (snap) and hi-hat (tss). Build it on the drum row."
 
 [kick]
 p = "Kick goes on steps 1 and 9. In the Groovebox, the 1st and 9th keys turn those steps on or off."
@@ -13,7 +13,7 @@ i = "The 2 lit keys are the kick's places. Press them."
 i = "Snare goes on steps 5 and 13. Press the 2 lit keys."
 
 [hat]
-p = "Hi-hat goes between the beats: steps 3, 7, 11, 15. Together: boom, tss, clap, tss."
+p = "Hi-hat goes between the beats: steps 3, 7, 11, 15. Together: boom, tss, snap, tss."
 
 [wrap]
 p = "Now make it for real! Press SEL and the Groovebox walks you through it step by step."

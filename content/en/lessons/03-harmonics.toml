@@ -7,7 +7,7 @@ p = "Two sounds can have the same pitch and still feel different. That feel is c
 p = "Here is the sine wave again. Its wave is smooth. It is just one single shake."
 
 [overtone]
-p = "The first sound had a bumpy wave. Small sounds shaking 2x, 3x faster were mixed in."
+p = "The earlier sound had a bumpy wave. Small sounds shaking 2x, 3x faster were mixed in."
 
 [spectrum]
 p = "Those small sounds are called harmonics. The bars show 1x, 2x, 3x ... of the note, left to right."

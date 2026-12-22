@@ -14,7 +14,7 @@ screen_has Choose a language
 screen_has SELECT pick
 turn SELECT 1
 wait 50
-screen_has 言語を選んでね
+screen_has 言語を選びましょう
 shot m1_lang_ja.png
 turn SELECT -1
 wait 50
@@ -51,7 +51,7 @@ tap SEL
 wait 100
 expect lang 2
 expect screen 4
-screen_has 言語をかえる
+screen_has 言語を変える
 shot m1_settings_ja.png
 # 한국어로 되돌리고 진도 지우기 확인창
 tap SEL

@@ -1,7 +1,7 @@
 title = "Tour of the FM-1"
 
 [intro]
-p = "FM-1 teaches with its own buttons and knobs. Press each one by its printed name."
+p = "You learn with this device's buttons and knobs. Press each one by its printed name."
 
 [try_sel]
 i = "Press SEL (top row, second). SEL means \"OK\" and \"next\"."

@@ -1,7 +1,7 @@
 title = "The envelope"
 
 [shape]
-p = "Loudness changes over time. This one goes 'pom' and fades. That shape is the envelope."
+p = "Loudness changes over time. This one goes 'plunk' and fades. That shape is the envelope."
 
 [swell]
 p = "This one grows slowly. Same sine wave, different envelope, so it feels different."

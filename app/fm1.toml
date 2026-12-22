@@ -12,6 +12,9 @@ ble = true
 ble_stack = "own"
 ble_pairing = true             # 짝짓기와 암호화 링크(본딩 유지)
 ble_central = true             # FM-1 이 블루투스 MIDI 건반에 직접 붙는다(한 번에 한 기기)
+# USB 오디오는 일반 빌드에서 끈다(D35·D59). 기기 측정용 시험 빌드만 tools/build_test_fw.sh 가 환경 변수로 켠다.
+usb_audio_in = false
+usb_audio_out = false
 tagline = "처음부터 배우는 FM 신시사이저"
 repo = ""
 licence = "MPL-2.0"
