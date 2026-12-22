@@ -80,7 +80,7 @@ M-Flasher firmware tailfm-r4-plain.fwsc --yes --restart --backup-dir ~/fm1-backu
 
 | 키 | 지금 | 필요한 것 |
 | --- | --- | --- |
-| `repo` | 비어 있음 | 코드를 올릴 저장소 주소(게시하지 않았으므로 아직 없음) |
+| `repo` | `https://github.com/BBQ-MAN/TailFM` | (채움) |
 | `install` | 비어 있음 | 사용자에게 보여 줄 설치 안내 주소(이 문서를 올린 곳) |
 | `screenshot` | 없음 | 가로·세로 240 px 이상 **정사각형 PNG**(2 MiB 이하, 저장소 안의 경로) |
 | `site` | 비어 있음 | (선택) 소개 쪽 주소 |

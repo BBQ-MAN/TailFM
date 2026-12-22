@@ -6,7 +6,9 @@
 #   ./build.sh fw     펌웨어 .fwsc       app/build/tailfm.fwsc (블루투스 MIDI 포함, D7)
 set -eu
 cd "$(dirname "$0")"
+[ -f base/tools/build.py ] && [ -d base/bsp/. ] && [ -n "$(ls base/bsp)" ] || git submodule update --init --recursive
 [ -x .venv/bin/python ] || uv sync --frozen
+[ -x base/.venv/bin/python ] || (cd base && uv sync --frozen)      # fm1-base 빌드 도구의 파이썬(처음 받은 저장소에는 없다)
 tools/fetch_fonts.sh >/dev/null
 .venv/bin/python tools/gen_content.py
 case "${1:-host}" in
