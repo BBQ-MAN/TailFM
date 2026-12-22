@@ -1,0 +1,5 @@
+#!/bin/sh
+# 시뮬레이터가 남긴 WAV 를 재서 예제 소리 크기를 확인한다: MASTER 끝 예제 14곡의 깨짐·세기·화음 얹기
+cd "$(dirname "$0")/../.."
+.venv/bin/python tools/wav_check.py levels "$1" > "$1/levels_check.txt" || { cat "$1/levels_check.txt"; exit 1; }
+tail -1 "$1/levels_check.txt"

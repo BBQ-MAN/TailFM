@@ -2,6 +2,7 @@
 """시뮬레이터가 남긴 WAV 를 재서 연주 보조·그루브박스 기능을 확인한다(numpy 필요: .venv/bin/python).
   wav_check.py play DIR      tests/sim/m11_play.txt 가 남긴 파일: 옮기기·음계 고정·세기 곡선·화음·홀드·아르페지오
   wav_check.py groove DIR    tests/sim/m12_groove.txt 가 남긴 파일: 박자 오차·스윙·뮤트/솔로·예제 14개
+  wav_check.py levels DIR    tests/sim/m16_levels.txt 가 남긴 파일: MASTER 끝 예제 14곡 깨짐·세기, 화음 얹기
   wav_check.py gtut DIR      gtut_<언어>.txt 가 남긴 파일: 따라 하기 단계마다 소리가 문장대로 바뀌는지(킥만 → 스네어 → 하이햇 → 베이스)
 각 항목은 "ok/실패 이름: 잰 값" 한 줄로 찍고, 하나라도 실패하면 종료 코드 1."""
 import sys
@@ -227,9 +228,35 @@ def check_gtut(d):
     check("따라 하기 소리: 베이스를 더하면 저음(50~90 Hz)이 10 % 이상", band["gt_bass"][0] >= 1.10 * band["gt_hat"][0], f"{band['gt_hat'][0]:.0f} → {band['gt_bass'][0]:.0f}")
 
 
+def limiter_err(x):
+    """부드러운 한도기(0.8 부터, app/audio.c)가 깎은 만큼의 에너지 / 전체 에너지(dB). 한도기 식을 거꾸로 풀어 깎이기 전 값을 되짚는다"""
+    y = np.clip(np.abs(x), 0, 1)
+    m = y > 0.8
+    pre = 0.8 + (1 - np.sqrt(np.clip(1 - (y[m] - 0.8) / 0.2, 0, 1))) * 0.4
+    return float(10 * np.log10(((pre - y[m]) ** 2).sum() / (x ** 2).sum() + 1e-12))
+
+
+def check_levels(d):
+    """M4(D57): MASTER 끝(4096)에서 예제 14곡이 깨지지 않고 서로 ±3 dB 안이며, 예제 위에 건반 화음을 얹어도 한도기가 소리를 찌그러뜨리지 않는다"""
+    db, pk = [], []
+    for i in range(1, 15):
+        x, r = load(d / f"ex{i:02d}.wav")
+        db.append(rms_db(x, r, 0.5, 3.5))
+        pk.append(float(np.abs(x).max()))
+        e = limiter_err(x)
+        check(f"예제 {i:02d} 깨지지 않음(MASTER 끝)", pk[-1] < 0.98 and e < -50, f"최대 {pk[-1]:.3f}, 한도기가 깎은 몫 {e:.0f} dB, RMS {db[-1]:.1f} dB")
+    med = float(np.median(db))
+    check("예제 14곡의 세기가 서로 ±3 dB 안", max(abs(v - med) for v in db) <= 3.0, f"중앙값 {med:.1f} dB, 벗어남 {min(db) - med:+.1f} ~ {max(db) - med:+.1f} dB")
+    check("예제 14곡의 세기(MASTER 끝, RMS 중앙값) -17.5 dB 이상", med >= -17.5, f"{med:.1f} dB")
+    for n in (1, 7, 14):
+        x, r = load(d / f"ch{n:02d}c.wav")
+        e = limiter_err(x)
+        check(f"예제 {n:02d} 위에 코드 트랙 건반 3개(세기 127): 한도기로 찌그러지지 않음", float(np.abs(x).max()) < 0.98 and e < -50, f"최대 {float(np.abs(x).max()):.3f}, 한도기가 깎은 몫 {e:.0f} dB")
+
+
 if __name__ == "__main__":
     kind, d = sys.argv[1], Path(sys.argv[2])
-    {"play": check_play, "groove": check_groove, "gtut": check_gtut}[kind](d)
+    {"play": check_play, "groove": check_groove, "gtut": check_gtut, "levels": check_levels}[kind](d)
     if FAILS:
         print(f"실패 {len(FAILS)}개: {', '.join(FAILS)}")
         sys.exit(1)

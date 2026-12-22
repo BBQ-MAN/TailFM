@@ -320,7 +320,7 @@ static int gv_busy(void)
     return drum_active(&drum);
 }
 
-static const uint16_t GV_LEVEL[4] = {230, 200, 150, 190};   /* 드럼·베이스·코드·리드 섞는 비율(/256): 합이 1 을 넘지 않게 눌러 둔다 */
+static const uint16_t GV_LEVEL[4] = {230, 256, 240, 256};   /* 드럼·베이스·코드·리드 섞는 비율(/256). 트랙마다 256 을 넘기지 않는다(24비트 × 비율이 32비트를 넘는다). 드럼 순간 최대가 가장 커서 나머지를 올려도 한도기(0.8)에 걸리지 않게 드럼을 낮게 둔다(D57) */
 
 static void gv_mix_add(int32_t *mix, const int32_t *src, uint32_t frames, uint32_t lv)
 {
