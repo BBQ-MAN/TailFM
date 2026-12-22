@@ -1,4 +1,5 @@
 #!/bin/sh
+# SPDX-License-Identifier: MPL-2.0
 # 호스트 단위 테스트: 각 시험을 경고를 오류로 보고 컴파일해 실행한다. (경고 하나라도 있으면 실패)
 set -eu
 cd "$(dirname "$0")/../.."

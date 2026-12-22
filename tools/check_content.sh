@@ -1,4 +1,5 @@
 #!/bin/sh
+# SPDX-License-Identifier: MPL-2.0
 # 콘텐츠 검사: 변환(구조·문장 짝·글자 있음) + 글자 폭·줄 수 시험 + 수업 자동 풀이. 몇 초면 끝난다.
 set -eu
 cd "$(dirname "$0")/.."

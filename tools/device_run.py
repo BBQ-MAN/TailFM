@@ -4,7 +4,7 @@
 
   device_run.py SCRIPT OUT [--dry-run] [--audio-device NAME] [--no-mirror] [--perf] [--perf-only]
 
-  기기: FM1B_MIRROR=1 로 만든 시험 빌드(화면 미러 + USB 오디오 + 시험용 SysEx, `FM1B_MIRROR=1 ./build.sh fw`)가 깔려 있어야 한다.
+  기기: FM1B_MIRROR=1 로 만든 시험 빌드(화면 미러 + USB 오디오 + 시험용 SysEx, `tools/build_test_fw.sh`)가 깔려 있어야 한다.
   - 버튼·건반·노브: base/tools/fm1_remote.py (USB-MIDI). 화면 사진: base/tools/fm1_mirror.py 의 미러 스트림(스크립트 내내 켜 두고 shot 때
     현재 화면을 PNG 로 쓴다). 소리: ffmpeg avfoundation 으로 기기의 USB 오디오("TailFM FM-1")를 wav ~ wavstop 사이에 녹음한다.
   - `expect 이름 값` 은 기기의 앱 상태를 시험용 SysEx(F0 7D 54 46 05 이름 F7, app/app.c app_sysex)로 읽어 시뮬레이터와 똑같이 확인한다.

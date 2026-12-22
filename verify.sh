@@ -1,11 +1,12 @@
 #!/bin/sh
+# SPDX-License-Identifier: MPL-2.0
 # 꼬리FM 전체 검증: 콘텐츠 변환 + 호스트 빌드(우리 파일의 경고는 오류) + 단위 테스트 + 시뮬레이터 스크립트
 #                  (--fw 를 주면 컨테이너 펌웨어 빌드와 이미지 검사까지)
 set -eu
 cd "$(dirname "$0")"
 mkdir -p build/sim
 
-# --device: 실기기에서 체감 시험(시험 빌드 FM1B_MIRROR=1 이 깔려 있어야 한다). FM1_PY: mido+python-rtmidi 가 있는 파이썬
+# --device: 실기기에서 체감 시험(시험 빌드(tools/build_test_fw.sh) 이 깔려 있어야 한다). FM1_PY: mido+python-rtmidi 가 있는 파이썬
 if [ "${1:-}" = "--device" ]; then
     lang=${DEVICE_LANG:-ko}
     out=build/device; md=docs/device-run-latest.md; perf=--perf       # (ko 가 기본. en·ja 는 따로 폴더·보고서를 쓰고 수치(--perf)는 재지 않는다)
@@ -89,10 +90,17 @@ done
 .venv/bin/python tools/experience.py doc --check || FAIL=1
 
 if [ "${1:-}" = "--fw" ]; then
-    step "펌웨어 빌드(컨테이너)와 이미지 검사"
+    # 시험 빌드(거울·USB 오디오·시험용 SysEx)도 링크되는지: 기기용 시험 코드가 libc 함수를 몰래 쓰면(atoi 등) 여기서만 드러난다(4회차에 실제로 있었다)
+    step "시험 빌드(기기 측정용)가 만들어지고 시험 기능이 들어 있다"
+    tools/build_test_fw.sh > build/fw_test.log 2>&1 || { tail -30 build/fw_test.log; echo "시험 빌드 실패"; exit 1; }
+    grep -E "^  ok.*image" build/fw_test.log
+    grep -q "FAIL" build/fw_test.log && FAIL=1
+    .venv/bin/python tools/check_release_image.py --test || FAIL=1
+    step "펌웨어 빌드(컨테이너)와 이미지 검사 — 일반 빌드"
     ./build.sh fw > build/fw.log 2>&1 || { tail -30 build/fw.log; echo "펌웨어 빌드 실패"; exit 1; }
     grep -E "^  ok|^app |^package|FAIL" build/fw.log
     grep -q "FAIL" build/fw.log && FAIL=1
+    .venv/bin/python tools/check_release_image.py || FAIL=1      # 일반 빌드에 화면 거울·USB 오디오·시험용 SysEx 가 없다(D35·D59)
 fi
 
 [ "$FAIL" = 0 ] && { printf '\n검증 통과\n'; exit 0; }

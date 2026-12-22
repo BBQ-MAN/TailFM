@@ -1,4 +1,5 @@
 #!/bin/sh
+# SPDX-License-Identifier: MPL-2.0
 # 꼬리FM 빌드 묶음: 콘텐츠 변환 -> (host | web | fw)
 #   ./build.sh host   호스트 시뮬레이터  app/build/host/tailfm_host
 #   ./build.sh web    브라우저 에뮬레이터 app/build/emu/ (도커 필요, Emscripten 은 컨테이너 안)

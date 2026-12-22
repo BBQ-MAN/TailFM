@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MPL-2.0
-"""손으로 돌리고 누른 것이 앱에 어떻게 들어갔는지 본다(시험 빌드 FM1B_MIRROR=1 필요: app/app.c 의 시험용 SysEx).
+"""손으로 돌리고 누른 것이 앱에 어떻게 들어갔는지 본다(시험 빌드(tools/build_test_fw.sh) 필요: app/app.c 의 시험용 SysEx).
 
   device_hand.py [SECONDS]      기본 60 초. 기기의 노브를 돌리고 버튼을 눌러 보면 바뀐 것만 한 줄씩 나온다:
       노브 K1  +3 (합 +3)        앱이 받은 칸 수(시계 방향이 +). 한 칸(딸깍)이 1 이어야 한다

@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: MPL-2.0
 """실기기 화음 시험(3회차): 자유 연주에서 음색을 골라 단음·화음을 눌러 USB 오디오로 녹음하고, 소리 하나씩의 스펙트럼(기대 성분)에
 없는 성분의 힘을 잰다(tests/unit/chord_test.c 와 같은 방법). 두 음이 가까울 때의 맥놀이(기대 성분 안의 진폭 흔들림)와 왜곡(기대 밖 성분)을 가른다.
   mido·python-rtmidi·numpy 가 있는 파이썬으로: tools/device_chords.py OUT [--presets 0,10] [--master 2000]
-(시험 빌드 FM1B_MIRROR=1 이 깔려 있어야 한다. 끝나면 MASTER 고정을 풀어 손잡이로 돌려준다.)"""
+(시험 빌드(tools/build_test_fw.sh) 이 깔려 있어야 한다. 끝나면 MASTER 고정을 풀어 손잡이로 돌려준다.)"""
 import argparse
 import json
 import sys

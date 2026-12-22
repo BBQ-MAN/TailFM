@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MPL-2.0
 """진도 고정 번호(D54): 단원 추가·단계 삽입·삭제·순서 바꿈 뒤에도 푼 단계의 비트 자리가 그 단계에 남는다.
 순수 함수(assign_slots)와, 실제 변환기를 복사한 콘텐츠 폴더에 돌린 결과(lessons.json 의 slot)를 모두 시험한다."""
 import json

@@ -662,6 +662,14 @@ void app_log(void (*line)(const char *t))
 /* 시뮬레이터의 expect 와 기기의 시험용 SysEx 가 같은 이름으로 앱 상태를 읽는다 */
 
 /* (기기에는 libc 가 없다: 이름 비교는 직접) */
+static int nm_num(const char *s)             /* 10진수 읽기(기기 빌드에는 libc 의 atoi 가 없다) */
+{
+    int v = 0;
+    while (*s >= '0' && *s <= '9')
+        v = v * 10 + *s++ - '0';
+    return v;
+}
+
 static int nm_eq(const char *a, const char *b)
 {
     while (*a && *a == *b)
@@ -767,11 +775,11 @@ int app_expect(const char *what, int *got)
     else if (!nm_eq(what, "g_cur_pat"))
         *got = grv.cur;
     else if (what[0] == 'g' && what[1] == 'l' && what[2] >= '0' && what[2] <= '5' && what[3] == '.')   /* gl<레인>.<칸>: 드럼 레인 칸이 켜졌나 */
-        *got = (grv.pat[grv.cur].drum[atoi(what + 4) & 31] >> (what[2] - '0')) & 1;
+        *got = (grv.pat[grv.cur].drum[nm_num(what + 4) & 31] >> (what[2] - '0')) & 1;
     else if (!nm_eq(what, "key_leds"))               /* 건반 불빛으로 보낸 마지막 값(눌러야 할 건반 안내 시험) */
         *got = (int)dbg_led_keys;
-    else if (!strncmp(what, "g_same", 6) && what[6] >= '0' && what[6] <= '9')   /* g_same<패턴>: 그 패턴이 mark_hash 때 그대로인가 */
-        *got = groove_pat_hash1(atoi(what + 6) % GV_NPAT) == hash_pat[atoi(what + 6) % GV_NPAT];
+    else if (what[0] == 'g' && what[1] == '_' && what[2] == 's' && what[3] == 'a' && what[4] == 'm' && what[5] == 'e' && what[6] >= '0' && what[6] <= '9')   /* g_same<패턴>: 그 패턴이 mark_hash 때 그대로인가 */
+        *got = groove_pat_hash1(nm_num(what + 6) % GV_NPAT) == hash_pat[nm_num(what + 6) % GV_NPAT];
     else if (!nm_eq(what, "g_hash_mark"))
         *got = groove_hash() == hash_mark;
     else if (what[0] == 'g' && (what[1] == 's' || what[1] == 'n') && what[2] >= '0' && what[2] <= '3' && what[3] == '.' && what[4] >= '0' && what[4] <= '9' && (!what[5] || (what[5] >= '0' && what[5] <= '9' && !what[6])))

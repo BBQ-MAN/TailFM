@@ -1,4 +1,5 @@
 #!/bin/sh
+# SPDX-License-Identifier: MPL-2.0
 # 글꼴 원본(Noto Sans KR/JP, SIL OFL 1.1)을 assets/fonts/ 에 받는다. 용량이 커서 저장소에는 넣지 않는다.
 # 출처: https://github.com/google/fonts (고정 커밋). 받은 파일은 SHA-256 으로 확인하고, 다르면 멈춘다.
 set -eu

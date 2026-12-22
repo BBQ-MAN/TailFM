@@ -1,4 +1,5 @@
 #!/bin/sh
+# SPDX-License-Identifier: MPL-2.0
 # README 용 주요 화면: 언어마다 메뉴·수업(그림 종류별)·자유 연주·소리 맞히기·넘기기·엔벨로프·블루투스를 찍어 docs/screenshots/ 에 둔다.
 set -eu
 cd "$(dirname "$0")/.."
@@ -17,7 +18,7 @@ def walk(uid, want, name, first=False):
         L += ["tap SEL", "wait 60"]
     return L + ["wait 300", f"shot {name}.png"]
 def menu(n):
-    """메뉴에서 n번째 항목(0 배우기 · 1 자유 연주 · 2 그루브박스 · 3 소리 맞히기 · 4 설정)을 연다"""
+    """메뉴에서 n번째 항목(0 배우기 · 1 자유 연주 · 2 그루브박스 · 3 비트 따라 만들기 · 4 소리 맞히기 · 5 설정)을 연다"""
     return ["turn SELECT -9", "wait 30"] + ([f"turn SELECT {n}", "wait 30"] if n else []) + ["tap SEL", "wait 100"]
 for i, lang in enumerate(["ko", "en", "ja"]):
     L = ["listen", "wait 600", f"turn SELECT {i}", "wait 30", f"shot {lang}_1_lang.png", "tap SEL", "wait 100", f"shot {lang}_2_menu.png", "tap ARP", "wait 100", f"shot {lang}_2b_toast.png", "wait 2700"]
@@ -48,6 +49,8 @@ for i, lang in enumerate(["ko", "en", "ja"]):
     # 3b회차(D51): 상단 줄 — 자유 연주에서 MASTER 를 돌리면 위쪽에 볼륨 팝업, 배터리 5 % 이하(빨강 + 저장 권유), 충전 중(번개), 수업 화면의 상단 줄
     L += ["tap HOME", "wait 60", "tap HOME", "wait 60"] + menu(1) + ["master 2048", "wait 1600", "master 3000", "wait 150", f"shot {lang}_31_volume.png", "wait 1500",
           "batt 560 0 0", "wait 800", f"shot {lang}_32_lowbat.png", "wait 5200", "batt 560 2 1", "wait 800", f"shot {lang}_33_charging.png", "batt off", "wait 800", "master pot"]
+    # 4회차(D56): 비트 따라 만들기 — 소개, 킥을 놓을 칸 안내(주황 상자), 저장 단계
+    L += ["tap HOME", "wait 60", "tap HOME", "wait 60"] + menu(3) + ["wait 300", f"shot {lang}_34_gtut_intro.png", "tap SEL", "wait 200", f"shot {lang}_35_gtut_kick.png"]
     Path(f"build/shots/shots_{lang}.txt").write_text("\n".join(L) + "\n", encoding="utf-8")
 PY
 for lang in ko en ja; do

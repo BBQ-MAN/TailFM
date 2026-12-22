@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MPL-2.0
 """device_run 이 끝날 때(정상·예외) 원격 MASTER 고정을 풀어 손잡이가 다시 먹게 하는지(3회차 피드백 2). 기기 없이 가짜 원격으로 시험한다."""
 import sys
 from pathlib import Path

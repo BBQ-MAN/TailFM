@@ -1,4 +1,5 @@
 #!/bin/sh
+# SPDX-License-Identifier: MPL-2.0
 # 데모: 호스트 시뮬레이터로 처음 두 단원을 언어마다 처음부터 끝까지 진행하며 화면(PNG)과 소리(WAV)를 out/ 에 남긴다.
 set -eu
 cd "$(dirname "$0")/.."

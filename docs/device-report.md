@@ -93,7 +93,7 @@
 - 1차·2차 모두 `M-Flasher download-mode` 는 성공(`In download mode: usb:2-3`)했지만 `firmware … --yes --restart --backup-dir …` 가 **"Connecting to usb:2-3" 에서 10분(1차)·4분(2차) 동안 진전 없이** 멈췄다. 새 백업 파일은 만들어지지 않았고 기기에 아무것도 쓰이지 않았다. 멈춘 도구를 끝낸 뒤 부트로더가 약 3분 뒤 스스로 앱으로 돌아와(`TailFM FM-1` 으로 다시 나타남) **기기는 직전 빌드 r3a 로 정상 동작**한다. 부트로더·`restore` 는 쓰지 않았고 SKIFF 백업은 그대로다.
 - 짚이는 원인(검증하지 못함): (a) 앞의 dev3 설치 때와 같은 **macOS 관리자 승인 창**(화면 잠금)이 USB 접근을 막았을 가능성, (b) 6 시간 전 체감 시험이 남긴 `ffmpeg … -i :3`(FM-1 USB 오디오 녹음) 프로세스가 기기의 USB 장치를 붙잡고 있을 가능성(이 프로세스는 건드리지 않았다). 규칙(두 번 실패하면 멈추고 기록)에 따라 더 시도하지 않았다.
 - 그래서 **기기 측정이 비어 있다**: 그루브박스 가장 무거운 예제 + 건반 연주 중 CPU·끊김, 음색 77개 전부의 기기 소리·그래프, 그루브박스 재생·녹음·저장·재시작 유지, 아르페지오, MIDI 클록(실제 맥), `./verify.sh --device`. 시뮬레이터에서의 대응 시험은 모두 통과했다(README 측정 표).
-- **다시 하려면**: 화면 잠금을 풀고 관리자 승인 창이 없는지 보고(`ps` 로 `ffmpeg` 가 남아 있으면 끝낸 뒤), `FM1B_MIRROR=1 ./build.sh fw` 로 만든 `tailfm.fwsc` 를 `download-mode` → `firmware FILE --yes --restart --backup-dir …/backups` 로 올리고 `./verify.sh --device` 를 돌린다. CPU 는 `tools/device_run.py --perf-only` 와 `fm1_remote.py log`(`cpu%`·`xrun`)로 본다. 측정 규칙은 D44(가장 무거운 예제 + 8음 건반 연주에서 CPU 85 % 미만, xrun 0)다.
+- **다시 하려면**: 화면 잠금을 풀고 관리자 승인 창이 없는지 보고(`ps` 로 `ffmpeg` 가 남아 있으면 끝낸 뒤), `tools/build_test_fw.sh` 로 만든 `tailfm.fwsc` 를 `download-mode` → `firmware FILE --yes --restart --backup-dir …/backups` 로 올리고 `./verify.sh --device` 를 돌린다. CPU 는 `tools/device_run.py --perf-only` 와 `fm1_remote.py log`(`cpu%`·`xrun`)로 본다. 측정 규칙은 D44(가장 무거운 예제 + 8음 건반 연주에서 CPU 85 % 미만, xrun 0)다.
 - **예상 부담(시뮬레이터 기준 추정, 기기 수치 아님)**: 호스트 엔진 부하는 8음에 0.33 %지만 기기 CPU 는 8음 22 %였다. 그루브박스는 엔진 4개(2+4+4음 + 드럼 6레인)를 돌리므로 최악 합계가 기존 8음 부하의 약 1.5~2배가 될 수 있어 **측정 전에는 여유를 장담하지 못한다**(D44의 음성 훔치기 규칙이 안전장치).
 
 ## 8. 3b회차: 상단 줄(배터리 %·볼륨 팝업) — 기기 설치 못 함, **설치 승인 필요**
@@ -106,7 +106,7 @@
 
 ### 다시 하려면(승인 필요)
 1. 화면 잠금을 풀고 관리자 승인 창에서 승인한다(`ps aux | grep SecurityAgent` 가 새로 뜬 것이 보이면 그 창이다).
-2. `M-Flasher download-mode` → `M-Flasher firmware ~/HermesAgents/ETC/_inbox/fm1/test/tailfm-3b1-mirror.fwsc --yes --restart --backup-dir ~/HermesAgents/ETC/_inbox/fm1/backups`.
+2. `M-Flasher download-mode` → `M-Flasher firmware <시험 빌드 파일>/tailfm-3b1-mirror.fwsc --yes --restart --backup-dir <백업 폴더>`.
 3. 기기에서 읽을 것: `fm1_remote.py log` 의 `batt_raw N pct N chg N knob N` 줄(chg 는 −1+1: 0 모름·1 배터리·2 5 V 있음·3 충전 중), 또는 시험용 SysEx 이름 `batt_raw`·`batt_pct`·`batt_chg`·`batt_usb`·`batt_icon`·`knob`·`vol_pct`·`vol_on`. USB 에 꽂아 충전이 끝난 상태(`chg` 2)의 `batt_raw` 가 약 650 이면 분압 가정(D51)이 맞다(만충 4.20 V ≈ 650). 배터리만으로는 반드시 USB 를 뽑고 읽는다.
 4. 팝업: `fm1_remote.py master 3000` → 거울 화면에서 "볼륨 74%" 확인, 1.2초 뒤 사라짐 확인, **끝나면 반드시 `fm1_remote.py master pot`(또는 `release-all`)로 손잡이를 돌려준다**.
 5. 부하: `tools/device_run.py --perf-only` 로 CPU·xrun·띠 횟수/초(31.6 장/초가 유지되는지)를 3회차 수치(8음 22 %, xrun 0)와 비교한다. 새 비용은 충전 레지스터를 0.5초마다 읽는 일(인터럽트를 잠깐 끔)과 팝업이 뜨는 1.2초 동안 전체 화면을 다시 그리는 일(≤ 50 ms 간격)이다.
