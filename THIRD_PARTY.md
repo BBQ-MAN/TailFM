@@ -25,7 +25,9 @@
 
 4회차에 `app/build/emu/` 를 열어 확인했다(D60). **들어 있다**: `reader/espeak/espeak.wasm`(약 1.0 MB)·`espeak.js` — eSpeak NG(**GPL-3.0-or-later**)를 WebAssembly 로 만든 것으로, 화면 읽기 음성용이다. 같은 폴더에 `LICENSE`(GPL 전문)와 `README.md`(출처: espeak-ng 커밋 `ba90c8e9f440ad544f674a790bb5f53878b6ffc5`, 래퍼 `tts_wrap.c`, 빌드 스크립트 `tools/build_espeak_web.sh`)가 함께 복사된다. 페이지는 이것을 **별도 프로그램(웹 워커)으로 불러 쓰고** 우리 코드와 한 덩어리로 링크하지 않는다. 기기 펌웨어(.fwsc)에는 들어가지 않는다.
 
-에뮬레이터를 **따로 올릴 때** 지킬 것: (1) `reader/espeak/` 를 `LICENSE`·`README.md` 와 함께 그대로 올린다, (2) 대응하는 소스(위 커밋과 래퍼·빌드 스크립트)를 받을 수 있는 곳을 안내한다 — 이 저장소에는 그 소스가 없고 fm1-reader 쪽에 있다, (3) 음성이 필요 없으면 `reader/espeak/` 를 빼고 올려도 페이지는 글자 읽기로 동작한다(빌드가 그렇게 안내한다). 이 판단은 변호사 검토를 받은 것이 아니다.
+**공개 체험판(<https://bbq-man.github.io/TailFM/>)에는 eSpeak NG 를 넣지 않는다**(D61). `tools/make_pages.py` 가 음성 파일을 빼고, 들어 있으면 멈춘다. 대신 fm1-reader 의 `words.js`(MIT)와 Emscripten 런타임(MIT/NCSA)·musl(MIT)이 들어가며, 전문은 체험판의 `licenses/` 에 함께 올린다.
+
+음성까지 넣어 **따로 올릴 때** 지킬 것: (1) `reader/espeak/` 를 `LICENSE`·`README.md` 와 함께 그대로 올린다, (2) 대응하는 소스(위 커밋과 래퍼·빌드 스크립트)를 받을 수 있는 곳을 안내한다 — 이 저장소에는 그 소스가 없고 fm1-reader 쪽에 있다, (3) 음성이 필요 없으면 `reader/espeak/` 를 빼고 올려도 페이지는 글자 읽기로 동작한다(빌드가 그렇게 안내한다). 이 판단은 변호사 검토를 받은 것이 아니다.
 
 또한 페이지는 화면 읽기 낱말 파일을 `../words/`(에뮬레이터 폴더 옆)에서 가져오므로 `app/web/words/` 도 `emu/` 옆에 올려야 한다(없으면 `app/words.tsv` 의 `# url:` 주소, 지금은 자리표시 `example.invalid`, 로 한 번 더 요청하고 콘솔에 오류가 찍힌다).
 

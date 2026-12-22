@@ -1,0 +1,46 @@
+# SPDX-License-Identifier: MPL-2.0
+# 브라우저 에뮬레이터를 빌드해 화면·소리를 확인하고, main 이면 GitHub Pages 에 올린다(D61).
+name: emulator
+on:
+  push:
+    branches: [main]
+    paths-ignore: ["docs/**", "**.md"]
+  pull_request:
+    paths-ignore: ["docs/**", "**.md"]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: emulator-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: recursive
+      - uses: astral-sh/setup-uv@v10.4.2
+      - name: fm1-reader (고정 버전)
+        run: base/tools/setup_toolchain.sh --only fm1-reader
+      - name: 에뮬레이터 빌드
+        run: ./build.sh pages
+      - name: 화면·소리 확인
+        run: node tests/web/emu_smoke.mjs
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: app/build/site
+  deploy:
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5
