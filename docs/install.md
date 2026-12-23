@@ -37,6 +37,8 @@ m-flasher [find | download-mode | restart | info | backup [DIR] | restore BACKUP
 
 ## 2. 설치 파일 만들기
 
+직접 빌드하지 않으려면 [시험판 0.1.0](https://github.com/BBQ-MAN/TailFM/releases/tag/v0.1.0)의 `tailfm-0.1.0.fwsc` 를 받아 3단계로 가세요. 아래는 소스에서 만드는 방법입니다.
+
 ```sh
 ./verify.sh --fw       # 모든 시험 + 펌웨어 빌드 + 이미지 검사(크기·RAM·소프트 실수형·레지스터 접근)
 ./build.sh fw          # app/build/tailfm.fwsc: 일반 빌드
@@ -49,7 +51,7 @@ tools/build_test_fw.sh # 같은 소스의 시험 빌드(거울·USB 오디오·�
 
 ```sh
 M-Flasher download-mode
-M-Flasher firmware tailfm-r4-plain.fwsc --yes --restart --backup-dir ~/fm1-backups
+M-Flasher firmware tailfm-0.1.0.fwsc --yes --restart --backup-dir ~/fm1-backups
 ```
 
 - 설치 도중에 USB를 뽑거나 전원을 끄지 마세요. 끝나면 칩 검증을 거쳐 기기가 다시 켜지고 USB 장치 이름 `TailFM FM-1` 로 다시 나타납니다. 처음 켜면 언어 고르는 화면이 나옵니다.
@@ -72,15 +74,15 @@ M-Flasher firmware tailfm-r4-plain.fwsc --yes --restart --backup-dir ~/fm1-backu
 
 - 화면이 안 켜지거나 소리가 이상하면 전원을 껐다 켜 보고, 그래도 안 되면 4단계로 돌아갑니다.
 - 화면이 깨지거나 글자가 잘리면: 어느 화면·언어인지 적어 주세요(시뮬레이터로 같은 장면을 재현할 수 있습니다).
-- 소리가 끊기면 알려 주세요. 기기에서 CPU 여유를 마지막으로 잰 것은 3회차이고, 그루브박스 이후 빌드의 CPU 는 아직 재지 못했습니다.
+- 소리가 끊기면 알려 주세요. 시험에서는 그루브박스와 건반 8개를 함께 쳐도 CPU 최대 66 %, 끊김 0 이었습니다(`docs/device-report.md` 9절).
 
-## 게시 전에 필요한 것 (아직 비어 있음)
+## 릴리스 빌드
 
-`./build.sh fw` 는 개발 빌드(식별 `FM-1_6400`)입니다. 릴리스 빌드(`base/.venv/bin/python base/tools/build.py app --release X.Y`)는 `app/fm1.toml` 에 아래 항목이 없으면 **거절합니다.** 값을 지어내지 않고 비워 두었습니다.
+`./build.sh fw` 는 개발 빌드(식별 `FM-1_6400`)입니다. 릴리스 파일은 이렇게 만듭니다.
 
-| 키 | 지금 | 필요한 것 |
-| --- | --- | --- |
-| `repo` | `https://github.com/BBQ-MAN/TailFM` | (채움) |
-| `install` | 비어 있음 | 사용자에게 보여 줄 설치 안내 주소(이 문서를 올린 곳) |
-| `screenshot` | 없음 | 가로·세로 240 px 이상 **정사각형 PNG**(2 MiB 이하, 저장소 안의 경로) |
-| `site` | 비어 있음 | (선택) 소개 쪽 주소 |
+```sh
+base/.venv/bin/python base/tools/build.py app --release 0.1.0   # app/build/tailfm-0.1.0.fwsc
+.venv/bin/python tools/check_release_image.py                   # 시험용 기능이 없는지 확인
+```
+
+받을 수 있는 곳: <https://github.com/BBQ-MAN/TailFM/releases/tag/v0.1.0> (시험판). 받은 뒤 `shasum -a 256 -c SHA256SUMS` 로 파일이 온전한지 확인하세요.
